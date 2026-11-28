@@ -3,6 +3,9 @@
 Aggiornato al 22/11/2026 (blocchi 1-5 dei giochi fatti = tutti e 5 i giochi + annuncio del vincitore; prossimo il blocco 6 = collaudo completo; in più le richieste di Marzia del 15/11 sera, qui sotto). Da leggere insieme a `CLAUDE.md` (brief e regole). Qui c'è solo **come stanno le cose oggi**: la cronologia completa delle giornate è nella storia di git (la versione lunga di questo file è nel commit `8fd57b6`).
 **Aggiornarlo a fine blocco** riscrivendo le voci che cambiano, senza aggiungere diari giornalieri.
 
+## 🔶 Blocco F – 25 giochi (28/11)
+- Piano approvato in `PIANO-GIOCHI.md` sezione 11 (sostituisce il calendario a 10 giorni del blocco E; i 5 giochi del blocco E restano uguali). Fatto: F0 bozze del calendario in `/prove/calendario` (A pagine, B griglia 5×5, C fila), in attesa della scelta di Marzia. Prossimo: F1.
+
 ## 🔶 Richieste di Marzia del 22/11 (piano approvato: blocchi A → E, un deploy per blocco)
 - ✅ **Blocco A fatto (22/11)**:
   - **"Premi" → "doni"** in tutte le scritte, con il verbo "ricevere" ("Hai ricevuto un dono!", "i doni che ricevi", "Ricevi in dono:"; "vincere" resta solo per i giochi) (Marzia: prima "regali", poi "doni" per non confonderli coi regali del Secret Santa; codice e database restano `premi`/`accessori`/`regali_vinti`). Nell'avviso dell'avvento "un pacchetto da scartare … un dono per chi vince".

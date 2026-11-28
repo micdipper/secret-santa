@@ -217,3 +217,43 @@ Tutti: verticale, una mano, un solo tipo di controllo, partite brevi, risposta i
 2. **E2** giochi 8, 9 e 10, sala prove.
 3. **E3** doni nel personaggio (`avatar.tsx`, editor, annuncio, `/stile`).
 4. **E4** migrazione (game 1..10, `giochi_dal`, `finestra_gioco`, `regole_gioco` 6-10, `premi_giochi`, `save_avatar`, trigger della data) + calendario a 10 giorni, avviso data, Organizza; collaudo SQL e viaggio nel tempo; **migrazione applicata e pubblicazione insieme**, in un momento in cui nessun gruppo sta giocando (il vecchio sito non conosce i giochi 6-10).
+
+## 11. Blocco F – 25 giochi, dal 1° dicembre a Natale (approvato da Marzia il 28/11; sostituisce il calendario a 10 giorni del blocco E)
+
+### Decisioni
+- **25 giochi**, uno al giorno, l'ultimo il giorno dello scambio: i 5 di oggi + i 5 del blocco E (invariati) + **15 nuovi**. **Pubblicazione tutta insieme** (niente ondate).
+- **Ordine del calendario**: giorni 1-15 i nuovi, 16-20 quelli del blocco E (Affetta il panettone, La renna saltatrice, Calzini spaiati, Trova l'intruso, Il puntale), 21-25 quelli di oggi (Palline al volo … gioco 5).
+- **Numerazione = giorno del calendario** (gioco 1 = 1° giorno … 25 = 25° giorno). La migrazione rinumera le partite già giocate (`game_runs.game` 1-5 → 21-25) nello stesso istante della pubblicazione, quando nessuno sta giocando. Doni, classifiche e vincitori restano.
+- **Calendario scritto per gruppo** (tabella nuova, una riga per gruppo e gioco con il suo giorno) invece del calcolo all'indietro dallo scambio:
+  - gruppo nuovo: alla data fissata si scrivono 25 giorni di fila che finiscono il giorno dello scambio;
+  - gruppi esistenti (migrazione): i giochi già aperti o giocati restano dove sono; quelli mai aperti ricevono un giorno da domani in poi, uno al giorno, saltando i giorni occupati. Così anche **chi ha già fatto lo scambio gioca i 20 giochi nuovi**.
+  - un gioco aperto ha il suo giorno **scritto per sempre**: nessun cambio di data lo riapre o lo ripete.
+  - **dal primo gioco la data dello scambio è bloccata per sempre** (anche dopo lo scambio). Prima si può cambiare e si ricalcolano solo i giochi mai aperti.
+- **Regola dei 26 giorni = obbligo**: la data dello scambio (e i giorni proposti nella disponibilità) deve essere almeno 26 giorni dopo oggi, così si giocano tutti e 25. Vale per i gruppi nuovi; i gruppi di quest'anno con la data più vicina tengono la loro.
+- **Pop-up "Sono arrivati nuovi giochi!"** (una volta per telefono, `PopUp`) a tutti i membri dei gruppi che perdono qualche gioco e hanno la data ancora modificabile: il sito è in prova e cresce; la data sul sito è solo un traguardo, il regalo ve lo scambiate quando volete. Organizzatore: consiglio di spostare la data + tasto verso Organizza. Partecipanti: "parlatene e chiedete all'organizzatore". Nessuna data si sposta da sola.
+- **Fine del Secret Santa**: il gruppo si cancella **10 giorni dopo l'ultimo gioco** (o dopo lo scambio, se più tardi), oppure il **31 gennaio** se non ha una data (prima: 8 gennaio). Stesse regole di prima (mai prima di 7 giorni dal primo avviso, cancellazione vera solo con l'ok di Marzia).
+- **Calendario**: bozze in `/prove/calendario` (A pagine da 5 che si girano da sole sulla settimana di oggi, B griglia 5×5, C fila che scorre e si ferma su oggi). Marzia sceglie.
+- **Stessa cura per tutti i giochi** (nessuno "speciale"): animazioni fluide a molla, particelle, suoni, piccolo tremolio, come quelli di oggi.
+- **Doni** in ordine di difficoltà del gioco (più è difficile, più è bello e utile). Tipi nuovi oltre al personaggio: 1 simbolo personale in più, 1 parola personale in più, 3 versioni nuove della card che vede il tuo Secret Santa; gli altri arriveranno con la **nuova sezione** di cui Marzia racconterà.
+
+### I 15 giochi nuovi (un gesto o un'idea diversa da tutti gli altri)
+| giorno | nome | gesto | idea |
+|---|---|---|---|
+| 1 | Il barattolo delle palline (nome da confermare) | trascina e lascia cadere | ispirato ai giochi "merge": palline di Natale di 8 misure in un barattolo; due uguali che si toccano si fondono in una più grande (schiacciata + rimbalzo, coriandoli, "pop" che sale di tono, catene col moltiplicatore); tempo fisso, fine anche se si supera l'orlo. Fisica scritta da noi |
+| 2 | La tombola | tocco veloce | segna in fretta sulla cartella i numeri estratti |
+| 3 | Le lettere a Babbo Natale | striscia a destra/sinistra | smista le buste nel sacco giusto (⚠ simile al giorno 11: da differenziare o sostituire) |
+| 4 | Biscotti allo zenzero | segui una linea | ripassa il contorno con la glassa |
+| 5 | Dolcetti in fila | scambia due vicini | allinea 3 dolcetti uguali |
+| 6 | Le tre tazze | attenzione | segui il marshmallow sotto le tazze |
+| 7 | Il trenino | striscia per girare | il trenino raccoglie vagoni e si allunga |
+| 8 | Il vassoio dell'elfo | trascina piano | tieni in equilibrio la pila di biscotti |
+| 9 | Rompi il ghiaccio | trascina | il guanto di lana fa rimbalzare la palla di neve contro i cubetti |
+| 10 | Luci sull'albero | disegna un percorso | collega le lucine dello stesso colore senza incroci |
+| 11 | Pacchi sul nastro | striscia | smista i regali che arrivano sul nastro (scelto da Marzia al posto della stella di paglia) |
+| 12 | Parole ricamate | tocca le lettere | anagrammi natalizi |
+| 13 | Il gomitolo | inclina o trascina | labirinto con gli aghi |
+| 14 | Il francobollo | tessere scorrevoli | rimetti in ordine il francobollo |
+| 15 | Il conto dell'elfo | tocca la risposta | calcoli lampo al mercatino |
+
+### Ordine dei lavori
+F0 bozze del calendario (fatto) → F1 i 5 giochi del blocco E → F2-F5 i 15 nuovi, 3-4 alla volta, ognuno col suo bot in `giochi-logica.ts` → F6 doni (personaggio, card, simbolo/parola in più, nuova sezione) → F7 calendario scelto + pop-up dei nuovi giochi + regola dei 26 giorni + fine al 31 gennaio → F8 migrazione unica (rinumerazione, calendario per gruppo, `regole_gioco` 1-25, premi, trigger della data, fine) con collaudo SQL e viaggio nel tempo; **migrazione e pubblicazione insieme**.
