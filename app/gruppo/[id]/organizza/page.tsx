@@ -63,10 +63,6 @@ function Organizza() {
   const [salvataggio, setSalvataggio] = useState<"" | "salvo" | "salvato">("");
 
   const [aperto, setAperto] = useState<string | null>(null); // membro con le opzioni aperte
-  const [linkReset, setLinkReset] = useState<{
-    membro: string;
-    url: string;
-  } | null>(null);
   const [nuovoNome, setNuovoNome] = useState("");
   const [estrazioneInCorso, setEstrazioneInCorso] = useState(false);
   // data, nome e tema si scrivono qui e si salvano con il tasto (la data) o uscendo dal campo (nome e tema)
@@ -199,19 +195,6 @@ function Organizza() {
     carica();
   }
 
-  async function creaLinkReset(m: Membro) {
-    const { data, error } = await supabase.rpc("create_password_reset", {
-      p_member_id: m.id,
-    });
-    if (error || !data)
-      return setErrore(error?.message ?? "Non sono riuscito a creare il link.");
-    setErrore("");
-    setLinkReset({
-      membro: m.id,
-      url: `${window.location.origin}/reimposta/${data}`,
-    });
-  }
-
   // Condivide un link (o lo copia, se il telefono non sa condividere)
   async function condividiLink(titolo: string, testo: string, url: string) {
     try {
@@ -224,11 +207,6 @@ function Organizza() {
     } catch {
       // condivisione annullata: niente da fare
     }
-  }
-
-  function condividiLinkReset(m: Membro, url: string) {
-    const testo = `${m.display_name.split(" ")[0]}, ecco il link per scegliere una nuova password per "${gruppo!.name}". Vale 24 ore e si usa una volta sola.`;
-    return condividiLink("Nuova password", testo, url);
   }
 
   async function liberaNome(m: Membro) {
@@ -463,7 +441,6 @@ function Organizza() {
             const sonoIo = m.user_id === mioId;
             const puoLiberare = modificabile && !!m.user_id && !sonoIo;
             const puoTogliere = modificabile && !m.user_id;
-            const puoReimpostare = !!m.user_id && !sonoIo;
             return (
               <li key={m.id} className="py-3">
                 <div className="flex items-center gap-3">
@@ -485,44 +462,13 @@ function Organizza() {
                   <TastoTondo
                     etichetta={`Opzioni per ${m.display_name}`}
                     icona={Icone.altro}
-                    disabled={!puoLiberare && !puoTogliere && !puoReimpostare}
+                    disabled={!puoLiberare && !puoTogliere}
                     aria-expanded={aperto === m.id}
-                    onClick={() => {
-                      setAperto(aperto === m.id ? null : m.id);
-                      setLinkReset(null);
-                    }}
+                    onClick={() => setAperto(aperto === m.id ? null : m.id)}
                   />
                 </div>
                 {aperto === m.id && (
                   <div className="mt-3 flex flex-col gap-2">
-                    {puoReimpostare &&
-                      (linkReset?.membro === m.id ? (
-                        <>
-                          <p className="text-sm text-inchiostro/70">
-                            Link pronto: mandalo <b>in privato</b> a{" "}
-                            {m.display_name.split(" ")[0]}. Vale 24 ore e si usa
-                            una volta sola; tu non vedrai la nuova password.
-                          </p>
-                          <Tasto
-                            onClick={() => condividiLinkReset(m, linkReset.url)}
-                          >
-                            Manda il link
-                          </Tasto>
-                        </>
-                      ) : (
-                        <>
-                          <p className="text-sm text-inchiostro/70">
-                            Ha dimenticato la password? Crea un link con cui
-                            sceglierne una nuova da solo.
-                          </p>
-                          <Tasto
-                            tipo="secondario"
-                            onClick={() => creaLinkReset(m)}
-                          >
-                            Reimposta password
-                          </Tasto>
-                        </>
-                      ))}
                     {puoLiberare && (
                       <>
                         <p className="text-sm text-inchiostro/70">
