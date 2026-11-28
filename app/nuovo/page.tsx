@@ -105,8 +105,8 @@ export default function NuovoGruppo() {
     }
     await supabase.rpc("save_avatar", { p_look: look });
     if (giaEstratto) await supabase.rpc("imposta_estrazione_fatta", { p_group_id: risultato[0].group_id, p_attiva: true });
-    // prima il sondaggio, poi il link d'invito
-    router.push(`/gruppo/${risultato[0].group_id}/sondaggio?nuovo=1`);
+    // prima il codice di recupero (obbligatorio), poi il sondaggio e solo dopo il link d'invito
+    router.push(`/gruppo/${risultato[0].group_id}/sicurezza?nuovo=1&avanti=${encodeURIComponent(`/gruppo/${risultato[0].group_id}/sondaggio?nuovo=1`)}`);
   }
 
   return (

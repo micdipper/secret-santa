@@ -1,7 +1,14 @@
 # Stato dei lavori – Secret Santa
 
-Aggiornato al 22/11/2026 (blocchi 1-5 dei giochi fatti = tutti e 5 i giochi + annuncio del vincitore; prossimo il blocco 6 = collaudo completo; in più le richieste di Marzia del 15/11 sera, qui sotto). Da leggere insieme a `CLAUDE.md` (brief e regole). Qui c'è solo **come stanno le cose oggi**: la cronologia completa delle giornate è nella storia di git (la versione lunga di questo file è nel commit `8fd57b6`).
+Aggiornato al 28/11/2026 (recupero dell'accesso, qui sotto). Prima, al 22/11/2026 (blocchi 1-5 dei giochi fatti = tutti e 5 i giochi + annuncio del vincitore; prossimo il blocco 6 = collaudo completo; in più le richieste di Marzia del 15/11 sera, qui sotto). Da leggere insieme a `CLAUDE.md` (brief e regole). Qui c'è solo **come stanno le cose oggi**: la cronologia completa delle giornate è nella storia di git (la versione lunga di questo file è nel commit `8fd57b6`).
 **Aggiornarlo a fine blocco** riscrivendo le voci che cambiano, senza aggiungere diari giornalieri.
+
+## 🔶 Recupero dell'accesso (richiesta di Marzia del 28/11) — scritto, da applicare e provare
+- **Cosa**: codice di recupero + cambia password da collegati; **tolto** il link "Reimposta password" dell'organizzatore (chiude anche il punto 2 dei "da decidere" del 16/11). Regole complete in `CLAUDE.md` (sezione Accesso).
+- **Migrazione `20261128100000_codice_recupero.sql` — ⚠ NON ancora applicata** (serve il collegamento Supabase e la conferma di Marzia): tabella `private.recovery_codes`, `genera_codice_recupero`, `ho_codice_recupero`, `recupera_con_codice` (restituisce l'esito invece di lanciare errori, altrimenti il conteggio dei tentativi si annullerebbe), `cambia_password`, `private.crea_link_reimposta` (solo database), `use_password_reset` riscritta (toglie anche il codice); elimina `create_password_reset` e i link non usati.
+- **Sito**: pagina `/gruppo/[id]/sicurezza` (codice + cambia password; con `?nuovo=1&avanti=…` è il passaggio obbligato dopo la creazione dell'accesso), pop-up `components/avviso-codice.tsx` (layout del gruppo, solo pagina principale), "Ho dimenticato la password" in `/invito/[codice]`, tasto "Password e codice di recupero" in fondo alla pagina del gruppo, tolto il tasto da Organizza, `lib/codice-recupero.ts` (immagine da salvare).
+- **Provato**: tipi e lint puliti, `next build` ok; 34 controlli sul database in un Postgres di prova che imita Supabase (codice, blocco, recupero, cambio password, permessi, link manuale: tutti OK). **Non provato**: browser (serve il database vero) → `test-e2e/prova-generale.mjs` aggiornato (crea il gruppo passando dal codice, recupero di Bruno, blocco, furbi) ma non rilanciato.
+- ➡ **Prima di pubblicare**: applicare la migrazione (⚠ appena applicata, chi è già dentro non ha un codice: vedrà il pop-up), rilanciare la prova generale, e **far confermare a Marzia il testo per `lib/novita-sito.ts`** (non ancora aggiunto). I casi già bloccati oggi si risolvono con `supabase/link-reimposta-manuale.sql`.
 
 ## 🔶 Richieste di Marzia del 22/11 (piano approvato: blocchi A → E, un deploy per blocco)
 - ✅ **Blocco A fatto (22/11)**:
@@ -85,7 +92,7 @@ Supabase resta sul piano **Free** (database 500 MB, Storage 1 GB, egress 5 GB/me
 - Pulizia (`/simplify`): `lib/memoria.ts` (leggi/scrivi nella memoria del telefono), `oggiRoma()` in `lib/date.ts`, `FrecciaAvanti` in `components/ui.tsx`, condivisione dei link unica in Organizza; tolto codice mai usato (fascia a maglia, `NOMI_TIPI`, `smettiMusica`, 4 icone). Premi: il controllo ogni 20 s si ferma quando il sito è in secondo piano; il ricamo controlla i premi una volta sola per sessione.
 - ➡ **Da decidere con Marzia** (trovati dalla revisione del codice, NON ancora corretti; i primi tre vogliono una migrazione):
   1. "Libera il nome" lascia a chi entra dopo bacheca, post, toppe, disponibilità e totem di chi aveva preso il nome per sbaglio.
-  2. Il link "Reimposta password" passa dall'organizzatore: potrebbe usarlo lui e vedere l'abbinamento di quella persona.
+  2. ~~Il link "Reimposta password" passa dall'organizzatore~~ → risolto il 28/11 (tolto, vedi sopra).
   3. `envelope_opened_at` si può cambiare dal browser (rimettendolo vuoto si chiude la Santa Chat a tutti).
   4. Sondaggio: se l'invio dell'ultima risposta fallisce, le risposte restano spente finché non si ricarica.
   5. Ricamo: con rete lenta due primi salvataggi possono accavallarsi e perdere i punti successivi.

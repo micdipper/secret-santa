@@ -50,12 +50,29 @@ async function chiudiPopup(p, volte = 3) {
     if (await t.isVisible().catch(() => false)) await t.click().catch(() => {});
   }
 }
+// Subito dopo la creazione dell'accesso c'è il passaggio obbligato del codice di recupero:
+// "Continua" resta spento finché non si spunta "Ho salvato il codice". Restituisce il codice mostrato.
+async function superaCodice(p) {
+  await p.waitForURL(/\/sicurezza/, { timeout: 30000 });
+  await p.getByRole("button", { name: "Mostra il mio codice" }).click();
+  const loc = p.locator('[aria-label="Il tuo codice di recupero"]');
+  await loc.waitFor({ timeout: 15000 });
+  const codice = (await loc.innerText()).trim();
+  ok(/^[0-9A-Z]{4}(-[0-9A-Z]{4}){3}$/.test(codice), "il codice di recupero ha il formato giusto");
+  ok(await p.getByRole("button", { name: "Continua" }).isDisabled(), "senza la spunta \"Ho salvato il codice\" non si va avanti");
+  await p.getByRole("checkbox").check();
+  await p.getByRole("button", { name: "Continua" }).click();
+  return codice;
+}
 async function entraDallInvito(p, codice, nome, password, nuovo) {
   await p.goto(`${SITO}/invito/${codice}`);
   await p.getByRole("button", { name: nome, exact: true }).click();
   await p.locator("#password").fill(password);
   await p.getByRole("button", { name: "Entra" }).click();
-  await p.waitForURL(nuovo ? /guardaroba/ : /\/gruppo\//, { timeout: 30000 });
+  if (!nuovo) return p.waitForURL(/\/gruppo\//, { timeout: 30000 });
+  const codiceRecupero = await superaCodice(p);
+  await p.waitForURL(/guardaroba/, { timeout: 30000 });
+  return codiceRecupero;
 }
 // l'accesso del telefono simulato (il sito lo tiene nei cookie sb-…-auth-token, a volte spezzato in .0 .1 …)
 async function sessioneDa(p) {
@@ -80,8 +97,10 @@ for (const n of NOMI.slice(1)) {
 await org.fill("#password", PWD);
 await foto(org, "01-crea-gruppo");
 await org.getByRole("button", { name: "Crea il gruppo" }).click();
-await org.waitForURL(/\/gruppo\/[^/]+\/sondaggio/, { timeout: 30000 });
+await org.waitForURL(/\/gruppo\/[^/]+\/sicurezza/, { timeout: 30000 });
 const gid = org.url().match(/gruppo\/([^/]+)/)[1];
+await superaCodice(org); // il codice di recupero viene prima del sondaggio e del link d'invito
+await org.waitForURL(/\/gruppo\/[^/]+\/sondaggio/, { timeout: 30000 });
 gruppi.push(gid);
 console.log("GRUPPO", gid);
 await foto(org, "02-sondaggio-predefinito", false);
@@ -105,7 +124,7 @@ ok(membri.length === 12, "12 persone nella lista");
 // =====================================================================
 const amici = {}; // nome → { c, uid, mid }
 const bruno = await telefono("Bruno");
-await entraDallInvito(bruno, invito, NOMI[1], PWD, true);
+const codiceBruno = await entraDallInvito(bruno, invito, NOMI[1], PWD, true);
 await attendi(1500);
 await foto(bruno, "04-bruno-appena-entrato-guardaroba", false);
 const carla = await telefono("Carla");
@@ -146,28 +165,41 @@ ok(no(await B.c.from("groups").update({ budget_eur: 1 }).eq("id", gid).select("i
 ok(no(await B.c.from("group_members").update({ display_name: "Pippo" }).eq("id", mid["Carla Neri"]).select("id")), "FURBO: nessuno rinomina gli altri");
 ok(no(await B.c.from("group_members").update({ user_id: B.uid }).eq("id", mid["Carla Neri"]).select("id")), "FURBO: nessuno si prende il posto di un altro");
 ok(no(await B.c.from("group_members").insert({ group_id: gid, display_name: "Intruso" }).select("id")), "FURBO: chi non organizza non aggiunge persone");
-ok(no(await B.c.rpc("create_password_reset", { p_member_id: mid["Carla Neri"] })), "FURBO: chi non organizza non crea link per cambiare password");
 
 // =====================================================================
-// 3. Password dimenticata: l'organizzatrice crea il link, Bruno sceglie la nuova password
+// 3. Password dimenticata: niente link dell'organizzatore. Bruno rientra da un telefono nuovo
+//    col codice di recupero; chi sbaglia il codice troppe volte si blocca; il database resta chiuso ai furbi.
 // =====================================================================
+await org.reload();
 await org.getByRole("button", { name: "Opzioni per Bruno Verdi" }).click();
-await org.getByRole("button", { name: "Reimposta password" }).click();
-await org.getByRole("button", { name: "Manda il link" }).click();
-await attendi(800);
-const linkReset = await org.evaluate(() => navigator.clipboard.readText());
-await foto(org, "05-organizza-link-password", false);
-ok(linkReset.includes("/reimposta/"), "link usa-e-getta per la nuova password");
+ok((await org.getByRole("button", { name: "Reimposta password" }).count()) === 0, "l'organizzatrice non ha più il tasto \"Reimposta password\"");
 const brunoNuovoTelefono = await telefono("Bruno (telefono nuovo)");
-await brunoNuovoTelefono.goto(linkReset);
+await brunoNuovoTelefono.goto(`${SITO}/invito/${invito}`);
+await brunoNuovoTelefono.getByRole("button", { name: NOMI[1], exact: true }).click();
+await brunoNuovoTelefono.getByRole("button", { name: "Ho dimenticato la password" }).click();
+await brunoNuovoTelefono.locator("#codice-recupero").fill("AAAA-AAAA-AAAA-AAAA");
 await brunoNuovoTelefono.locator("#password").fill("nuovapassword9");
+await brunoNuovoTelefono.getByRole("button", { name: "Cambia password ed entra" }).click();
+await brunoNuovoTelefono.getByText("Il codice non è giusto").waitFor({ timeout: 15000 });
+ok(true, "un codice sbagliato non fa entrare");
+await foto(brunoNuovoTelefono, "05-bruno-codice-sbagliato", false);
+await brunoNuovoTelefono.locator("#codice-recupero").fill(codiceBruno.toLowerCase().replaceAll("-", " "));
 await foto(brunoNuovoTelefono, "06-bruno-nuova-password", false);
-await brunoNuovoTelefono.getByRole("button").filter({ hasText: /Salva|Cambia|Conferma|Entra/ }).first().click();
-await attendi(3000);
-await entraDallInvito(brunoNuovoTelefono, invito, NOMI[1], "nuovapassword9", false).catch(() => {});
+await brunoNuovoTelefono.getByRole("button", { name: "Cambia password ed entra" }).click();
+const nuovoCodiceBruno = await superaCodice(brunoNuovoTelefono); // il codice usato non vale più: ne crea uno nuovo
+ok(nuovoCodiceBruno !== codiceBruno, "dopo il recupero Bruno riceve un codice nuovo");
+await brunoNuovoTelefono.waitForURL(/\/gruppo\/[^/]+$/, { timeout: 30000 });
 ok(/\/gruppo\//.test(brunoNuovoTelefono.url()), "Bruno rientra da un telefono nuovo con la nuova password");
-const codice = linkReset.split("/reimposta/")[1];
-ok(no(await estraneo.c.rpc("use_password_reset", { p_token: codice, p_password: "rubatarubata1" })), "FURBO: il link non si usa due volte");
+// il vecchio codice è stato usato, il nuovo funziona solo con il suo posto
+ok((await estraneo.c.rpc("recupera_con_codice", { p_member_id: mid[NOMI[1]], p_codice: codiceBruno, p_password: "rubatarubata1" })).data?.[0]?.esito === "sbagliato", "FURBO: il codice già usato non vale più");
+// tentativi a caso su Carla: al 5° sbagliato si blocca per 15 minuti
+let esito = "";
+for (let i = 0; i < 5; i++) esito = (await estraneo.c.rpc("recupera_con_codice", { p_member_id: mid[NOMI[2]], p_codice: "ZZZZ-ZZZZ-ZZZZ-ZZ" + i, p_password: "rubatarubata1" })).data?.[0]?.esito;
+ok(esito === "bloccato", "FURBO: dopo 5 codici sbagliati il recupero si blocca");
+// l'organizzatrice non ha nessuna via per cambiare la password degli altri
+ok(no(await G.rpc("create_password_reset", { p_member_id: mid[NOMI[2]] })), "FURBO: l'organizzatrice non crea link per cambiare le password");
+ok(no(await G.schema("private").rpc("crea_link_reimposta", { p_member_id: mid[NOMI[2]] })), "FURBO: il link usa-e-getta non si crea dal browser");
+ok(no(await B.c.from("recovery_codes").select("code_hash")), "FURBO: nessuno legge i codici di recupero");
 
 // =====================================================================
 // 4. Quando facciamo lo scambio? L'organizzatrice propone 4 giorni, rispondono, fissa la data
