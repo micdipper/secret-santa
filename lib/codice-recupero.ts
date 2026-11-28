@@ -1,7 +1,5 @@
 // Codice di recupero: immagine da salvare nel telefono (resta solo lì, non va mai sul sito).
 
-export const AVVISO_CODICE = "Non diamo il codice a nessuno e non lo salviamo: se lo perdi non c'è modo di recuperarlo.";
-
 // Disegna il codice su una cartolina 1080×720. Restituisce null se il telefono non sa disegnare.
 export async function immagineCodice(codice: string, gruppo: string): Promise<Blob | null> {
   try {

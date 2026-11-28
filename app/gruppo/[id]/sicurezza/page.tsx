@@ -5,7 +5,7 @@ import { Suspense, useEffect, useState } from "react";
 import { CampoPassword } from "@/components/scelte";
 import { Errore, Feltro, Tasto, TestataInterna, TitoloRiquadro } from "@/components/ui";
 import { passwordValida } from "@/lib/accesso";
-import { AVVISO_CODICE, immagineCodice } from "@/lib/codice-recupero";
+import { immagineCodice } from "@/lib/codice-recupero";
 import { clientSoloBrowser } from "@/lib/supabase/client";
 
 export default function PaginaSicurezza() {
@@ -134,7 +134,7 @@ function Sicurezza() {
           Non abbiamo la tua email né il tuo telefono, quindi nessuno, nemmeno chi gestisce il sito, può recuperare l&apos;accesso al posto tuo. Si mostra
           una volta sola: salvalo adesso, per esempio nelle note del telefono, in un gestore di password o su un foglio.
         </p>
-        <p className="mt-3 text-sm text-inchiostro/70">Non darlo a nessuno: chi lo ha può cambiare la tua password. {AVVISO_CODICE}</p>
+        <p className="mt-3 text-sm text-inchiostro/70">Non darlo a nessuno: chi lo ha può cambiare la tua password.</p>
 
         {!codice ? (
           <div className="mt-5 flex flex-col gap-3">
@@ -150,9 +150,16 @@ function Sicurezza() {
           <div className="mt-5 flex flex-col gap-4">
             <p
               aria-label="Il tuo codice di recupero"
-              className="select-all rounded-2xl border-2 border-dashed border-vermiglio bg-crema px-3 py-5 text-center font-mono text-2xl font-bold tracking-wider break-words text-vermiglio"
+              className="select-all rounded-2xl border-2 border-dashed border-vermiglio bg-crema px-3 py-5 text-center font-mono text-xl font-bold text-vermiglio"
             >
-              {codice}
+              {/* se non ci sta in una riga, va a capo solo tra un gruppo e l'altro */}
+              {codice.split("-").map((gruppo, i) => (
+                <span key={i}>
+                  {i > 0 && "-"}
+                  <wbr />
+                  {gruppo}
+                </span>
+              ))}
             </p>
             <Tasto tipo="secondario" onClick={copia}>
               Copia il codice
