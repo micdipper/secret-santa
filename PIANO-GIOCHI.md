@@ -232,16 +232,17 @@ Tutti: verticale, una mano, un solo tipo di controllo, partite brevi, risposta i
 - **Regola dei 26 giorni = obbligo**: la data dello scambio (e i giorni proposti nella disponibilità) deve essere almeno 26 giorni dopo oggi, così si giocano tutti e 25. Vale per i gruppi nuovi; i gruppi di quest'anno con la data più vicina tengono la loro.
 - **Pop-up "Sono arrivati nuovi giochi!"** (una volta per telefono, `PopUp`) a tutti i membri dei gruppi che perdono qualche gioco e hanno la data ancora modificabile: il sito è in prova e cresce; la data sul sito è solo un traguardo, il regalo ve lo scambiate quando volete. Organizzatore: consiglio di spostare la data + tasto verso Organizza. Partecipanti: "parlatene e chiedete all'organizzatore". Nessuna data si sposta da sola.
 - **Fine del Secret Santa**: il gruppo si cancella **10 giorni dopo l'ultimo gioco** (o dopo lo scambio, se più tardi), oppure il **31 gennaio** se non ha una data (prima: 8 gennaio). Stesse regole di prima (mai prima di 7 giorni dal primo avviso, cancellazione vera solo con l'ok di Marzia).
-- **Calendario**: bozze in `/prove/calendario` (A pagine da 5 che si girano da sole sulla settimana di oggi, B griglia 5×5, C fila che scorre e si ferma su oggi). Marzia sceglie.
+- **Calendario** (bozza in `/prove/calendario`, approvata il 28/11): **tutte e tre le viste**, ognuno sceglie coi tastini tondi in alto a destra del riquadro (ricordata nel telefono): Pagine da 5 (si apre sulla settimana di oggi, la pagina scivola di lato, si sfoglia trascinando o con le frecce), Griglia 5×5 con le date, Fila che scorre (parte da oggi; verso i bordi i giorni si sfocano e svaniscono prima della cucitura, che resta sopra e nitida).
+- **Doni dei giochi più difficili**: legati alla nuova sezione che Marzia spiegherà in un'altra chat.
 - **Stessa cura per tutti i giochi** (nessuno "speciale"): animazioni fluide a molla, particelle, suoni, piccolo tremolio, come quelli di oggi.
 - **Doni** in ordine di difficoltà del gioco (più è difficile, più è bello e utile). Tipi nuovi oltre al personaggio: 1 simbolo personale in più, 1 parola personale in più, 3 versioni nuove della card che vede il tuo Secret Santa; gli altri arriveranno con la **nuova sezione** di cui Marzia racconterà.
 
 ### I 15 giochi nuovi (un gesto o un'idea diversa da tutti gli altri)
 | giorno | nome | gesto | idea |
 |---|---|---|---|
-| 1 | Il barattolo delle palline (nome da confermare) | trascina e lascia cadere | ispirato ai giochi "merge": palline di Natale di 8 misure in un barattolo; due uguali che si toccano si fondono in una più grande (schiacciata + rimbalzo, coriandoli, "pop" che sale di tono, catene col moltiplicatore); tempo fisso, fine anche se si supera l'orlo. Fisica scritta da noi |
+| 1 | Il barattolo delle palline | trascina e lascia cadere | ispirato ai giochi "merge": palline di Natale di 8 misure in un barattolo; due uguali che si toccano si fondono in una più grande (schiacciata + rimbalzo, coriandoli, "pop" che sale di tono, catene col moltiplicatore); tempo fisso, fine anche se si supera l'orlo. Fisica scritta da noi |
 | 2 | La tombola | tocco veloce | segna in fretta sulla cartella i numeri estratti |
-| 3 | Le lettere a Babbo Natale | striscia a destra/sinistra | smista le buste nel sacco giusto (⚠ simile al giorno 11: da differenziare o sostituire) |
+| 3 | Il vetro appannato | strofina col dito | strofina il vetro appannato della finestra per scoprire i pacchetti prima che si riappanni (sostituisce "Le lettere a Babbo Natale", troppo simile al giorno 11) |
 | 4 | Biscotti allo zenzero | segui una linea | ripassa il contorno con la glassa |
 | 5 | Dolcetti in fila | scambia due vicini | allinea 3 dolcetti uguali |
 | 6 | Le tre tazze | attenzione | segui il marshmallow sotto le tazze |
