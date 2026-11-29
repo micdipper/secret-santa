@@ -137,8 +137,8 @@ function Anelli() {
   );
 }
 
-// ---------- Menu della vista: chiuso è una piccola etichetta con l'icona della vista; al tocco si srotola
-// verso sinistra mostrando le altre due; scelta una, si richiude ----------
+// ---------- Menu della vista: chiuso è un tastino a pillola (stoffa, cucitura e rilievo come gli altri tasti)
+// chiaro con l'icona e il nome della vista; al tocco si allarga verso sinistra con le altre due (solo i nomi, la scelta in vermiglio); scelta una, si richiude ----------
 const ICONE: Record<Vista, ReactNode> = {
   pagine: (
     <svg viewBox="0 0 24 24" className="size-[18px]" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round" aria-hidden>
@@ -160,6 +160,8 @@ const ICONE: Record<Vista, ReactNode> = {
 };
 const NOMI: Record<Vista, string> = { pagine: "Pagine", griglia: "Griglia", fila: "Fila" };
 const ORDINE: Vista[] = ["pagine", "griglia", "fila"];
+// movimento morbido senza rimbalzi, come le altre aperture del sito
+const MORBIDO = { duration: 0.24, ease: [0.4, 0, 0.2, 1] } as const;
 
 function MenuVista({ vista, onVista }: { vista: Vista; onVista: (v: Vista) => void }) {
   const [aperto, setAperto] = useState(false);
@@ -176,7 +178,7 @@ function MenuVista({ vista, onVista }: { vista: Vista; onVista: (v: Vista) => vo
   const voci = aperto ? [...ORDINE.filter((v) => v !== vista), vista] : [vista];
   return (
     <LayoutGroup>
-      <motion.div ref={fuori} layout className="flex items-center gap-1 rounded-full bg-abete/10 p-1" role="group" aria-label="Come vedere il calendario" transition={{ type: "spring", stiffness: 420, damping: 34 }}>
+      <motion.div ref={fuori} layout className="flex items-center gap-2" role="group" aria-label="Come vedere il calendario" transition={MORBIDO}>
         <AnimatePresence initial={false} mode="popLayout">
           {voci.map((v) => {
             const scelta = v === vista;
@@ -185,10 +187,10 @@ function MenuVista({ vista, onVista }: { vista: Vista; onVista: (v: Vista) => vo
                 key={v}
                 layout
                 type="button"
-                initial={{ opacity: 0, scale: 0.6 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.6 }}
-                transition={{ type: "spring", stiffness: 420, damping: 30 }}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={MORBIDO}
                 aria-pressed={scelta}
                 aria-expanded={scelta ? aperto : undefined}
                 aria-label={scelta && !aperto ? `Vista: ${NOMI[v]}. Tocca per cambiarla` : NOMI[v]}
@@ -199,10 +201,10 @@ function MenuVista({ vista, onVista }: { vista: Vista; onVista: (v: Vista) => vo
                     setAperto(false);
                   }
                 }}
-                className={`cliccabile flex h-11 items-center gap-1.5 rounded-full px-3 text-sm font-medium [--spessore:rgb(0_0_0/0.18)] ${scelta ? "bg-[#fbf6ea] text-vermiglio-scuro" : "bg-[#fbf6ea] text-abete"}`}
+                className={`cucitura cliccabile relative flex h-11 items-center gap-2 rounded-full px-4 font-titolo text-base ${scelta && aperto ? "stoffa-vermiglio" : "stoffa-chiara"}`}
               >
-                {ICONE[v]}
-                {(aperto || scelta) && <span>{NOMI[v]}</span>}
+                {!aperto && ICONE[v]}
+                <span className="pt-[0.14em]">{NOMI[v]}</span>
                 {scelta && !aperto && (
                   <svg viewBox="0 0 12 12" className="size-3 opacity-70" aria-hidden>
                     <path d="M7.5 2.5L4 6l3.5 3.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
