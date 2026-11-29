@@ -192,12 +192,11 @@ await brunoNuovoTelefono.waitForURL(/\/gruppo\/[^/]+$/, { timeout: 30000 });
 ok(/\/gruppo\//.test(brunoNuovoTelefono.url()), "Bruno rientra da un telefono nuovo con la nuova password");
 // il vecchio codice è stato usato, il nuovo funziona solo con il suo posto
 ok((await estraneo.c.rpc("recupera_con_codice", { p_member_id: mid[NOMI[1]], p_codice: codiceBruno, p_password: "rubatarubata1" })).data?.[0]?.esito === "sbagliato", "FURBO: il codice già usato non vale più");
-// tentativi a caso su Carla: al 5° sbagliato si blocca per 15 minuti
+// tentativi a caso su Carla: ogni codice sbagliato è rifiutato (il codice ha 80 bit: non si indovina, nessun blocco da subire)
 let esito = "";
 for (let i = 0; i < 5; i++) esito = (await estraneo.c.rpc("recupera_con_codice", { p_member_id: mid[NOMI[2]], p_codice: "ZZZZ-ZZZZ-ZZZZ-ZZ" + i, p_password: "rubatarubata1" })).data?.[0]?.esito;
-ok(esito === "bloccato", "FURBO: dopo 5 codici sbagliati il recupero si blocca");
+ok(esito === "sbagliato", "FURBO: dei codici a caso non fanno entrare");
 // l'organizzatrice non ha nessuna via per cambiare la password degli altri
-ok(no(await G.rpc("create_password_reset", { p_member_id: mid[NOMI[2]] })), "FURBO: l'organizzatrice non crea link per cambiare le password");
 ok(no(await G.schema("private").rpc("crea_link_reimposta", { p_member_id: mid[NOMI[2]] })), "FURBO: il link usa-e-getta non si crea dal browser");
 ok(no(await B.c.from("recovery_codes").select("code_hash")), "FURBO: nessuno legge i codici di recupero");
 

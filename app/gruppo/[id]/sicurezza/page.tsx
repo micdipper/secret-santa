@@ -4,8 +4,8 @@ import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { CampoPassword } from "@/components/scelte";
 import { Errore, Feltro, Tasto, TestataInterna, TitoloRiquadro } from "@/components/ui";
-import { passwordValida } from "@/lib/accesso";
-import { immagineCodice } from "@/lib/codice-recupero";
+import { erroreNuovaPassword } from "@/lib/accesso";
+import { avantiValido, immagineCodice } from "@/lib/codice-recupero";
 import { clientSoloBrowser } from "@/lib/supabase/client";
 
 export default function PaginaSicurezza() {
@@ -22,14 +22,13 @@ function Sicurezza() {
   const { id: gruppo } = useParams<{ id: string }>();
   const parametri = useSearchParams();
   const nuovo = parametri.get("nuovo") === "1";
-  const richiesto = parametri.get("avanti") ?? "";
-  // solo pagine di questo gruppo (niente indirizzi esterni)
-  const avanti = richiesto === `/gruppo/${gruppo}` || richiesto.startsWith(`/gruppo/${gruppo}/`) ? richiesto : `/gruppo/${gruppo}`;
+  const avanti = avantiValido(gruppo, parametri.get("avanti") ?? "");
   const router = useRouter();
   const supabase = clientSoloBrowser();
 
   const [nomeGruppo, setNomeGruppo] = useState("");
   const [haCodice, setHaCodice] = useState<boolean | null>(null);
+  const giaFatto = nuovo && haCodice; // tornato qui dopo aver già creato il codice
   const [codice, setCodice] = useState("");
   const [immagine, setImmagine] = useState<Blob | null>(null);
   const [salvato, setSalvato] = useState(false);
@@ -105,13 +104,14 @@ function Sicurezza() {
   async function cambiaPassword() {
     setErroreSicurezza("");
     setEsitoPassword("");
-    if (!passwordValida(nuovaPassword)) return setErroreSicurezza("La password deve avere almeno 8 caratteri.");
+    const problema = erroreNuovaPassword(nuovaPassword);
+    if (problema) return setErroreSicurezza(problema);
     setInvio(true);
     const { error } = await supabase.rpc("cambia_password", { p_password: nuovaPassword });
     setInvio(false);
     if (error) return setErroreSicurezza("Non sono riuscito a cambiare la password. Riprova.");
     setNuovaPassword("");
-    setEsitoPassword("Password cambiata. Chi era entrato con la vecchia su altri telefoni ora dovrà usare la nuova.");
+    setEsitoPassword("Password cambiata. Usa la nuova per entrare da un altro dispositivo: gli altri telefoni già collegati dovranno rientrare con questa.");
   }
 
   return (
@@ -138,12 +138,13 @@ function Sicurezza() {
 
         {!codice ? (
           <div className="mt-5 flex flex-col gap-3">
-            {!nuovo && haCodice && (
-              <p className="text-sm text-inchiostro/70">Ne hai già uno. Se ne crei uno nuovo, quello vecchio smette subito di funzionare.</p>
+            {haCodice && (
+              <p className="text-sm text-inchiostro/70">Hai già un codice. Se non l&apos;hai salvato creane uno nuovo: quello vecchio smette subito di funzionare.</p>
             )}
             <Errore>{errore}</Errore>
-            <Tasto onClick={creaCodice} disabled={invio || haCodice === null}>
-              {invio ? "Un momento…" : haCodice && !nuovo ? "Crea un nuovo codice" : "Mostra il mio codice"}
+            {giaFatto && <Tasto onClick={() => router.replace(avanti)}>Continua</Tasto>}
+            <Tasto tipo={giaFatto ? "secondario" : "primario"} onClick={creaCodice} disabled={invio || haCodice === null}>
+              {invio ? "Un momento…" : haCodice ? "Crea un nuovo codice" : "Mostra il mio codice"}
             </Tasto>
           </div>
         ) : (
@@ -182,9 +183,12 @@ function Sicurezza() {
       {!nuovo && (
         <Feltro className="mt-4">
           <TitoloRiquadro>Cambia password</TitoloRiquadro>
-          <p className="mt-2 text-inchiostro/80">Scegline una nuova per questo gruppo. Chi era entrato altrove con la vecchia dovrà riscrivere quella nuova.</p>
+          <p className="mt-2 text-inchiostro/80">
+            Hai dimenticato la password ma sei ancora collegato da questo dispositivo? Scegline una nuova qui: ti servirà per entrare da un altro telefono o
+            computer. Vale solo per il tuo accesso a questo gruppo.
+          </p>
           <div className="mt-5 flex flex-col gap-5">
-            <CampoPassword id="nuova-password" nuova etichetta="Nuova password" valore={nuovaPassword} onCambia={setNuovaPassword} aiuto="Almeno 8 caratteri." />
+            <CampoPassword id="nuova-password" nuova etichetta="Nuova password" valore={nuovaPassword} onCambia={setNuovaPassword} />
             <Errore>{erroreSicurezza}</Errore>
             {esitoPassword && <p className="text-abete">{esitoPassword}</p>}
             <Tasto onClick={cambiaPassword} disabled={invio}>
