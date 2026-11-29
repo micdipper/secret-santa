@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
 export default async function LayoutGruppo({ children, params }: LayoutProps<"/gruppo/[id]">) {
   const { id } = await params;
   const { supabase, userId } = await utenteCollegato();
-  const [{ data: gruppo }, { data: io }, { data: fine }] = userId
+  const [{ data: gruppo }, { data: io }, { data: fine }, { data: haCodice }] = userId
     ? await Promise.all([
         supabase.from("groups").select("name, invite_code").eq("id", id).maybeSingle(),
         // insieme al mio posto nel gruppo, quante foto ho in bacheca (per il popup delle foto in più)
@@ -25,8 +25,10 @@ export default async function LayoutGruppo({ children, params }: LayoutProps<"/g
           .maybeSingle(),
         // giorno della cancellazione del gruppo (fine del Secret Santa), calcolato dal database
         supabase.rpc("fine_gruppo", { p_group: id }),
+        // ha già il codice di recupero? (chi è entrato prima che esistesse lo deve creare)
+        supabase.rpc("ho_codice_recupero"),
       ])
-    : [{ data: null }, { data: null }, { data: null }];
+    : [{ data: null }, { data: null }, { data: null }, { data: null }];
 
   if (!gruppo || !io) return <CambiaAccesso key={userId ?? "nessuno"} groupId={id} />;
   // più di 2 foto in bacheca (caricate prima del limite del 21/11): popup che non si chiude, in ogni pagina del gruppo
