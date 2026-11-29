@@ -16,10 +16,13 @@ Note tecniche utili: test automatici in `scratchpad/e2e/` (sondaggio.js, slot.js
 ## Test automatici (aggiunti il 29/11, regola in CLAUDE.md)
 Prima di questa data **non c'erano test nel progetto** (solo script usa-e-getta fuori dal repo). Ora:
 - **Unitari** (`tests/unit/`, 32 test): `lib/accesso.ts`, `lib/date.ts`, `lib/totem.ts`. Non coperti: `lib/suoni.ts`, `lib/olografie.ts`, `lib/supabase/*`.
-- **Database** (`tests/db/`, 37 test, Postgres locale usa-e-getta, nessun Docker: `tests/db/avvia-db.sh` crea Supabase finto + applica tutte le migrazioni): `create_group`, `claim_member`, `release_member`, `run_draw` (catena unica, coppia, anno scorso, errori) e RLS di abbinamenti/esclusioni/gruppi. **Non ancora coperti**: `save_quiz`/`submit_quiz`/`get_quiz`, `create_password_reset`/`use_password_reset`, premi/`my_unlocked_accessories`, `save_avatar`, bacheca (moodboard_items) e storage, `prova_estrazione`.
-- **E2E** (`tests/e2e/`, 12 test × 2 telefoni): home, manifest, 404, sala prove, sondaggio totem (prova), estrazione di prova con risposta finta. **Non ancora coperti**: flussi con accesso (crea gruppo, invito, busta, bacheca, profilo, organizza) → servono un backend di prova o risposte simulate più estese.
-- Comandi: `npm test`, `npm run test:tutto`. Hook in `.githooks/` (attivati da `npm install`), CI in `.github/workflows/test.yml`.
-- Da fare: attivare su GitHub la protezione di `main` ("Require status checks": Test) così la merge è bloccata se i test falliscono.
+- **Database** (`tests/db/`, 111 test, Postgres locale usa-e-getta, nessun Docker: `tests/db/avvia-db.sh` crea Supabase finto + applica tutte le migrazioni). Coperti: gruppi/invito/libera nome, estrazione (catena, coppia, anno scorso, errori), segretezza abbinamenti ed esclusioni (RLS), sondaggio totem (`save_quiz`, `get_quiz`, `submit_quiz`, `rifiuta_quiz`, punti mai visibili), reimposta password (usa-e-getta, 24 ore, solo organizzatore), bacheca (RLS), avatar e premi (`save_avatar`, `unlocked_accessories`), archivio foto (storage), `prova_estrazione`.
+  - Nota: il taglio Super e i capelli olografici sono "irraggiungibili" finché non esiste la Santa Chat; un test lo documenta e va aggiornato insieme alla chat.
+  - Osservazione (non è un bug dimostrato): i membri possono leggere `quiz_questions.parametro` (impegno/esigenza) via API; senza i punti non possono calcolarsi il totem, ma il brief dice "mai visibili parametri". Da decidere con Marzia se nasconderlo.
+  - Non coperti: `get_lobby`, policy di aggiornamento di `groups`/`group_members` oltre i casi base.
+- **E2E** (`tests/e2e/`, 2 telefoni): home, manifest, 404, sala prove, sondaggio totem (risposte scelte per testo → totem atteso), estrazione di prova con risposta finta, caricamento senza errori di tutte le pagine senza accesso. **Non ancora coperti**: flussi con accesso (crea gruppo, invito, busta, bacheca, profilo, organizza): servono risposte simulate di Supabase Auth o un backend di prova.
+- Comandi: `npm test`, `npm run test:tutto`. Hook in `.githooks/` (attivati da `npm install`, servono solo dove si fa `git commit` in locale), CI in `.github/workflows/test.yml`.
+- Da fare: su GitHub proteggere `main` con "Require status checks: test".
 
 ## Dove siamo
 | Blocco | Stato |
