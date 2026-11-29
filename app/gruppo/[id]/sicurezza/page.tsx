@@ -111,7 +111,7 @@ function Sicurezza() {
     setInvio(false);
     if (error) return setErroreSicurezza("Non sono riuscito a cambiare la password. Riprova.");
     setNuovaPassword("");
-    setEsitoPassword("Password cambiata. Chi era entrato con la vecchia su altri telefoni ora dovrà usare la nuova.");
+    setEsitoPassword("Password cambiata. Usa la nuova per entrare da un altro dispositivo: gli altri telefoni già collegati dovranno rientrare con questa.");
   }
 
   return (
@@ -183,9 +183,12 @@ function Sicurezza() {
       {!nuovo && (
         <Feltro className="mt-4">
           <TitoloRiquadro>Cambia password</TitoloRiquadro>
-          <p className="mt-2 text-inchiostro/80">Scegline una nuova per questo gruppo. Chi era entrato altrove con la vecchia dovrà riscrivere quella nuova.</p>
+          <p className="mt-2 text-inchiostro/80">
+            Hai dimenticato la password ma sei ancora collegato da questo dispositivo? Scegline una nuova qui: ti servirà per entrare da un altro telefono o
+            computer. Vale solo per il tuo accesso a questo gruppo.
+          </p>
           <div className="mt-5 flex flex-col gap-5">
-            <CampoPassword id="nuova-password" nuova etichetta="Nuova password" valore={nuovaPassword} onCambia={setNuovaPassword} aiuto="Almeno 8 caratteri." />
+            <CampoPassword id="nuova-password" nuova etichetta="Nuova password" valore={nuovaPassword} onCambia={setNuovaPassword} />
             <Errore>{erroreSicurezza}</Errore>
             {esitoPassword && <p className="text-abete">{esitoPassword}</p>}
             <Tasto onClick={cambiaPassword} disabled={invio}>
