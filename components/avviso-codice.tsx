@@ -6,18 +6,26 @@ import { PopUp } from "@/components/pop-up";
 import { Tasto, TastoLink } from "@/components/ui";
 import { oggiRoma } from "@/lib/date";
 import { leggi, scrivi } from "@/lib/memoria";
+import { clientSoloBrowser } from "@/lib/supabase/client";
 
-// Per chi è entrato prima del codice di recupero: promemoria nella pagina principale del gruppo,
-// finché non lo crea. "Più tardi" lo rimanda a domani.
+// Per chi non ha ancora il codice di recupero (es. è entrato prima che esistesse): promemoria nella pagina
+// principale del gruppo. "Più tardi" lo rimanda a domani. Si controlla ogni volta che si arriva in quella
+// pagina: il layout del gruppo non si ricarica navigando, quindi un dato letto lì resterebbe vecchio.
 export function AvvisoCodice({ groupId }: { groupId: string }) {
   const nellaPagina = usePathname() === `/gruppo/${groupId}`;
   const chiave = `codice-recupero-rimandato:${groupId}`;
   const [aperto, setAperto] = useState(false);
 
   useEffect(() => {
-    // la memoria del telefono si legge solo dopo l'apertura della pagina
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setAperto(nellaPagina && leggi<string>(chiave, "") !== oggiRoma());
+    if (!nellaPagina || leggi<string>(chiave, "") === oggiRoma()) return;
+    let attivo = true;
+    clientSoloBrowser()
+      .rpc("ho_codice_recupero")
+      .then(({ data }) => attivo && setAperto(data === false));
+    return () => {
+      attivo = false;
+      setAperto(false);
+    };
   }, [nellaPagina, chiave]);
 
   return (

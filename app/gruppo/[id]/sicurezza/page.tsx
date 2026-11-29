@@ -138,12 +138,13 @@ function Sicurezza() {
 
         {!codice ? (
           <div className="mt-5 flex flex-col gap-3">
-            {!nuovo && haCodice && (
-              <p className="text-sm text-inchiostro/70">Ne hai già uno. Se ne crei uno nuovo, quello vecchio smette subito di funzionare.</p>
+            {haCodice && (
+              <p className="text-sm text-inchiostro/70">Hai già un codice. Se non l&apos;hai salvato creane uno nuovo: quello vecchio smette subito di funzionare.</p>
             )}
             <Errore>{errore}</Errore>
-            <Tasto onClick={creaCodice} disabled={invio || haCodice === null}>
-              {invio ? "Un momento…" : haCodice && !nuovo ? "Crea un nuovo codice" : "Mostra il mio codice"}
+            {nuovo && haCodice && <Tasto onClick={() => router.replace(avanti)}>Continua</Tasto>}
+            <Tasto tipo={nuovo && haCodice ? "secondario" : "primario"} onClick={creaCodice} disabled={invio || haCodice === null}>
+              {invio ? "Un momento…" : haCodice ? "Crea un nuovo codice" : "Mostra il mio codice"}
             </Tasto>
           </div>
         ) : (
