@@ -1,6 +1,6 @@
 "use client";
 
-import { AnimatePresence, LayoutGroup, motion, useReducedMotion, type PanInfo } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion, type PanInfo } from "framer-motion";
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Pacchetto } from "@/components/giochi/pacchetto";
@@ -137,8 +137,8 @@ function Anelli() {
   );
 }
 
-// ---------- Menu della vista: chiuso è un tastino a pillola (stoffa, cucitura e rilievo come gli altri tasti)
-// chiaro con l'icona e il nome della vista; al tocco si allarga verso sinistra con le altre due (solo i nomi, la scelta in vermiglio); scelta una, si richiude ----------
+// ---------- Scelta della vista: tre tasti tondi con l'icona, al centro, piccoli (44 px, come i tondi del sito ma più piccoli).
+// Quello scelto è vermiglio; gli altri chiari. ----------
 const ICONE: Record<Vista, ReactNode> = {
   pagine: (
     <svg viewBox="0 0 24 24" className="size-[18px]" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round" aria-hidden>
@@ -160,69 +160,24 @@ const ICONE: Record<Vista, ReactNode> = {
 };
 const NOMI: Record<Vista, string> = { pagine: "Pagine", griglia: "Griglia", fila: "Fila" };
 const ORDINE: Vista[] = ["pagine", "griglia", "fila"];
-// movimento morbido senza rimbalzi, come le altre aperture del sito
-const MORBIDO = { duration: 0.24, ease: [0.4, 0, 0.2, 1] } as const;
-
-function Freccina({ verso }: { verso: 1 | -1 }) {
-  return (
-    <svg viewBox="0 0 12 12" className={`size-3 opacity-70 ${verso > 0 ? "" : "rotate-180"}`} aria-hidden>
-      <path d="M4.5 2.5L8 6l-3.5 3.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
 
 function MenuVista({ vista, onVista }: { vista: Vista; onVista: (v: Vista) => void }) {
-  const [aperto, setAperto] = useState(false);
-  const fuori = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!aperto) return;
-    const chiudi = (e: PointerEvent) => {
-      if (!fuori.current?.contains(e.target as Node)) setAperto(false);
-    };
-    document.addEventListener("pointerdown", chiudi);
-    return () => document.removeEventListener("pointerdown", chiudi);
-  }, [aperto]);
-  // aperto: la scelta resta al centro, le altre due si aprono una a sinistra e una a destra
-  const altre = ORDINE.filter((v) => v !== vista);
-  const voci = aperto ? [altre[0], vista, altre[1]] : [vista];
   return (
-    <LayoutGroup>
-      <motion.div ref={fuori} layout className="flex items-center gap-2" role="group" aria-label="Come vedere il calendario" transition={MORBIDO}>
-        <AnimatePresence initial={false} mode="popLayout">
-          {voci.map((v) => {
-            const scelta = v === vista;
-            return (
-              <motion.button
-                key={v}
-                layout
-                type="button"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                transition={MORBIDO}
-                aria-pressed={scelta}
-                aria-expanded={scelta ? aperto : undefined}
-                aria-label={scelta && !aperto ? `Vista: ${NOMI[v]}. Tocca per cambiarla` : NOMI[v]}
-                onClick={() => {
-                  if (scelta) setAperto((a) => !a);
-                  else {
-                    onVista(v);
-                    setAperto(false);
-                  }
-                }}
-                className={`cucitura cliccabile relative flex h-11 items-center gap-2 rounded-full px-4 font-titolo text-base ${scelta && aperto ? "stoffa-vermiglio" : "stoffa-chiara"}`}
-              >
-                {/* chiuso: freccine ai due lati = "si apre di qua e di là" */}
-                {scelta && !aperto && <Freccina verso={-1} />}
-                {!aperto && ICONE[v]}
-                <span className="pt-[0.14em]">{NOMI[v]}</span>
-                {scelta && !aperto && <Freccina verso={1} />}
-              </motion.button>
-            );
-          })}
-        </AnimatePresence>
-      </motion.div>
-    </LayoutGroup>
+    <div className="flex items-center justify-center gap-3" role="group" aria-label="Come vedere il calendario">
+      {ORDINE.map((v) => (
+        <button
+          key={v}
+          type="button"
+          aria-pressed={vista === v}
+          aria-label={`Vista ${NOMI[v].toLowerCase()}`}
+          title={NOMI[v]}
+          onClick={() => onVista(v)}
+          className={`tasto-tondo cucitura cliccabile !size-11 ${vista === v ? "stoffa-vermiglio" : "stoffa-chiara"}`}
+        >
+          {ICONE[v]}
+        </button>
+      ))}
+    </div>
   );
 }
 
@@ -319,16 +274,24 @@ function VistaGriglia(p: VistaProps) {
 // e verso i bordi svaniscono piano (niente taglio netto); la finestra si ferma prima della cucitura ----------
 function VistaFila(p: VistaProps) {
   const fila = useRef<HTMLOListElement>(null);
+  const [centrale, setCentrale] = useState(Math.max(1, p.oggi));
   useEffect(() => {
     const f = fila.current;
     if (!f) return;
     const scala = () => {
       const centro = f.scrollLeft + f.clientWidth / 2;
       const meta = f.clientWidth / 2;
+      let vicino = 0;
+      let minimo = Infinity;
       for (const el of f.querySelectorAll<HTMLElement>("[data-n]")) {
-        const t = Math.min(1, Math.abs(el.offsetLeft + el.offsetWidth / 2 - centro) / (meta * 0.9));
-        el.style.transform = `scale(${1 - t * 0.18})`;
+        const d = Math.abs(el.offsetLeft + el.offsetWidth / 2 - centro);
+        el.style.transform = `scale(${1 - Math.min(1, d / (meta * 0.9)) * 0.18})`;
+        if (d < minimo) {
+          minimo = d;
+          vicino = Number(el.dataset.n);
+        }
       }
+      setCentrale(vicino); // la striscia sotto segue il giorno al centro (React non ridisegna se il numero non cambia)
     };
     // parte centrata su oggi (solo la fila scorre: scrollIntoView muoverebbe anche la pagina)
     const el = f.querySelector<HTMLElement>(`[data-n="${Math.max(1, p.oggi)}"]`);
@@ -350,7 +313,7 @@ function VistaFila(p: VistaProps) {
       </div>
       <div className="mt-3 flex gap-[3px]" aria-hidden>
         {p.giorni.map((g) => (
-          <span key={g.n} className={`h-1.5 flex-1 rounded-full ${g.stato === "passato" ? "bg-abete/40" : g.stato === "oggi" ? "bg-vermiglio" : "bg-abete/15"}`} />
+          <span key={g.n} className={`h-1.5 flex-1 rounded-full transition-colors duration-200 ${g.n === centrale ? "bg-vermiglio" : g.stato === "passato" ? "bg-abete/40" : "bg-abete/15"}`} />
         ))}
       </div>
     </>

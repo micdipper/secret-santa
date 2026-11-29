@@ -4,7 +4,7 @@ Aggiornato al 22/11/2026 (blocchi 1-5 dei giochi fatti = tutti e 5 i giochi + an
 **Aggiornarlo a fine blocco** riscrivendo le voci che cambiano, senza aggiungere diari giornalieri.
 
 ## 🔶 Blocco F – 25 giochi (28/11)
-- Piano approvato in `PIANO-GIOCHI.md` sezione 11 (sostituisce il calendario a 10 giorni del blocco E; i 5 giochi del blocco E restano uguali). Fatto: F0 calendario a 25 giorni in `components/giochi/calendario-avvento.tsx` (in sala prove su `/prove/giochi`; la pagina vera usa ancora `calendario.tsx` fino a F7): tre viste a scelta dal menu a scomparsa. ⚠ Lezione: `.cucitura` va SEMPRE su un elemento `relative` (`.tasto`, `.tasto-tondo`…), altrimenti il tratteggio si allarga a tutta la pagina (bug "asola" delle prime bozze). Prossimo: F1.
+- Piano approvato in `PIANO-GIOCHI.md` sezione 11 (sostituisce il calendario a 10 giorni del blocco E; i 5 giochi del blocco E restano uguali). Fatto: F0 calendario a 25 giorni in `components/giochi/calendario-avvento.tsx` (in sala prove su `/prove/giochi`; la pagina vera usa ancora `calendario.tsx` fino a F7): tre viste a scelta con tre tastini tondi al centro. ⚠ Lezione: `.cucitura` va SEMPRE su un elemento `relative` (`.tasto`, `.tasto-tondo`…), altrimenti il tratteggio si allarga a tutta la pagina (bug "asola" delle prime bozze). Prossimo: F1.
 
 ## 🔶 Richieste di Marzia del 22/11 (piano approvato: blocchi A → E, un deploy per blocco)
 - ✅ **Blocco A fatto (22/11)**:

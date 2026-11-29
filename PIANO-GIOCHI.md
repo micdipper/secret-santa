@@ -1,52 +1,25 @@
-# Piano – Mini giochi dell'avvento (calendario a 5 giochi)
+# Piano – Mini giochi dell'avvento (25 giochi, uno al giorno fino allo scambio)
 
-> ⚠ 16/11: il calendario, i premi (solo indizi) e il punteggio del gioco 4 sono cambiati su richiesta di Marzia: vale quello che c'è scritto in STATO.md.
+Scritto il 15/11/2026, aggiornato il 29/11/2026. **Chi lo esegue**: leggere prima `CLAUDE.md` e `STATO.md`, poi questo file. Lavorare a blocchi, una sessione per blocco. **Ramo**: quello di lavoro indicato in STATO.md (oggi `claude/quirky-johnson-m6950q`), mai `main` senza l'ok di Marzia.
+Le regole di interfaccia di CLAUDE.md valgono sempre (mobile first, tre tipi di tasto, feltro, contrasto, tasto finale chiaro, animazioni morbide **senza rimbalzi esagerati**, un solo tasto audio, suoni da `lib/suoni.ts`).
+Le sezioni 3-8 descrivono i primi 5 giochi, il database e il motore comune (come sono oggi sul sito); le sezioni 9-11 il lavoro in corso.
 
-Scritto il 15/11/2026 (pianificazione con Opus), approvato da Marzia nelle decisioni qui sotto.
-**Chi lo esegue**: leggere prima `CLAUDE.md` e `STATO.md`, poi questo file. Lavorare a blocchi (sezione 9), una sessione per blocco.
-**Ramo**: partire dal ramo che contiene tutto il lavoro (vedi "Rami git" in STATO.md, oggi `ccr-f135f3c8-c3chko`), non da `main` né da `confident-sagan`.
-Tutte le regole di interfaccia di CLAUDE.md restano valide (mobile first, tre tasti, feltro, contrasto, tasto finale chiaro, animazioni fluide, un solo tasto audio, suoni da `lib/suoni.ts`).
+## 0. Permessi
+Marzia dà i permessi una volta sola all'inizio (regole `allow` in `.claude/settings.json`, niente regole larghe). Restano da confermare caso per caso: **cancellare dati** (anche di test), **unire in `main`/pubblicare**, **aprire una PR**. Ogni SQL sul database chiede la sua conferma.
 
----
+## 1. Decisioni di Marzia (valide)
+- Giochi **semplici da capire ma già mediamente difficili dal primo**, poi sempre più difficili. Belli, "catchy", senza errori. **Stessa cura in tutti**: nessun gioco "speciale" con animazioni più ricche degli altri.
+- Uno al giorno, si apre a **mezzanotte (Europa/Roma)**; **l'ultimo si gioca il giorno dello scambio**. Ogni gioco è aperto da 00:00 a 24:00 del suo giorno; il vincitore si annuncia alla chiusura anche se qualcuno non ha giocato; il gioco del giorno dello scambio si chiude alla mezzanotte dopo.
+- **3 tentativi** a testa, conta il punteggio migliore; classifica e punteggi **in diretta**.
+- Premio per il **solo vincitore** di ogni gioco; mai detto in anticipo (solo un indizio). Doni dei primi 5 giochi: capelli acceso unico · taglio pazzo · maglione "GODO" · 3 cornici ricamate · cappello da cowboy.
+- Niente giochi di ritmo (l'audio ha ritardi diversi sui telefoni).
 
-## 0. Autorizzazioni: TUTTE INSIEME, ALL'INIZIO (richiesta di Marzia)
-Marzia vuole dare tutti i permessi una volta sola all'inizio e poi lasciar lavorare senza interruzioni. Quindi, **prima di qualsiasi altro lavoro** (all'inizio del blocco 1, e all'inizio di ogni sessione nuova se qualcosa manca):
-1. Fare l'elenco completo di tutto ciò che chiederà conferma durante TUTTI i blocchi e mostrarlo a Marzia in un unico messaggio, in parole semplici. Come minimo:
-   - Supabase: `apply_migration` (modifiche al database), `execute_sql` (test SQL in transazioni annullate, preparazione e pulizia dei gruppi "Test E2E Natale"), `get_advisors`, `list_tables`;
-   - comandi: `npm ci`, `npx next build`, `npx next start`, `node` (test della logica dei giochi e test e2e con Playwright, che è già installato), `git add/commit/push` sul ramo di lavoro;
-   - Vercel: lettura dello stato delle anteprime.
-2. Con un'unica richiesta (skill `update-config`) aggiungere queste regole `allow` in `.claude/settings.json` del progetto, così Marzia approva una volta sola. Niente regole più larghe del necessario (niente `Bash(*)`, niente permessi di cancellazione generici).
-3. Le azioni che restano comunque da confermare caso per caso, dirle subito a Marzia: **cancellare dati** (anche quelli di test: chiedere prima, come da STATO.md), **unire in `main`/pubblicare**, **aprire una PR**.
-4. Solo dopo il via di Marzia lavorare in autonomia fino alla fine del blocco, senza altre domande salvo dubbi veri sul risultato (in quel caso raggrupparle in un solo messaggio).
-
-## 1. Decisioni di Marzia (definitive)
-- 5 minigiochi, **semplici da capire ma già mediamente difficili dal primo**, poi sempre più difficili. Belli, "catchy", senza errori.
-- Uno al giorno: si sbloccano a **mezzanotte (Europa/Roma)** a partire da 4 giorni prima dello scambio; **l'ultimo si gioca il giorno dello scambio**.
-  - Gioco 1 = T−4 · Gioco 2 = T−3 · Gioco 3 = T−2 · Gioco 4 = T−1 · Gioco 5 = T (giorno dello scambio).
-  - Ogni gioco è aperto da 00:00 a 24:00 del suo giorno. **Il vincitore si annuncia sempre alla chiusura (mezzanotte)**, anche se qualcuno non ha giocato. Il gioco 5 si chiude alla mezzanotte dopo lo scambio (scelta di Marzia).
-- **3 tentativi** a testa per gioco; conta il **punteggio migliore**. Classifica e punteggi di tutti **visibili in diretta** (parte importante).
-- **Data dello scambio bloccata** dalla mezzanotte di T−5 in poi (non si può più cambiare).
-- Gruppo con **meno di 6 giorni** allo scambio (alla creazione o dopo un cambio di data) → **i giochi non partono** per quel gruppo.
-- Premi per il **solo vincitore** di ogni gioco:
-  1. **colore capelli acceso unico** (lo ha solo chi vince);
-  2. **taglio di capelli pazzo** unico;
-  3. **maglione con "GODO" ricamato**;
-  4. le **3 cornici ricamate dell'avatar**: Tulip stitch, Fern stitch, Cross stitch (cornici attorno alla toppa tonda del personaggio; NON sono i ricami della bacheca);
-  5. **cappello da cowboy** "davvero cool".
-- Gioco 5: **niente gioco di ritmo** (l'audio ha ritardi diversi sui telefoni) → tiro a segno con palle di neve (vedi 6.5).
-
-## 2. Regole precise (per non avere corti circuiti)
-- `T` = `groups.exchange_date`. Giorno del gioco k (1..5) = `T − (5 − k)`.
-- Apertura gioco k = `(T − (5−k)) 00:00` ora di Roma; chiusura = 24 ore dopo (`00:00` del giorno seguente, ora di Roma). Calcolo SEMPRE nel database con `at time zone 'Europe/Rome'` (dicembre non ha cambi d'ora, ma usare comunque il fuso).
-- **Blocco della data**: se il gruppo ha `exchange_date` non nullo e `oggi_Roma >= exchange_date − 5`, la data non si può più cambiare (né a un'altra data né a vuoto). Errore chiaro: "La data è bloccata: i giochi stanno per iniziare."
-- **Giochi attivi** (`groups.giochi_attivi boolean`): ricalcolato a OGNI cambio di data (possibile solo prima del blocco) e alla creazione: `true` se `exchange_date - oggi_Roma >= 6`, altrimenti `false`. Data vuota → `false`.
-  - Perché funziona: quando si può cambiare la data nessun gioco è ancora iniziato (il primo inizia a T−4, il blocco scatta a T−5), quindi nessun gioco viene mai "saltato" o interrotto.
-  - Gruppi già esistenti: la migrazione calcola il valore con la stessa regola.
-- **Chi gioca**: i membri con `user_id` (entrati nel gruppo). Non serve che l'estrazione sia fatta. Chi entra a giochi in corso gioca quelli rimasti.
-- **Tentativo**: inizia quando la persona preme "Gioca" (il server crea la partita). **Una partita iniziata conta anche se si chiude la pagina** (abbandonata = punteggio 0). Testo chiaro prima: "Ogni partita iniziata conta come tentativo."
-- Si può **iniziare** una partita solo con il gioco aperto; una partita iniziata prima di mezzanotte si può **finire** entro `durata massima del gioco + 60 s`.
-- **Vincitore**: punteggio migliore più alto (> 0). **Pareggio** → vince chi ha fatto quel punteggio per primo (`finished_at` più vecchio). Nessuno ha giocato o tutti a 0 → nessun vincitore, premio non assegnato.
-- I premi sono legati alla **persona** (il personaggio è unico in tutti i gruppi): chi vince in un gruppo li vede ovunque. Va bene così.
+## 2. Regole precise
+- Giorno e finestra di ogni gioco: sempre calcolati nel database con `at time zone 'Europe/Rome'`; il calendario di ogni gruppo è scritto nel database (sezione 11).
+- **Tentativo**: inizia quando si preme "Gioca" (il server crea la partita); una partita iniziata conta anche se si chiude la pagina (abbandonata = 0). Si può iniziare solo a gioco aperto e finire entro durata massima + 60 s.
+- **Vincitore**: punteggio migliore più alto (> 0); pareggio → vince chi l'ha fatto per primo (`finished_at`). Nessuno ha giocato o tutti a 0 → nessun vincitore.
+- I premi sono legati alla **persona** (il personaggio è unico in tutti i gruppi).
+- Chi gioca: i membri con `user_id`; non serve l'estrazione. Chi entra a giochi in corso gioca quelli rimasti.
 
 ## 3. Database (una migrazione: `supabase/migrations/2026111xxxxxxx_giochi.sql`)
 Leggere la skill `supabase-postgres-best-practices` prima di scriverla. Applicare con `apply_migration` (Marzia approva).
@@ -178,88 +151,61 @@ Tutti: verticale, una mano, un solo tipo di controllo, partite brevi, risposta i
 3. **Playwright** (4 telefoni simulati, gruppo "Test E2E Natale" con data e `giochi_attivi` impostati via SQL): diretta della classifica tra due telefoni, tentativi, annuncio del vincitore, premio nel profilo. Pulire SOLO i dati di test (chiedere prima).
 4. **Taratura sul telefono vero di Marzia** (sala prove): ogni gioco deve essere difficile ma onesto; le costanti in cima ai file si cambiano senza toccare la logica.
 
-## 9. Ordine dei lavori (una sessione per blocco)
-1. ✅ (16/11) **Autorizzazioni tutte insieme (sezione 0)**, poi database (sezione 3) + test SQL + avviso/blocco data in Organizza.
-2. ✅ (16/11) Motore comune + `partita.tsx` + calendario + pagina del gioco con classifica in diretta (con un gioco finto) + sala prove.
-3. ✅ (16/11) Giochi 1 e 2 (Palline al volo, Campanelli).
-4. ✅ (16/11) Giochi 3 e 4 (Impila i regali, Slitta slalom). Valori veri = costanti in cima a `lib/giochi/regali.ts` e `lib/giochi/slitta.ts` (riassunto in STATO.md); punteggio del gioco 3: 10 a piano + 10 in più per un perfetto.
-5. ✅ (17/11) Gioco 5 (Palle di neve, `lib/giochi/neve.ts`) + annuncio del vincitore (`components/giochi/annuncio.tsx`). (Premi grafici e sistemazione delle cuciture: ✅ fatti il 16/11 durante il blocco 3.) Insidia in più rispetto alla 6.5: dai 25 s un elfo può lasciare il posto a Babbo Natale nella stessa finestra.
-6. ✅ (15/11, manca solo la taratura) **Collaudo completo** (sezione 8), con Marzia al computer (ogni SQL chiede la sua conferma). Metodo: **viaggio nel tempo** con `test-e2e/giochi-tempo.mjs` (gruppo di prova, si sposta la data dello scambio con SQL, telefoni simulati, schermate mandate a Marzia), così non si aspettano i giorni veri.
-   - Già fatto il 15/11 (blocco 5): calendario chiuso → apertura → gioco 1 in diretta → gioco 1 chiuso con annuncio e premio nel guardaroba → giorno dello scambio col gioco 5; test dei bot (`giochi-logica.ts`) tutti OK.
-   - Da fare, in ordine:
-     1. Cancellare il gruppo di prova rimasto (vedi STATO.md, Marzia ha già detto sì).
-     2. Rilanciare `test-e2e/giochi.sql` (in transazione annullata) e `giochi-logica.ts`: dal blocco 1 sono cambiate le regole del server (migrazioni `20261116200000`, `20261116210000`, `20261116230000`), verificare che i 34 controlli siano ancora OK e aggiungere quelli mancanti della sezione 8.1 (la mezzanotte si prova lì, con l'ora finta del database: niente prova dal vivo, deciso da Marzia il 15/11).
-     3. Con `giochi-tempo.mjs`, aggiungere i momenti non ancora visti: giochi 2, 3 e 4 giocati nella pagina vera; 3 tentativi e poi rifiuto; partita abbandonata = 0; pareggio (vince chi ha fatto il punteggio per primo); gioco senza giocatori = "nessun vincitore"; vincitori diversi per ogni gioco con tutti e 5 i premi nel guardaroba (neon, Esplosione, GODO, cornici, cowboy); riquadro "Mini giochi" nella pagina del gruppo in ogni momento; Organizza con la data bloccata da T−5. Schermate a Marzia.
-     4. Anteprima Vercel del ramo di lavoro e **taratura sul telefono vero di Marzia** in sala prove (`/prove/giochi`): difficoltà di ogni gioco; si cambiano solo le costanti in cima ai file; se cambia la difficoltà ricontrollare il racconto (`storia`) e i limiti del server col bot.
-     5. Pulire SOLO i dati di test (chiedendo prima), aggiornare STATO.md, commit e push.
+## 9. Stato dei lavori
+1. ✅ Database, motore comune, calendario, pagina del gioco con classifica in diretta, sala prove, i primi 5 giochi (Palline al volo, Campanelli, Impila i regali, Slitta slalom, Palle di neve), annuncio del vincitore, premi grafici. Collaudo con "viaggio nel tempo" (`test-e2e/giochi-tempo.mjs`, `giochi.sql`, bot in `giochi-logica.ts`).
+2. ➡ Blocco F (sezione 11): da 5 a 25 giochi.
 
 ---
 
-## 10. Blocco E – 5 giochi in più (approvato da Marzia il 22/11)
+## 10. I 5 giochi del blocco E (approvati il 22/11, invariati; da costruire, diventano i giorni 16-20)
+| gioco | gesto | idea |
+|---|---|---|
+| Affetta il panettone | strisciare | panettoni e pandori lanciati in aria da tagliare, mai il carbone; 45 s, 3 cuori |
+| La renna saltatrice | tocco a tempo | la renna corre sui tetti e salta i comignoli, sempre più fitti; finché non cade |
+| Calzini spaiati | memoria a coppie | griglia di calzini a maglia da girare e accoppiare, griglie sempre più grandi, 60 s |
+| Trova l'intruso | occhio | tante palline uguali e una diversa, sempre più simili; 60 s, errore = −3 s |
+| Il puntale | tieni premuto e lascia | carica il lancio della stella sulla cima dell'albero che ondeggia; 10 lanci |
 
-### Decisioni
-- **10 giochi**, uno al giorno da T−9 allo scambio; il calendario si apre a T−10.
-- I 5 nuovi si giocano **prima** di quelli di oggi. **Numerazione nel database: i giochi di oggi restano 1-5, i nuovi sono 6-10** (così le partite e i doni già vinti nei gruppi veri non si toccano). Giorno del gioco k: k = 1..5 → T−(5−k) (come oggi); k = 6..10 → T−(15−k) (6 = T−9 … 10 = T−5). L'ordine del calendario (1° giorno … 10° giorno) è 6,7,8,9,10,1,2,3,4,5: il sito mostra il numero del giorno, mai quello del database.
-- **Data vicina**: non si perde più tutto, solo i giochi dei giorni già passati. Nuova colonna `groups.giochi_dal` (date) = oggi + 2 quando la data viene fissata; il gioco k vale se il suo giorno ≥ `giochi_dal`. `giochi_attivi` = almeno un gioco valido. Data bloccata dal giorno prima del primo gioco valido. `avviso-data.tsx`: `giochiPersi` = giochi coi giorni < oggi + 2 (`NUMERO_GIOCHI` = 10).
-- **Doni nuovi** (accessori/look, solo per chi vince): 6 Affetta il panettone → **cerchietto con le corna di renna** (cappello, alternativo a cowboy/Natale) · 7 La renna saltatrice → **paraorecchie di pelo** (si somma) · 8 Calzini spaiati → **maglione con le lucine** · 9 Trova l'intruso → **capelli brina** · 10 Il puntale → **cornice di lucine** (cucitura 5). Mai detti prima: solo un indizio.
+Doni (solo per chi vince, nell'ordine): cerchietto con corna di renna (cappello) · paraorecchie di pelo · maglione con le lucine · capelli "brina" · cornice di lucine (cucitura 5).
 
-### I 5 giochi (un gesto diverso da quelli di oggi)
-| n | giorno | nome | gesto | idea |
-|---|---|---|---|---|
-| 6 | T−9 | Affetta il panettone | strisciare | panettoni e pandori lanciati in aria da tagliare, mai il carbone; 45 s, 3 cuori |
-| 7 | T−8 | La renna saltatrice | tocco a tempo | la renna corre sui tetti e salta i comignoli, sempre più fitti; finché non cade |
-| 8 | T−7 | Calzini spaiati | memoria a coppie | griglia di calzini a maglia da girare e accoppiare, griglie sempre più grandi, 60 s |
-| 9 | T−6 | Trova l'intruso | occhio | tante palline uguali e una diversa, sempre più simili; 60 s, errore = −3 s |
-| 10 | T−5 | Il puntale | tieni premuto e lascia | carica il lancio della stella sulla cima dell'albero che ondeggia; 10 lanci |
+## 11. Blocco F – 25 giochi (approvato da Marzia il 28-29/11)
 
-### Ordine dei lavori (una sessione per pezzo)
-1. **E1** giochi 6 e 7 (logica + disegno + bot in `giochi-logica.ts`), sala prove.
-2. **E2** giochi 8, 9 e 10, sala prove.
-3. **E3** doni nel personaggio (`avatar.tsx`, editor, annuncio, `/stile`).
-4. **E4** migrazione (game 1..10, `giochi_dal`, `finestra_gioco`, `regole_gioco` 6-10, `premi_giochi`, `save_avatar`, trigger della data) + calendario a 10 giorni, avviso data, Organizza; collaudo SQL e viaggio nel tempo; **migrazione applicata e pubblicazione insieme**, in un momento in cui nessun gruppo sta giocando (il vecchio sito non conosce i giochi 6-10).
-
-## 11. Blocco F – 25 giochi, dal 1° dicembre a Natale (approvato da Marzia il 28/11; sostituisce il calendario a 10 giorni del blocco E)
-
-### Decisioni
-- **25 giochi**, uno al giorno, l'ultimo il giorno dello scambio: i 5 di oggi + i 5 del blocco E (invariati) + **15 nuovi**. **Pubblicazione tutta insieme** (niente ondate).
-- **Ordine del calendario**: giorni 1-15 i nuovi, 16-20 quelli del blocco E (Affetta il panettone, La renna saltatrice, Calzini spaiati, Trova l'intruso, Il puntale), 21-25 quelli di oggi (Palline al volo … gioco 5).
-- **Numerazione = giorno del calendario** (gioco 1 = 1° giorno … 25 = 25° giorno). La migrazione rinumera le partite già giocate (`game_runs.game` 1-5 → 21-25) nello stesso istante della pubblicazione, quando nessuno sta giocando. Doni, classifiche e vincitori restano.
-- **Calendario scritto per gruppo** (tabella nuova, una riga per gruppo e gioco con il suo giorno) invece del calcolo all'indietro dallo scambio:
+### Regole
+- **25 giochi**: giorni 1-15 i nuovi, 16-20 quelli della sezione 10, 21-25 i 5 già sul sito. **Pubblicazione tutta insieme**, niente ondate.
+- **Numerazione = giorno del calendario** (gioco 1 = 1° giorno … 25 = 25°). La migrazione rinumera le partite già giocate (`game_runs.game` 1-5 → 21-25) nello stesso istante della pubblicazione, a nessuno che gioca. Doni, classifiche e vincitori restano.
+- **Calendario scritto per gruppo** (tabella nuova: gruppo, gioco, giorno):
   - gruppo nuovo: alla data fissata si scrivono 25 giorni di fila che finiscono il giorno dello scambio;
-  - gruppi esistenti (migrazione): i giochi già aperti o giocati restano dove sono; quelli mai aperti ricevono un giorno da domani in poi, uno al giorno, saltando i giorni occupati. Così anche **chi ha già fatto lo scambio gioca i 20 giochi nuovi**.
-  - un gioco aperto ha il suo giorno **scritto per sempre**: nessun cambio di data lo riapre o lo ripete.
-  - **dal primo gioco la data dello scambio è bloccata per sempre** (anche dopo lo scambio). Prima si può cambiare e si ricalcolano solo i giochi mai aperti.
-- **Regola dei 26 giorni = obbligo**: la data dello scambio (e i giorni proposti nella disponibilità) deve essere almeno 26 giorni dopo oggi, così si giocano tutti e 25. Vale per i gruppi nuovi; i gruppi di quest'anno con la data più vicina tengono la loro.
-- **Pop-up "Sono arrivati nuovi giochi!"** (una volta per telefono, `PopUp`) a tutti i membri dei gruppi che perdono qualche gioco e hanno la data ancora modificabile: il sito è in prova e cresce; la data sul sito è solo un traguardo, il regalo ve lo scambiate quando volete. Organizzatore: consiglio di spostare la data + tasto verso Organizza. Partecipanti: "parlatene e chiedete all'organizzatore". Nessuna data si sposta da sola.
-- **Fine del Secret Santa**: il gruppo si cancella **10 giorni dopo l'ultimo gioco** (o dopo lo scambio, se più tardi), oppure il **31 gennaio** se non ha una data (prima: 8 gennaio). Stesse regole di prima (mai prima di 7 giorni dal primo avviso, cancellazione vera solo con l'ok di Marzia).
-- **Calendario** (`components/giochi/calendario-avvento.tsx`, in sala prove su `/prove/giochi`, approvato il 28-29/11): **tutte e tre le viste**, ognuno sceglie dal **menu a scomparsa** in alto a destra (chiuso: piccola etichetta con icona e nome della vista; al tocco si srotola verso sinistra con le altre due; ricordata nel telefono; niente titolo): Pagine da 5 (si apre sulla settimana di oggi, la pagina scivola di lato, si sfoglia trascinando o con le frecce), Griglia 5×5 con le date, Fila che scorre (parte da oggi; i giorni lontani dal centro più piccoli; verso i bordi svaniscono piano, niente sfocature né tagli netti; la finestra si ferma prima della cucitura). Giorni passati: "ha vinto Giulia" / "Marco vi ha stracciato", alternati.
-- **Doni dei giochi più difficili**: legati alla nuova sezione che Marzia spiegherà in un'altra chat.
-- **Stessa cura per tutti i giochi** (nessuno "speciale"): animazioni fluide a molla, particelle, suoni, piccolo tremolio, come quelli di oggi.
-- **Doni** in ordine di difficoltà del gioco (più è difficile, più è bello e utile). Tipi nuovi oltre al personaggio: 1 simbolo personale in più, 1 parola personale in più, 3 versioni nuove della card che vede il tuo Secret Santa; gli altri arriveranno con la **nuova sezione** di cui Marzia racconterà.
+  - gruppi esistenti: i giochi già aperti o giocati restano dove sono; i mai aperti ricevono un giorno da domani in poi, uno al giorno, saltando i giorni occupati (anche chi ha già fatto lo scambio gioca i nuovi);
+  - un gioco aperto ha il suo giorno scritto per sempre: nessun cambio di data lo riapre.
+- **Data dello scambio**: bloccata per sempre dal primo gioco, anche dopo lo scambio; prima si può cambiare e si ricalcolano solo i giochi mai aperti. **Almeno 26 giorni dopo oggi: obbligo** (anche per i giorni proposti nella disponibilità); i gruppi di quest'anno con la data più vicina la tengono.
+- **Pop-up "Sono arrivati nuovi giochi!"** (una volta per telefono, `PopUp`) ai membri dei gruppi che perdono qualche gioco e hanno ancora la data modificabile. Spiega che il sito è in prova e cresce, che la data è solo un traguardo (il regalo ve lo scambiate quando volete). Organizzatore: consiglio di spostare la data + tasto verso Organizza. Partecipanti: "parlatene e chiedete all'organizzatore". Nessuna data si sposta da sola.
+- **Fine del Secret Santa**: il gruppo si cancella 10 giorni dopo l'ultimo gioco (o dopo lo scambio, se più tardi), oppure il **31 gennaio** se non ha una data. Resta: mai prima di 7 giorni dal primo avviso, cancellazione vera solo con l'ok di Marzia.
+- **Nessun gesto del dito ricarica la pagina** (fatto): `overscroll-behavior: none` su `html` e `body`; il motore dei giochi ferma i touch "non passivi" sul canvas. Limite: il gesto "indietro" dal bordo sinistro dell'iPhone, fuori dal canvas, non si blocca del tutto.
+- **Doni**, in ordine di difficoltà del gioco (più è difficile, più è bello e utile): oltre al personaggio, 1 simbolo personale in più, 1 parola personale in più, 3 versioni nuove della card del Secret Santa; altri legati alla **nuova sezione** (Marzia la spiegherà in un'altra chat).
 
-### I 15 giochi nuovi (un gesto o un'idea diversa da tutti gli altri)
+### Calendario (fatto, `components/giochi/calendario-avvento.tsx`, visibile in sala prove su `/prove/giochi`)
+Tre viste a scelta di chi guarda, tre tasti tondi piccoli con l'icona al centro in alto (ricordata nel telefono): **Pagine** da 5 giorni (si apre sulla settimana di oggi, la pagina scivola di lato, si sfoglia trascinando o con le frecce), **Griglia** 5×5 con le date, **Fila** (parte da oggi, giorni lontani più piccoli che svaniscono piano verso i bordi, striscia sotto che segue il giorno al centro). Giorni passati: "ha vinto Giulia" / "Marco vi ha stracciato". Per ora il sito vero usa ancora il calendario a 5 giorni (`calendario.tsx`) fino al passo F7.
+
+### I 15 giochi nuovi (giorni 1-15)
 | giorno | nome | gesto | idea |
 |---|---|---|---|
-| 1 | Il barattolo delle palline | trascina e lascia cadere | ispirato ai giochi "merge": palline di Natale di 8 misure in un barattolo; due uguali che si toccano si fondono in una più grande (schiacciata + rimbalzo, coriandoli, "pop" che sale di tono, catene col moltiplicatore); tempo fisso, fine anche se si supera l'orlo. Fisica scritta da noi |
+| 1 | Il barattolo delle palline | trascina e lascia cadere | ispirato ai giochi "merge": palline di Natale di 8 misure in un barattolo; due uguali che si toccano si fondono in una più grande (schiacciata, rimbalzo morbido, coriandoli, suono che sale di tono, catene col moltiplicatore); tempo fisso, fine anche se si supera l'orlo; fisica scritta da noi |
 | 2 | La tombola | tocco veloce | segna in fretta sulla cartella i numeri estratti |
-| 3 | Il vetro appannato | strofina col dito | gioco calmo, non di velocità: strofini con calma il vetro appannato per scoprire cosa c'è dietro e trovare gli oggetti richiesti; il fiato è limitato (ogni strofinata consuma un po' di "panno"), quindi vince chi strofina poco e nel punto giusto. Il vetro riappanna piano. Si gioca solo sul canvas del gioco (niente rischio di ricaricare la pagina: vedi sotto) (sostituisce "Le lettere a Babbo Natale", troppo simile al giorno 11) |
-| 4 | Biscotti allo zenzero | segui una linea | ripassa il contorno con la glassa |
+| 3 | Il vetro appannato | strofina col dito | gioco calmo: strofini il vetro appannato per scoprire e trovare gli oggetti richiesti; il "panno" è limitato, vince chi strofina poco e nel punto giusto; il vetro riappanna piano |
+| 4 | *da definire da Marzia* | | |
 | 5 | Dolcetti in fila | scambia due vicini | allinea 3 dolcetti uguali |
 | 6 | Le tre tazze | attenzione | segui il marshmallow sotto le tazze |
 | 7 | Il trenino | striscia per girare | il trenino raccoglie vagoni e si allunga |
 | 8 | Il vassoio dell'elfo | trascina piano | tieni in equilibrio la pila di biscotti |
 | 9 | Rompi il ghiaccio | trascina | il guanto di lana fa rimbalzare la palla di neve contro i cubetti |
 | 10 | Luci sull'albero | disegna un percorso | collega le lucine dello stesso colore senza incroci |
-| 11 | Pacchi sul nastro | striscia | smista i regali che arrivano sul nastro (scelto da Marzia al posto della stella di paglia) |
+| 11 | Pacchi sul nastro | striscia | smista i regali che arrivano sul nastro |
 | 12 | Parole ricamate | tocca le lettere | anagrammi natalizi |
 | 13 | Il gomitolo | inclina o trascina | labirinto con gli aghi |
 | 14 | Il francobollo | tessere scorrevoli | rimetti in ordine il francobollo |
 | 15 | Il conto dell'elfo | tocca la risposta | calcoli lampo al mercatino |
 
-### Nessun gesto del dito ricarica la pagina (28/11, vale per tutto il sito)
-- `html` e `body` hanno `overscroll-behavior: none` (`app/globals.css`): niente "tira giù per ricaricare" né rimbalzo su Chrome Android e Safari iOS 16+; lo scorrimento normale resta.
-- Nei giochi il canvas ferma anche i touch "non passivi" (`lib/giochi/motore.ts`), oltre a `touch-action: none`: su Safari iOS il dito che scende o parte dal bordo non avvia i gesti del browser. Ogni gioco nuovo passa dal motore, quindi vale per tutti e 25.
-- Limite noto: su iPhone il gesto "indietro" che parte proprio dal bordo sinistro dello schermo, fuori dal canvas, non si può bloccare del tutto; durante la partita il canvas copre lo schermo intero.
+Nessun doppione di gesto con i giochi già sul sito.
 
 ### Ordine dei lavori
-F0 bozze del calendario (fatto) → F1 i 5 giochi del blocco E → F2-F5 i 15 nuovi, 3-4 alla volta, ognuno col suo bot in `giochi-logica.ts` → F6 doni (personaggio, card, simbolo/parola in più, nuova sezione) → F7 calendario scelto + pop-up dei nuovi giochi + regola dei 26 giorni + fine al 31 gennaio → F8 migrazione unica (rinumerazione, calendario per gruppo, `regole_gioco` 1-25, premi, trigger della data, fine) con collaudo SQL e viaggio nel tempo; **migrazione e pubblicazione insieme**.
+F1 i 5 giochi della sezione 10 → F2-F5 i 15 nuovi, 3-4 alla volta, ognuno col suo bot in `giochi-logica.ts` e la sua sala prove → F6 doni (personaggio, card, simbolo/parola in più, nuova sezione) → F7 calendario vero + pop-up + regola dei 26 giorni + fine al 31 gennaio → F8 migrazione unica (rinumerazione, calendario per gruppo, `regole_gioco` 1-25, premi, trigger della data, fine) con collaudo SQL e viaggio nel tempo; **migrazione e pubblicazione insieme**.
