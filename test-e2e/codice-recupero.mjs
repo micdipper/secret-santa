@@ -76,6 +76,11 @@ const nuovo = await telefono();
 await nuovo.goto(`${SITO}/invito/${invito}`);
 await nuovo.getByRole("button", { name: /Ada Prova/ }).click();
 await nuovo.getByRole("button", { name: "Ho dimenticato la password" }).click();
+await nuovo.locator("#codice-recupero").fill(codice);
+await nuovo.locator("#password").fill("è".repeat(37)); // 37 lettere ma 74 byte: troppo lunga per il sistema di accesso
+await nuovo.getByRole("button", { name: "Cambia password ed entra" }).click();
+await nuovo.getByText("La password è troppo lunga").waitFor({ timeout: 15000 });
+ok(true, "una password oltre i 72 byte è rifiutata con un messaggio chiaro (e il codice non viene usato)");
 await nuovo.locator("#codice-recupero").fill("AAAA-AAAA-AAAA-AAAA");
 await nuovo.locator("#password").fill("nuovapassword9");
 await nuovo.getByRole("button", { name: "Cambia password ed entra" }).click();

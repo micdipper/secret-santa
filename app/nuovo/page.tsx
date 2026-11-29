@@ -7,7 +7,7 @@ import { AvvisoDataVicina, dataTroppoVicina } from "@/components/avviso-data";
 import { EditorPersonaggio } from "@/components/editor-personaggio";
 import { CampoPassword } from "@/components/scelte";
 import { Campo, Errore, Feltro, Icone, Tasto, TastoTondo, TestataInterna, TitoloRiquadro } from "@/components/ui";
-import { nuovaEmailFinta, passwordValida } from "@/lib/accesso";
+import { erroreNuovaPassword, nuovaEmailFinta } from "@/lib/accesso";
 import { indirizzoCodice } from "@/lib/codice-recupero";
 import { giorniMancanti } from "@/lib/date";
 import { salvaAccessoCorrente } from "@/lib/portachiavi";
@@ -61,7 +61,8 @@ export default function NuovoGruppo() {
     if (!nome.trim()) return setErrore("Dai un nome al gruppo.");
     if (!mioNome.trim()) return setErrore("Scrivi il tuo nome.");
     if (altri.length < 2) return setErrore("Servono almeno altre 2 persone oltre a te.");
-    if (!passwordValida(password)) return setErrore("La password deve avere almeno 8 caratteri.");
+    const problemaPassword = erroreNuovaPassword(password);
+    if (problemaPassword) return setErrore(problemaPassword);
     if (data && giorniMancanti(data)! < 0) return setErrore("Il giorno dello scambio è già passato: scegline un altro.");
     // data a meno di 6 giorni: prima si avvisa che i minigiochi non partirebbero
     if (dataTroppoVicina(data) && !senzaGiochi) return setAvvisoData(true);

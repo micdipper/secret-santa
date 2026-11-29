@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ToppaAvatar, normalizzaLook } from "@/components/avatar";
 import { CampoPassword } from "@/components/scelte";
 import { Campo, Errore, Feltro, Tasto, TitoloRiquadro } from "@/components/ui";
-import { nuovaEmailFinta, passwordValida } from "@/lib/accesso";
+import { erroreNuovaPassword, nuovaEmailFinta } from "@/lib/accesso";
 import { indirizzoCodice } from "@/lib/codice-recupero";
 import { passaAlGruppo, salvaAccessoCorrente } from "@/lib/portachiavi";
 import { SITO_PIENO_ACCESSI, leggiPosti } from "@/lib/posti";
@@ -23,7 +23,6 @@ type Posto = {
 };
 
 const ERRORI_RECUPERO: Record<string, string> = {
-  bloccato: "Troppi tentativi sbagliati. Riprova tra 15 minuti.",
   senza_codice: "Per questo accesso non è mai stato creato un codice di recupero. Scrivi a chi gestisce il sito: potrà darti un link per scegliere una nuova password.",
 };
 
@@ -102,7 +101,8 @@ export default function Invito() {
     if (!scelto) return;
     setErrore("");
     if (!codiceRecupero.trim()) return setErrore("Scrivi il tuo codice di recupero.");
-    if (!passwordValida(password)) return setErrore("La nuova password deve avere almeno 8 caratteri.");
+    const problema = erroreNuovaPassword(password);
+    if (problema) return setErrore(problema);
     setInvio(true);
     await salvaAccessoCorrente(supabase);
     const { data, error } = await supabase.rpc("recupera_con_codice", { p_member_id: scelto.member_id, p_codice: codiceRecupero, p_password: password });
@@ -137,10 +137,8 @@ export default function Invito() {
     }
 
     // Primo ingresso: sempre un accesso nuovo, solo per questo gruppo, con la sua password
-    if (!passwordValida(password)) {
-      setInvio(false);
-      return setErrore("La password deve avere almeno 8 caratteri.");
-    }
+    const problema = erroreNuovaPassword(password);
+    if (problema) return fallisci(problema);
     // tetto degli accessi: si controlla prima, così non resta un accesso senza gruppo
     if ((await leggiPosti(supabase))?.accessi_pieni) {
       setInvio(false);

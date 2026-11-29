@@ -4,7 +4,7 @@ import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { CampoPassword } from "@/components/scelte";
 import { Errore, Feltro, Tasto, TestataInterna, TitoloRiquadro } from "@/components/ui";
-import { passwordValida } from "@/lib/accesso";
+import { erroreNuovaPassword } from "@/lib/accesso";
 import { avantiValido, immagineCodice } from "@/lib/codice-recupero";
 import { clientSoloBrowser } from "@/lib/supabase/client";
 
@@ -104,7 +104,8 @@ function Sicurezza() {
   async function cambiaPassword() {
     setErroreSicurezza("");
     setEsitoPassword("");
-    if (!passwordValida(nuovaPassword)) return setErroreSicurezza("La password deve avere almeno 8 caratteri.");
+    const problema = erroreNuovaPassword(nuovaPassword);
+    if (problema) return setErroreSicurezza(problema);
     setInvio(true);
     const { error } = await supabase.rpc("cambia_password", { p_password: nuovaPassword });
     setInvio(false);
