@@ -163,6 +163,14 @@ const ORDINE: Vista[] = ["pagine", "griglia", "fila"];
 // movimento morbido senza rimbalzi, come le altre aperture del sito
 const MORBIDO = { duration: 0.24, ease: [0.4, 0, 0.2, 1] } as const;
 
+function Freccina({ verso }: { verso: 1 | -1 }) {
+  return (
+    <svg viewBox="0 0 12 12" className={`size-3 opacity-70 ${verso > 0 ? "" : "rotate-180"}`} aria-hidden>
+      <path d="M4.5 2.5L8 6l-3.5 3.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
 function MenuVista({ vista, onVista }: { vista: Vista; onVista: (v: Vista) => void }) {
   const [aperto, setAperto] = useState(false);
   const fuori = useRef<HTMLDivElement>(null);
@@ -174,8 +182,9 @@ function MenuVista({ vista, onVista }: { vista: Vista; onVista: (v: Vista) => vo
     document.addEventListener("pointerdown", chiudi);
     return () => document.removeEventListener("pointerdown", chiudi);
   }, [aperto]);
-  // aperto: le altre due a sinistra, quella scelta resta sempre al suo posto in fondo a destra
-  const voci = aperto ? [...ORDINE.filter((v) => v !== vista), vista] : [vista];
+  // aperto: la scelta resta al centro, le altre due si aprono una a sinistra e una a destra
+  const altre = ORDINE.filter((v) => v !== vista);
+  const voci = aperto ? [altre[0], vista, altre[1]] : [vista];
   return (
     <LayoutGroup>
       <motion.div ref={fuori} layout className="flex items-center gap-2" role="group" aria-label="Come vedere il calendario" transition={MORBIDO}>
@@ -203,13 +212,11 @@ function MenuVista({ vista, onVista }: { vista: Vista; onVista: (v: Vista) => vo
                 }}
                 className={`cucitura cliccabile relative flex h-11 items-center gap-2 rounded-full px-4 font-titolo text-base ${scelta && aperto ? "stoffa-vermiglio" : "stoffa-chiara"}`}
               >
+                {/* chiuso: freccine ai due lati = "si apre di qua e di là" */}
+                {scelta && !aperto && <Freccina verso={-1} />}
                 {!aperto && ICONE[v]}
                 <span className="pt-[0.14em]">{NOMI[v]}</span>
-                {scelta && !aperto && (
-                  <svg viewBox="0 0 12 12" className="size-3 opacity-70" aria-hidden>
-                    <path d="M7.5 2.5L4 6l3.5 3.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
-                )}
+                {scelta && !aperto && <Freccina verso={1} />}
               </motion.button>
             );
           })}
@@ -373,7 +380,7 @@ export function CalendarioAvvento({ giorni, gruppo, sempreAperti = false }: { gi
     <div className="feltro px-4 pt-11 pb-6">
       <Anelli />
       <div className="relative">
-        <div className="flex justify-end">
+        <div className="flex justify-center">
           <MenuVista vista={vista} onVista={cambia} />
         </div>
         {vista === "pagine" ? <VistaPagine {...p} /> : vista === "griglia" ? <VistaGriglia {...p} /> : <VistaFila {...p} />}
