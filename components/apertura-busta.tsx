@@ -138,7 +138,14 @@ export function AperturaBusta({
   prova?: { ricomincia: () => void }; // pagina di prova: niente database, "Ricomincia" al posto della bacheca
 }) {
   const supabase = clientSoloBrowser();
-  const ridotto = useReducedMotion();
+  // "Riduci movimento" si sa solo nel browser: nel primo disegno vale "no", così il server e il telefono disegnano lo stesso HTML
+  const ridottoBrowser = useReducedMotion();
+  const [montato, setMontato] = useState(false);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- si sa solo nel browser
+    setMontato(true);
+  }, []);
+  const ridotto = montato && !!ridottoBrowser;
   const [fase, setFase] = useState<
     "leva" | "gira" | "fermo" | "crepa" | "rotta" | "scena"
   >("leva");
