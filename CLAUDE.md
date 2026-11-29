@@ -119,6 +119,18 @@ Obiettivo: **finito e online in 1-2 giorni**. Quando c'è da scegliere, vince se
 - `moodboard_items` (id, user_id, group_id, tipo, contenuto, x, y, larghezza, altezza, rotazione, z)
 - Fase 2: `messages`, `feed_events`, `reactions`
 
+## Test (regola obbligatoria)
+**Ogni nuova funzionalità si consegna con i suoi test, scritti nel codice e inseriti nel progetto.** Niente prove "a mano" usa-e-getta: se una cosa vale la pena provarla, vale la pena scriverla come test, perché così parte da sola, non costa token e avvisa se una modifica rompe un'altra pagina.
+- **Copertura**: ogni funzione, funzione del database, regola RLS e flusso utente, sia nel caso **buono** (deve funzionare) sia nel caso **cattivo** (deve dare errore o negare l'accesso). Con **assertion esatte** su cosa esce e cosa non deve uscire. Un bug corretto = un test che lo avrebbe preso.
+- **Tre livelli**:
+  1. **Unitari** (Vitest, `tests/unit/`, `npm run test:unit`): un tassello alla volta, in `lib/`. Logica nuova nei componenti → spostala in `lib/` così si testa.
+  2. **Database** (Vitest + Postgres locale usa-e-getta, `tests/db/`, `npm run test:db`): funzioni Postgres (estrazione, esclusioni, totem, reimposta…) e RLS (chi vede cosa, segretezza degli abbinamenti). Mai contro il database vero. Una migrazione nuova → test nuovi; `tests/db/supabase-finto.sql` va aggiornato se la migrazione usa pezzi di Supabase che mancano.
+  3. **End-to-end** (Playwright, `tests/e2e/`, `npm run test:e2e`): flussi interi dal browser su telefono simulato (iPhone e Android, 375px). Le chiamate al database si **simulano** con `page.route` (risposte fisse), così i test sono sempre uguali e non scrivono dati veri.
+- **Comandi**: `npm test` (lint + tipi + unitari + database) · `npm run test:tutto` (anche e2e).
+- **Blocchi automatici**: hook git (`.githooks/`, attivati da `npm install`): *pre-commit* = lint + tipi + unitari; *pre-push* = tutto. In più GitHub Actions (`.github/workflows/test.yml`) li rilancia su ogni pull request e su `main`. **Se non passano non si va avanti: si corregge il problema, mai si salta, si disattiva o si "mette da parte" un test per far tornare il verde** (niente `--no-verify`).
+- **Quando cambi un comportamento voluto**, aggiorna il test nello stesso commit e dillo a Marzia.
+- A fine di ogni blocco di lavoro: elenca in `STATO.md` cosa è coperto e cosa no.
+
 ## Regole di lavoro
 - Procedere per fasi; a fine di ogni fase: commit, deploy su Vercel, verifica dal telefono.
 - Prima di scrivere codice per una fase, presentare un breve piano e aspettare l'ok.

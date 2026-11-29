@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# Prima di ogni commit: lint, controllo dei tipi e test unitari. Se uno fallisce il commit non parte.
+set -e
+echo "▶ pre-commit: lint, tipi, test unitari"
+npm run lint --silent
+npm run typecheck --silent
+npm run test:unit --silent

@@ -13,6 +13,14 @@ Decisioni già prese da Marzia sulla Santa Chat:
 - Regole di interfaccia sempre valide (vedi CLAUDE.md): mobile first, tasto finale chiaro, contrasto, animazioni fluide con curve di Bézier, un solo tasto audio fisso, suoni da `lib/suoni.ts`. Prima di scrivere codice: **breve piano e aspettare l'ok di Marzia**.
 Note tecniche utili: test automatici in `scratchpad/e2e/` (sondaggio.js, slot.js…) usano gruppi "Test E2E Natale" e vanno ripuliti dopo (cancellare SOLO quei gruppi/utenti; chiedere prima di toccare altro). Per le prove locali: `NODE_USE_ENV_PROXY=1 npx next start -p <porta>` dopo `npx next build`. Le modifiche al database passano da `apply_migration` (Supabase chiede conferma: va approvata). Marzia vuole risparmiare token: sessioni nuove per blocco, richieste raggruppate, poche prove visive.
 
+## Test automatici (aggiunti il 29/11, regola in CLAUDE.md)
+Prima di questa data **non c'erano test nel progetto** (solo script usa-e-getta fuori dal repo). Ora:
+- **Unitari** (`tests/unit/`, 32 test): `lib/accesso.ts`, `lib/date.ts`, `lib/totem.ts`. Non coperti: `lib/suoni.ts`, `lib/olografie.ts`, `lib/supabase/*`.
+- **Database** (`tests/db/`, 37 test, Postgres locale usa-e-getta, nessun Docker: `tests/db/avvia-db.sh` crea Supabase finto + applica tutte le migrazioni): `create_group`, `claim_member`, `release_member`, `run_draw` (catena unica, coppia, anno scorso, errori) e RLS di abbinamenti/esclusioni/gruppi. **Non ancora coperti**: `save_quiz`/`submit_quiz`/`get_quiz`, `create_password_reset`/`use_password_reset`, premi/`my_unlocked_accessories`, `save_avatar`, bacheca (moodboard_items) e storage, `prova_estrazione`.
+- **E2E** (`tests/e2e/`, 12 test × 2 telefoni): home, manifest, 404, sala prove, sondaggio totem (prova), estrazione di prova con risposta finta. **Non ancora coperti**: flussi con accesso (crea gruppo, invito, busta, bacheca, profilo, organizza) → servono un backend di prova o risposte simulate più estese.
+- Comandi: `npm test`, `npm run test:tutto`. Hook in `.githooks/` (attivati da `npm install`), CI in `.github/workflows/test.yml`.
+- Da fare: attivare su GitHub la protezione di `main` ("Require status checks": Test) così la merge è bloccata se i test falliscono.
+
 ## Dove siamo
 | Blocco | Stato |
 |---|---|
