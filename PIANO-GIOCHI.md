@@ -232,7 +232,7 @@ Tutti: verticale, una mano, un solo tipo di controllo, partite brevi, risposta i
 - **Regola dei 26 giorni = obbligo**: la data dello scambio (e i giorni proposti nella disponibilità) deve essere almeno 26 giorni dopo oggi, così si giocano tutti e 25. Vale per i gruppi nuovi; i gruppi di quest'anno con la data più vicina tengono la loro.
 - **Pop-up "Sono arrivati nuovi giochi!"** (una volta per telefono, `PopUp`) a tutti i membri dei gruppi che perdono qualche gioco e hanno la data ancora modificabile: il sito è in prova e cresce; la data sul sito è solo un traguardo, il regalo ve lo scambiate quando volete. Organizzatore: consiglio di spostare la data + tasto verso Organizza. Partecipanti: "parlatene e chiedete all'organizzatore". Nessuna data si sposta da sola.
 - **Fine del Secret Santa**: il gruppo si cancella **10 giorni dopo l'ultimo gioco** (o dopo lo scambio, se più tardi), oppure il **31 gennaio** se non ha una data (prima: 8 gennaio). Stesse regole di prima (mai prima di 7 giorni dal primo avviso, cancellazione vera solo con l'ok di Marzia).
-- **Calendario** (bozza in `/prove/calendario`, approvata il 28/11): **tutte e tre le viste**, ognuno sceglie coi tastini tondi in alto a destra del riquadro (ricordata nel telefono): Pagine da 5 (si apre sulla settimana di oggi, la pagina scivola di lato, si sfoglia trascinando o con le frecce), Griglia 5×5 con le date, Fila che scorre (parte da oggi; verso i bordi i giorni si sfocano e svaniscono prima della cucitura, che resta sopra e nitida).
+- **Calendario** (bozza in `/prove/calendario`, approvata il 28/11): **tutte e tre le viste**, ognuno sceglie con tre schede a pillola col nome in alto nel riquadro (forma diversa dalle frecce tonde; niente titolo; ricordata nel telefono): Pagine da 5 (si apre sulla settimana di oggi, la pagina scivola di lato, si sfoglia trascinando o con le frecce), Griglia 5×5 con le date, Fila che scorre (parte da oggi; i giorni lontani dal centro più piccoli e un po' più chiari, niente sfocature; la finestra si ferma prima della cucitura).
 - **Doni dei giochi più difficili**: legati alla nuova sezione che Marzia spiegherà in un'altra chat.
 - **Stessa cura per tutti i giochi** (nessuno "speciale"): animazioni fluide a molla, particelle, suoni, piccolo tremolio, come quelli di oggi.
 - **Doni** in ordine di difficoltà del gioco (più è difficile, più è bello e utile). Tipi nuovi oltre al personaggio: 1 simbolo personale in più, 1 parola personale in più, 3 versioni nuove della card che vede il tuo Secret Santa; gli altri arriveranno con la **nuova sezione** di cui Marzia racconterà.
@@ -242,7 +242,7 @@ Tutti: verticale, una mano, un solo tipo di controllo, partite brevi, risposta i
 |---|---|---|---|
 | 1 | Il barattolo delle palline | trascina e lascia cadere | ispirato ai giochi "merge": palline di Natale di 8 misure in un barattolo; due uguali che si toccano si fondono in una più grande (schiacciata + rimbalzo, coriandoli, "pop" che sale di tono, catene col moltiplicatore); tempo fisso, fine anche se si supera l'orlo. Fisica scritta da noi |
 | 2 | La tombola | tocco veloce | segna in fretta sulla cartella i numeri estratti |
-| 3 | Il vetro appannato | strofina col dito | strofina il vetro appannato della finestra per scoprire i pacchetti prima che si riappanni (sostituisce "Le lettere a Babbo Natale", troppo simile al giorno 11) |
+| 3 | Il vetro appannato | strofina col dito | gioco calmo, non di velocità: strofini con calma il vetro appannato per scoprire cosa c'è dietro e trovare gli oggetti richiesti; il fiato è limitato (ogni strofinata consuma un po' di "panno"), quindi vince chi strofina poco e nel punto giusto. Il vetro riappanna piano. Si gioca solo sul canvas del gioco (niente rischio di ricaricare la pagina: vedi sotto) (sostituisce "Le lettere a Babbo Natale", troppo simile al giorno 11) |
 | 4 | Biscotti allo zenzero | segui una linea | ripassa il contorno con la glassa |
 | 5 | Dolcetti in fila | scambia due vicini | allinea 3 dolcetti uguali |
 | 6 | Le tre tazze | attenzione | segui il marshmallow sotto le tazze |
@@ -255,6 +255,11 @@ Tutti: verticale, una mano, un solo tipo di controllo, partite brevi, risposta i
 | 13 | Il gomitolo | inclina o trascina | labirinto con gli aghi |
 | 14 | Il francobollo | tessere scorrevoli | rimetti in ordine il francobollo |
 | 15 | Il conto dell'elfo | tocca la risposta | calcoli lampo al mercatino |
+
+### Nessun gesto del dito ricarica la pagina (28/11, vale per tutto il sito)
+- `html` e `body` hanno `overscroll-behavior: none` (`app/globals.css`): niente "tira giù per ricaricare" né rimbalzo su Chrome Android e Safari iOS 16+; lo scorrimento normale resta.
+- Nei giochi il canvas ferma anche i touch "non passivi" (`lib/giochi/motore.ts`), oltre a `touch-action: none`: su Safari iOS il dito che scende o parte dal bordo non avvia i gesti del browser. Ogni gioco nuovo passa dal motore, quindi vale per tutti e 25.
+- Limite noto: su iPhone il gesto "indietro" che parte proprio dal bordo sinistro dello schermo, fuori dal canvas, non si può bloccare del tutto; durante la partita il canvas copre lo schermo intero.
 
 ### Ordine dei lavori
 F0 bozze del calendario (fatto) → F1 i 5 giochi del blocco E → F2-F5 i 15 nuovi, 3-4 alla volta, ognuno col suo bot in `giochi-logica.ts` → F6 doni (personaggio, card, simbolo/parola in più, nuova sezione) → F7 calendario scelto + pop-up dei nuovi giochi + regola dei 26 giorni + fine al 31 gennaio → F8 migrazione unica (rinumerazione, calendario per gruppo, `regole_gioco` 1-25, premi, trigger della data, fine) con collaudo SQL e viaggio nel tempo; **migrazione e pubblicazione insieme**.

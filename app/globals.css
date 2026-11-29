@@ -23,6 +23,13 @@
 
 html {
   background: var(--color-abete-scuro);
+  /* Niente "tira giù per ricaricare" né rimbalzo della pagina (Chrome Android, Safari iOS 16+):
+     un dito che scende durante un gioco, una bacheca o un cassetto non deve mai ricaricare la pagina.
+     Lo scorrimento normale resta uguale. */
+  overscroll-behavior: none;
+}
+body {
+  overscroll-behavior: none;
 }
 
 body {
