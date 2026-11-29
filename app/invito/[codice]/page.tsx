@@ -6,6 +6,7 @@ import { ToppaAvatar, normalizzaLook } from "@/components/avatar";
 import { CampoPassword } from "@/components/scelte";
 import { Campo, Errore, Feltro, Tasto, TitoloRiquadro } from "@/components/ui";
 import { nuovaEmailFinta, passwordValida } from "@/lib/accesso";
+import { indirizzoCodice } from "@/lib/codice-recupero";
 import { passaAlGruppo, salvaAccessoCorrente } from "@/lib/portachiavi";
 import { SITO_PIENO_ACCESSI, leggiPosti } from "@/lib/posti";
 import { clientSoloBrowser } from "@/lib/supabase/client";
@@ -19,6 +20,11 @@ type Posto = {
   look: unknown;
   claimed: boolean;
   login_email: string | null;
+};
+
+const ERRORI_RECUPERO: Record<string, string> = {
+  bloccato: "Troppi tentativi sbagliati. Riprova tra 15 minuti.",
+  senza_codice: "Per questo accesso non è mai stato creato un codice di recupero. Scrivi a chi gestisce il sito: potrà darti un link per scegliere una nuova password.",
 };
 
 export default function Invito() {
@@ -78,7 +84,20 @@ export default function Invito() {
   const gruppo = posti[0];
   const aperto = gruppo.group_status === "aperto";
 
+  // Sceglie (o lascia) un nome: il modulo riparte da zero
+  function scegli(p: Posto | null) {
+    setScelto(p);
+    setPassword("");
+    setRecupero(false);
+    setCodiceRecupero("");
+    setErrore("");
+  }
+
   // Password dimenticata: nome + codice di recupero + nuova password
+  const fallisci = (messaggio: string) => {
+    setInvio(false);
+    setErrore(messaggio);
+  };
   async function recuperaConCodice() {
     if (!scelto) return;
     setErrore("");
@@ -88,27 +107,12 @@ export default function Invito() {
     await salvaAccessoCorrente(supabase);
     const { data, error } = await supabase.rpc("recupera_con_codice", { p_member_id: scelto.member_id, p_codice: codiceRecupero, p_password: password });
     const r = data?.[0] as { esito: string; login_email: string | null; group_id: string | null } | undefined;
-    if (error || !r) {
-      setInvio(false);
-      return setErrore("Non sono riuscito a controllare il codice. Riprova.");
-    }
-    if (r.esito !== "ok" || !r.login_email) {
-      setInvio(false);
-      return setErrore(
-        r.esito === "bloccato"
-          ? "Troppi tentativi sbagliati. Riprova tra 15 minuti."
-          : r.esito === "senza_codice"
-            ? "Per questo accesso non è mai stato creato un codice di recupero. Scrivi a chi gestisce il sito: potrà darti un link per scegliere una nuova password."
-            : "Il codice non è giusto. Controllalo e riprova.",
-      );
-    }
+    if (error || !r) return fallisci("Non sono riuscito a controllare il codice. Riprova.");
+    if (r.esito !== "ok" || !r.login_email) return fallisci(ERRORI_RECUPERO[r.esito] ?? "Il codice non è giusto. Controllalo e riprova.");
     const { error: errAccesso } = await supabase.auth.signInWithPassword({ email: r.login_email, password });
-    if (errAccesso) {
-      setInvio(false);
-      return setErrore("Password cambiata, ma non sono riuscito a farti entrare: riprova con la nuova password.");
-    }
+    if (errAccesso) return fallisci("Password cambiata, ma non sono riuscito a farti entrare: riprova con la nuova password.");
     // il codice è stato usato: se ne crea subito uno nuovo
-    router.replace(`/gruppo/${gruppo.group_id}/sicurezza?nuovo=1&avanti=${encodeURIComponent(`/gruppo/${gruppo.group_id}`)}`);
+    router.replace(indirizzoCodice(gruppo.group_id));
   }
 
   async function entra() {
@@ -154,7 +158,7 @@ export default function Invito() {
       return setErrore(error.message);
     }
     // Appena entrato: prima il codice di recupero (obbligatorio), poi si veste il personaggio e si va al gruppo
-    router.replace(`/gruppo/${gruppo.group_id}/sicurezza?nuovo=1&avanti=${encodeURIComponent(`/gruppo/${gruppo.group_id}/guardaroba?nuovo=1`)}`);
+    router.replace(indirizzoCodice(gruppo.group_id, `/gruppo/${gruppo.group_id}/guardaroba?nuovo=1`));
   }
 
   return (
@@ -176,13 +180,7 @@ export default function Invito() {
                   <button
                     type="button"
                     disabled={!disponibile}
-                    onClick={() => {
-                      setScelto(p);
-                      setPassword("");
-                      setRecupero(false);
-                      setCodiceRecupero("");
-                      setErrore("");
-                    }}
+                    onClick={() => scegli(p)}
                     className="cucitura cliccabile stoffa-chiara relative flex h-14 w-full items-center gap-3 rounded-full pr-6 pl-2 text-left"
                   >
                     <ToppaAvatar look={p.claimed ? normalizzaLook(p.look, p.member_id) : null} dimensione={40} />
@@ -239,7 +237,7 @@ export default function Invito() {
               {recupero ? "Ricordo la password" : "Ho dimenticato la password"}
             </Tasto>
           )}
-          <Tasto tipo="secondario" className="mt-3" onClick={() => setScelto(null)}>
+          <Tasto tipo="secondario" className="mt-3" onClick={() => scegli(null)}>
             Non sono {scelto.display_name}
           </Tasto>
         </Feltro>

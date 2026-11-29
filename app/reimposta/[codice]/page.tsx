@@ -5,6 +5,7 @@ import { useState } from "react";
 import { CampoPassword } from "@/components/scelte";
 import { Errore, Feltro, Tasto, TitoloRiquadro } from "@/components/ui";
 import { passwordValida } from "@/lib/accesso";
+import { indirizzoCodice } from "@/lib/codice-recupero";
 import { salvaAccessoCorrente } from "@/lib/portachiavi";
 import { clientSoloBrowser } from "@/lib/supabase/client";
 
@@ -35,7 +36,7 @@ export default function Reimposta() {
       return setErrore("Password cambiata, ma non sono riuscito a farti entrare: riprova dal link d'invito.");
     }
     // il vecchio codice di recupero non vale più: se ne crea uno nuovo subito
-    router.replace(`/gruppo/${data[0].group_id}/sicurezza?nuovo=1&avanti=${encodeURIComponent(`/gruppo/${data[0].group_id}`)}`);
+    router.replace(indirizzoCodice(data[0].group_id));
   }
 
   return (

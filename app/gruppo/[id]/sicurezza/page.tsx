@@ -5,7 +5,7 @@ import { Suspense, useEffect, useState } from "react";
 import { CampoPassword } from "@/components/scelte";
 import { Errore, Feltro, Tasto, TestataInterna, TitoloRiquadro } from "@/components/ui";
 import { passwordValida } from "@/lib/accesso";
-import { immagineCodice } from "@/lib/codice-recupero";
+import { avantiValido, immagineCodice } from "@/lib/codice-recupero";
 import { clientSoloBrowser } from "@/lib/supabase/client";
 
 export default function PaginaSicurezza() {
@@ -22,14 +22,13 @@ function Sicurezza() {
   const { id: gruppo } = useParams<{ id: string }>();
   const parametri = useSearchParams();
   const nuovo = parametri.get("nuovo") === "1";
-  const richiesto = parametri.get("avanti") ?? "";
-  // solo pagine di questo gruppo (niente indirizzi esterni)
-  const avanti = richiesto === `/gruppo/${gruppo}` || richiesto.startsWith(`/gruppo/${gruppo}/`) ? richiesto : `/gruppo/${gruppo}`;
+  const avanti = avantiValido(gruppo, parametri.get("avanti") ?? "");
   const router = useRouter();
   const supabase = clientSoloBrowser();
 
   const [nomeGruppo, setNomeGruppo] = useState("");
   const [haCodice, setHaCodice] = useState<boolean | null>(null);
+  const giaFatto = nuovo && haCodice; // tornato qui dopo aver già creato il codice
   const [codice, setCodice] = useState("");
   const [immagine, setImmagine] = useState<Blob | null>(null);
   const [salvato, setSalvato] = useState(false);
@@ -142,8 +141,8 @@ function Sicurezza() {
               <p className="text-sm text-inchiostro/70">Hai già un codice. Se non l&apos;hai salvato creane uno nuovo: quello vecchio smette subito di funzionare.</p>
             )}
             <Errore>{errore}</Errore>
-            {nuovo && haCodice && <Tasto onClick={() => router.replace(avanti)}>Continua</Tasto>}
-            <Tasto tipo={nuovo && haCodice ? "secondario" : "primario"} onClick={creaCodice} disabled={invio || haCodice === null}>
+            {giaFatto && <Tasto onClick={() => router.replace(avanti)}>Continua</Tasto>}
+            <Tasto tipo={giaFatto ? "secondario" : "primario"} onClick={creaCodice} disabled={invio || haCodice === null}>
               {invio ? "Un momento…" : haCodice ? "Crea un nuovo codice" : "Mostra il mio codice"}
             </Tasto>
           </div>

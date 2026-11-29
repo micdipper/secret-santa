@@ -8,6 +8,7 @@ import { EditorPersonaggio } from "@/components/editor-personaggio";
 import { CampoPassword } from "@/components/scelte";
 import { Campo, Errore, Feltro, Icone, Tasto, TastoTondo, TestataInterna, TitoloRiquadro } from "@/components/ui";
 import { nuovaEmailFinta, passwordValida } from "@/lib/accesso";
+import { indirizzoCodice } from "@/lib/codice-recupero";
 import { giorniMancanti } from "@/lib/date";
 import { salvaAccessoCorrente } from "@/lib/portachiavi";
 import { AVVISO_POSTI_SOTTO, SITO_PIENO_ACCESSI, SITO_PIENO_GRUPPI, SITO_QUASI_PIENO, gruppoAlCompleto, leggiPosti, type Posti } from "@/lib/posti";
@@ -106,7 +107,7 @@ export default function NuovoGruppo() {
     await supabase.rpc("save_avatar", { p_look: look });
     if (giaEstratto) await supabase.rpc("imposta_estrazione_fatta", { p_group_id: risultato[0].group_id, p_attiva: true });
     // prima il codice di recupero (obbligatorio), poi il sondaggio e solo dopo il link d'invito
-    router.push(`/gruppo/${risultato[0].group_id}/sicurezza?nuovo=1&avanti=${encodeURIComponent(`/gruppo/${risultato[0].group_id}/sondaggio?nuovo=1`)}`);
+    router.push(indirizzoCodice(risultato[0].group_id, `/gruppo/${risultato[0].group_id}/sondaggio?nuovo=1`));
   }
 
   return (

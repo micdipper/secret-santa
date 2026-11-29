@@ -1,5 +1,16 @@
 // Codice di recupero: immagine da salvare nel telefono (resta solo lì, non va mai sul sito).
 
+// Pagina del codice subito dopo la creazione (o il recupero) di un accesso; "avanti" = dove andare quando la persona
+// dice di averlo salvato (se manca, la pagina principale del gruppo).
+export function indirizzoCodice(gruppo: string, avanti?: string) {
+  return `/gruppo/${gruppo}/sicurezza?nuovo=1${avanti ? `&avanti=${encodeURIComponent(avanti)}` : ""}`;
+}
+
+// Si accettano solo pagine dello stesso gruppo (niente indirizzi esterni).
+export function avantiValido(gruppo: string, richiesto: string) {
+  return richiesto === `/gruppo/${gruppo}` || richiesto.startsWith(`/gruppo/${gruppo}/`) ? richiesto : `/gruppo/${gruppo}`;
+}
+
 // Disegna il codice su una cartolina 1080×720. Restituisce null se il telefono non sa disegnare.
 export async function immagineCodice(codice: string, gruppo: string): Promise<Blob | null> {
   try {
