@@ -4,8 +4,9 @@ import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { ToppaAvatar, normalizzaLook } from "@/components/avatar";
 import { CampoPassword } from "@/components/scelte";
-import { Errore, Feltro, Tasto, TitoloRiquadro } from "@/components/ui";
-import { nuovaEmailFinta, passwordValida } from "@/lib/accesso";
+import { Campo, Errore, Feltro, Tasto, TitoloRiquadro } from "@/components/ui";
+import { erroreNuovaPassword, nuovaEmailFinta } from "@/lib/accesso";
+import { indirizzoCodice } from "@/lib/codice-recupero";
 import { passaAlGruppo, salvaAccessoCorrente } from "@/lib/portachiavi";
 import { SITO_PIENO_ACCESSI, leggiPosti } from "@/lib/posti";
 import { clientSoloBrowser } from "@/lib/supabase/client";
@@ -21,6 +22,10 @@ type Posto = {
   login_email: string | null;
 };
 
+const ERRORI_RECUPERO: Record<string, string> = {
+  senza_codice: "Per questo accesso non è mai stato creato un codice di recupero. Scrivi a chi gestisce il sito: potrà darti un link per scegliere una nuova password.",
+};
+
 export default function Invito() {
   const { codice } = useParams<{ codice: string }>();
   const router = useRouter();
@@ -30,6 +35,8 @@ export default function Invito() {
   const [mioId, setMioId] = useState<string | null>(null);
   const [scelto, setScelto] = useState<Posto | null>(null);
   const [password, setPassword] = useState("");
+  const [recupero, setRecupero] = useState(false); // "Ho dimenticato la password"
+  const [codiceRecupero, setCodiceRecupero] = useState("");
   const [errore, setErrore] = useState("");
   const [invio, setInvio] = useState(false);
 
@@ -76,6 +83,38 @@ export default function Invito() {
   const gruppo = posti[0];
   const aperto = gruppo.group_status === "aperto";
 
+  // Sceglie (o lascia) un nome: il modulo riparte da zero
+  function scegli(p: Posto | null) {
+    setScelto(p);
+    setPassword("");
+    setRecupero(false);
+    setCodiceRecupero("");
+    setErrore("");
+  }
+
+  // Password dimenticata: nome + codice di recupero + nuova password
+  const fallisci = (messaggio: string) => {
+    setInvio(false);
+    setErrore(messaggio);
+  };
+  async function recuperaConCodice() {
+    if (!scelto) return;
+    setErrore("");
+    if (!codiceRecupero.trim()) return setErrore("Scrivi il tuo codice di recupero.");
+    const problema = erroreNuovaPassword(password);
+    if (problema) return setErrore(problema);
+    setInvio(true);
+    await salvaAccessoCorrente(supabase);
+    const { data, error } = await supabase.rpc("recupera_con_codice", { p_member_id: scelto.member_id, p_codice: codiceRecupero, p_password: password });
+    const r = data?.[0] as { esito: string; login_email: string | null; group_id: string | null } | undefined;
+    if (error || !r) return fallisci("Non sono riuscito a controllare il codice. Riprova.");
+    if (r.esito !== "ok" || !r.login_email) return fallisci(ERRORI_RECUPERO[r.esito] ?? "Il codice non è giusto. Controllalo e riprova.");
+    const { error: errAccesso } = await supabase.auth.signInWithPassword({ email: r.login_email, password });
+    if (errAccesso) return fallisci("Password cambiata, ma non sono riuscito a farti entrare: riprova con la nuova password.");
+    // il codice è stato usato: se ne crea subito uno nuovo
+    router.replace(indirizzoCodice(gruppo.group_id));
+  }
+
   async function entra() {
     if (!scelto) return;
     setErrore("");
@@ -92,16 +131,14 @@ export default function Invito() {
       const { error } = await supabase.auth.signInWithPassword({ email: scelto.login_email, password });
       if (error) {
         setInvio(false);
-        return setErrore("Password sbagliata. Se l'hai dimenticata, chiedi all'organizzatore di reimpostarla.");
+        return setErrore("Password sbagliata. Se l'hai dimenticata, tocca “Ho dimenticato la password”.");
       }
       return router.replace(`/gruppo/${gruppo.group_id}`);
     }
 
     // Primo ingresso: sempre un accesso nuovo, solo per questo gruppo, con la sua password
-    if (!passwordValida(password)) {
-      setInvio(false);
-      return setErrore("La password deve avere almeno 8 caratteri.");
-    }
+    const problema = erroreNuovaPassword(password);
+    if (problema) return fallisci(problema);
     // tetto degli accessi: si controlla prima, così non resta un accesso senza gruppo
     if ((await leggiPosti(supabase))?.accessi_pieni) {
       setInvio(false);
@@ -118,8 +155,8 @@ export default function Invito() {
       await carica();
       return setErrore(error.message);
     }
-    // Appena entrato: prima si veste il personaggio, poi si va al gruppo
-    router.replace(`/gruppo/${gruppo.group_id}/guardaroba?nuovo=1`);
+    // Appena entrato: prima il codice di recupero (obbligatorio), poi si veste il personaggio e si va al gruppo
+    router.replace(indirizzoCodice(gruppo.group_id, `/gruppo/${gruppo.group_id}/guardaroba?nuovo=1`));
   }
 
   return (
@@ -141,11 +178,7 @@ export default function Invito() {
                   <button
                     type="button"
                     disabled={!disponibile}
-                    onClick={() => {
-                      setScelto(p);
-                      setPassword("");
-                      setErrore("");
-                    }}
+                    onClick={() => scegli(p)}
                     className="cucitura cliccabile stoffa-chiara relative flex h-14 w-full items-center gap-3 rounded-full pr-6 pl-2 text-left"
                   >
                     <ToppaAvatar look={p.claimed ? normalizzaLook(p.look, p.member_id) : null} dimensione={40} />
@@ -158,22 +191,51 @@ export default function Invito() {
         </Feltro>
       ) : (
         <Feltro className="mt-6">
-          <TitoloRiquadro>{scelto.claimed ? `Bentornato, ${scelto.display_name}` : `Ciao, ${scelto.display_name}!`}</TitoloRiquadro>
+          <TitoloRiquadro>{recupero ? "Nuova password" : scelto.claimed ? `Bentornato, ${scelto.display_name}` : `Ciao, ${scelto.display_name}!`}</TitoloRiquadro>
+          {recupero && (
+            <p className="mt-2 text-sm text-inchiostro/70">Scrivi il codice di recupero che hai salvato quando sei entrato, poi scegli una nuova password.</p>
+          )}
           <div className="mt-5 flex flex-col gap-5">
+            {recupero && (
+              <Campo
+                id="codice-recupero"
+                etichetta="Codice di recupero"
+                placeholder="XXXX-XXXX-XXXX-XXXX"
+                value={codiceRecupero}
+                onChange={(e) => setCodiceRecupero(e.target.value)}
+                autoCapitalize="characters"
+                autoCorrect="off"
+                spellCheck={false}
+                autoComplete="off"
+              />
+            )}
             <CampoPassword
                 id="password"
-                nuova={!scelto.claimed}
-                etichetta={scelto.claimed ? "La tua password" : "Scegli una password"}
+                nuova={!scelto.claimed || recupero}
+                etichetta={recupero ? "Nuova password" : scelto.claimed ? "La tua password" : "Scegli una password"}
                 valore={password}
                 onCambia={setPassword}
                 aiuto={scelto.claimed ? undefined : "Almeno 8 caratteri, solo per questo gruppo. Ti servirà per rientrare da un altro telefono: non dirla a nessuno."}
             />
             <Errore>{errore}</Errore>
-            <Tasto onClick={entra} disabled={invio}>
-              {invio ? "Un momento…" : "Entra"}
+            <Tasto onClick={recupero ? recuperaConCodice : entra} disabled={invio}>
+              {invio ? "Un momento…" : recupero ? "Cambia password ed entra" : "Entra"}
             </Tasto>
           </div>
-          <Tasto tipo="secondario" className="mt-3" onClick={() => setScelto(null)}>
+          {scelto.claimed && (
+            <Tasto
+              tipo="secondario"
+              className="mt-3"
+              onClick={() => {
+                setRecupero(!recupero);
+                setPassword("");
+                setErrore("");
+              }}
+            >
+              {recupero ? "Ricordo la password" : "Ho dimenticato la password"}
+            </Tasto>
+          )}
+          <Tasto tipo="secondario" className="mt-3" onClick={() => scegli(null)}>
             Non sono {scelto.display_name}
           </Tasto>
         </Feltro>

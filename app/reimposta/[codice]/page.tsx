@@ -4,7 +4,8 @@ import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
 import { CampoPassword } from "@/components/scelte";
 import { Errore, Feltro, Tasto, TitoloRiquadro } from "@/components/ui";
-import { passwordValida } from "@/lib/accesso";
+import { erroreNuovaPassword } from "@/lib/accesso";
+import { indirizzoCodice } from "@/lib/codice-recupero";
 import { salvaAccessoCorrente } from "@/lib/portachiavi";
 import { clientSoloBrowser } from "@/lib/supabase/client";
 
@@ -19,7 +20,8 @@ export default function Reimposta() {
 
   async function salva() {
     setErrore("");
-    if (!passwordValida(password)) return setErrore("La password deve avere almeno 8 caratteri.");
+    const problema = erroreNuovaPassword(password);
+    if (problema) return setErrore(problema);
     setInvio(true);
     const { data, error } = await supabase.rpc("use_password_reset", { p_token: codice, p_password: password });
     if (error || !data?.[0]) {
@@ -34,13 +36,14 @@ export default function Reimposta() {
       setInvio(false);
       return setErrore("Password cambiata, ma non sono riuscito a farti entrare: riprova dal link d'invito.");
     }
-    router.replace(`/gruppo/${data[0].group_id}`);
+    // il vecchio codice di recupero non vale più: se ne crea uno nuovo subito
+    router.replace(indirizzoCodice(data[0].group_id));
   }
 
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col px-5 pt-10 pb-16">
       <h1 className="font-titolo text-[32px] leading-none">Nuova password</h1>
-      <p className="mt-2 text-crema/80">L&apos;organizzatore ti ha mandato questo link: sceglila tu, nessun altro la vedrà.</p>
+      <p className="mt-2 text-crema/80">Hai ricevuto questo link per scegliere una nuova password: sceglila tu, nessun altro la vedrà.</p>
       <Feltro className="mt-6">
         <TitoloRiquadro>Scegli la nuova password</TitoloRiquadro>
         <div className="mt-5 flex flex-col gap-5">
