@@ -11,13 +11,13 @@ const OGNI_BISCOTTO = 6; // s tra un biscotto e l'altro
 const BISCOTTI_MAX = 16;
 const SPESSORE = 0.05; // altezza di un biscotto (in larghezze)
 const LARGHEZZA_BISCOTTO = 0.2;
-export const GRAVITA = 1.1; // intensità dell'instabilità (g in larghezze al secondo quadrato)
-const ANGOLO_MAX = 0.7; // rad: oltre questo la pila cade
-const ATTRITO = 0.6; // smorzamento dell'oscillazione
+export const GRAVITA = 0.3; // intensità dell'instabilità (g in larghezze al secondo quadrato)
+const ANGOLO_MAX = 0.85; // rad: oltre questo la pila cade
+const ATTRITO = 0.8; // smorzamento dell'oscillazione
 const MOLLA = 20; // quanto il vassoio segue il dito (rad/s): morbido, senza rimbalzi
 const LIMITE_X = 0.4; // il vassoio sta tra −0,4 e +0,4
 const VENTO = [0.12, 0.025]; // rad/s²: [base, in più per biscotto]
-const COLPO_BISCOTTO = 0.22; // rad/s: scossa quando ne cade uno nuovo (diviso per sqrt(n))
+const COLPO_BISCOTTO = 0.12; // rad/s: scossa quando ne cade uno nuovo (diviso per sqrt(n))
 const PUNTI_BISCOTTO = 50;
 const TETTO = 100; // s: fine comunque
 
@@ -41,7 +41,7 @@ export type StatoVassoio = {
   eventi: Evento[];
 };
 
-export const altezzaMedia = (n: number) => (SPESSORE * n) / 2 + 0.12; // altezza del baricentro (L del pendolo)
+export const altezzaMedia = (n: number) => (SPESSORE * n) / 2 + 0.22; // altezza del baricentro (L del pendolo)
 
 // Dove sta il vassoio sullo schermo (anche per il bot)
 export function geometria(m: Mondo) {
@@ -98,7 +98,7 @@ export const vassoio: Gioco<StatoVassoio> = {
 
     // la pila: pendolo rovesciato sul vassoio che accelera, più il vento
     const L = altezzaMedia(s.n);
-    const vento = (VENTO[0] + VENTO[1] * s.n) * (Math.sin(s.t * 1.3 + s.fase_vento[0]) * 0.5 + Math.sin(s.t * 2.9 + s.fase_vento[1]) * 0.35 + Math.sin(s.t * 0.7 + s.fase_vento[2]) * 0.4);
+    const vento = (VENTO[0] + VENTO[1] * s.n) * (Math.sin(s.t * 2.1 + s.fase_vento[0]) * 0.5 + Math.sin(s.t * 3.7 + s.fase_vento[1]) * 0.35 + Math.sin(s.t * 1.5 + s.fase_vento[2]) * 0.4);
     const acc = (GRAVITA / L) * Math.sin(s.th) - (accVassoio / L) * Math.cos(s.th) - ATTRITO * s.om + vento;
     s.om += acc * dt;
     s.th += s.om * dt;

@@ -555,13 +555,13 @@ function botVassoio(s: StatoVassoio, m: Mondo, caso: () => number, bravura: numb
     u = b.x;
   } else {
     b.storia.push([s.th, s.om]);
-    const ritardo = bravura === 1 ? 1 : 7;
+    const ritardo = bravura === 1 ? 1 : 12; // la mano umana: 0,2 s di ritardo
     const [th, om] = b.storia[Math.max(0, b.storia.length - 1 - ritardo)];
     const L = altezzaMedia(s.n);
     const K1 = 3 * GRAV_V;
     const K2 = 2 * 0.8 * Math.sqrt((K1 - GRAV_V) / L) * L;
-    const aCmd = K1 * th + K2 * om + 1.0 * s.x + 1.5 * s.v;
-    u = s.x + (aCmd + 2 * 20 * s.v) / (20 * 20) + (bravura === 1 ? 0 : (caso() - 0.5) * 0.002);
+    const aCmd = K1 * th + K2 * om + 0.2 * s.x + 0.8 * s.v;
+    u = s.x + (aCmd + 2 * 20 * s.v) / (20 * 20) + (bravura === 1 ? 0 : (caso() - 0.5) * 0.004);
   }
   const x = g.xSchermo(Math.max(-0.4, Math.min(0.4, u)));
   if (!b.giu) {
