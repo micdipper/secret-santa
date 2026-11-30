@@ -6,16 +6,16 @@ import { AnnunciVincitori } from "@/components/giochi/annuncio";
 import { Benvenuto } from "@/components/giochi/calendario";
 import { CalendarioAvvento, type GiornoAvvento } from "@/components/giochi/calendario-avvento";
 import { GIORNO } from "@/lib/giochi/avvento";
-import { GIOCHI, GIOCHI_NUOVI } from "@/lib/giochi/elenco";
+import { infoGioco } from "@/lib/giochi/elenco";
 import { Tasto, TestataInterna } from "@/components/ui";
 import { useOraServer } from "@/lib/giochi/ora";
 import { NOMI_PROVA } from "@/lib/prove";
 
 // Sala prove del calendario a 25 giorni: come se oggi fosse il 6° giorno.
-// Si scartano tutti i regali (anche quelli futuri); i giochi già pronti (giorni 16-25) si giocano senza limiti
+// Si scartano tutti i regali (anche quelli futuri); i giochi già pronti si giocano senza limiti
 // e non si salva niente; gli altri dicono "presto".
 const OGGI = 6;
-const NOMI_NUOVI = [
+const NOMI_IN_ARRIVO = [
   "Il barattolo delle palline", "La tombola", "Il vetro appannato", "Biscotti allo zenzero", "Dolcetti in fila",
   "Le tre tazze", "Il trenino", "Il vassoio dell'elfo", "Rompi il ghiaccio", "Luci sull'albero",
   "Pacchi sul nastro", "Parole ricamate", "Il gomitolo", "Il francobollo", "Il conto dell'elfo",
@@ -26,17 +26,16 @@ function giorniFinti(): GiornoAvvento[] {
   mezzanotte.setHours(0, 0, 0, 0);
   return Array.from({ length: 25 }, (_, i) => {
     const n = i + 1;
-    const pronto = n >= 16; // 16-20 = blocco E, 21-25 = i 5 già sul sito (nel database ancora 1-5 fino a F8)
-    const numero = n > 20 ? n - 20 : n; // numero del gioco nella sala prove
+    const info = infoGioco(n); // senza = ancora da fare
     return {
       n,
       data: mezzanotte.getTime() + (n - OGGI) * GIORNO,
       stato: n < OGGI ? "passato" : n === OGGI ? "oggi" : "futuro",
-      nome: n > 20 ? GIOCHI[n - 21].nome : n >= 16 ? GIOCHI_NUOVI[n - 16].nome : NOMI_NUOVI[n - 1],
+      nome: info?.nome ?? NOMI_IN_ARRIVO[n - 1],
       vincitore: n < OGGI ? (n === 2 || n === 5 ? "Tu" : NOMI_PROVA[(n - 1) % NOMI_PROVA.length]) : null,
       // in prova: il 2 e il 5 li "vinci" tu, l'1 e il 3 li perdi, il 4 non l'hai giocato
       esito: n === 2 || n === 5 ? "vinto" : n === 4 ? "neutro" : "perso",
-      href: pronto ? `/prove/giochi/${numero}` : null,
+      href: info ? `/prove/giochi/${n}` : null,
     };
   });
 }
@@ -54,7 +53,7 @@ export default function ProvaCalendario() {
         etichettaIndietro="Torna alla sala prove"
         contesto="Sala prove · come se oggi fosse il 6° giorno"
         titolo="Mini giochi dell'avvento"
-        sottotitolo="Qui si scartano tutti i regali, anche quelli dei giorni che devono ancora arrivare. Si giocano già i giorni 16-25; gli altri sono in arrivo. Niente viene salvato."
+        sottotitolo="Qui si scartano tutti i regali, anche quelli dei giorni che devono ancora arrivare. I giochi già pronti si aprono; gli altri sono in arrivo. Niente viene salvato."
       />
       <div className="mt-6">
         <CalendarioAvvento giorni={giorni} gruppo={null} sempreAperti />

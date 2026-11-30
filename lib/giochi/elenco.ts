@@ -1,4 +1,7 @@
-// I 5 giochi del calendario: nomi, regole, premi e limiti (gli stessi di private.regole_gioco nel database).
+// I giochi del calendario: nomi, regole, premi e limiti (gli stessi di private.regole_gioco nel database).
+// NUMERAZIONE = giorno del calendario a 25 giorni (PIANO-GIOCHI.md sezione 11): 1-15 nuovi (GIOCHI_NUOVI), 16-20 blocco E,
+// 21-25 i 5 già sul sito (GIOCHI). ⚠ Nel database i 5 di oggi sono ancora 1-5 fino alla migrazione F8: le pagine vere
+// li cercano per posizione (GIOCHI[n-1], n = numero del database) e `vittorieDa` (lib/giochi/dati.ts) aggiunge 20.
 import { NUMERO_GIOCHI } from "./avvento.ts";
 import type { Gioco } from "./base.ts";
 import { calzini } from "./calzini.ts";
@@ -29,7 +32,7 @@ export type InfoGioco = {
 
 export const GIOCHI: InfoGioco[] = [
   {
-    n: 1,
+    n: 21,
     nome: "Palline al volo",
     indizio: "Questo colore ti donerà.",
     storia:
@@ -40,7 +43,7 @@ export const GIOCHI: InfoGioco[] = [
     gioco: palline,
   },
   {
-    n: 2,
+    n: 22,
     nome: "Campanelli",
     indizio: "Un nuovo look, parola di parrucchiere.",
     storia:
@@ -51,7 +54,7 @@ export const GIOCHI: InfoGioco[] = [
     gioco: campanelli,
   },
   {
-    n: 3,
+    n: 23,
     nome: "Impila i regali",
     indizio: "Forse vorrai cambiare maglione.",
     storia:
@@ -62,7 +65,7 @@ export const GIOCHI: InfoGioco[] = [
     gioco: regali,
   },
   {
-    n: 4,
+    n: 24,
     nome: "Slitta slalom",
     indizio: "La tua toppa si farà più elegante.",
     storia:
@@ -75,7 +78,7 @@ export const GIOCHI: InfoGioco[] = [
     formatta: (p) => [`🎁 ${Math.floor(p / PESO_REGALO)}`, `${p % PESO_REGALO} m`],
   },
   {
-    n: 5,
+    n: 25,
     nome: "Palle di neve",
     indizio: "Qualcosa da mettere in testa.",
     storia:
@@ -148,18 +151,18 @@ export const GIOCHI_NUOVI: InfoGioco[] = [
   },
 ];
 
-// Qualsiasi gioco dal suo numero nel database (1-5 di oggi, 16-20 nuovi)
+// Qualsiasi gioco dal suo numero nel database (numero = giorno del calendario)
 export const infoGioco = (n: number) => [...GIOCHI, ...GIOCHI_NUOVI].find((g) => g.n === n);
 
 export const TENTATIVI = 3;
 
 // Gli stessi controlli di private.regole_gioco (per i test con Node)
 export const REGOLE_SERVER: Record<number, { durataMin: number; durataMax: number; scoreMax: number; puntiAlSecondo: number }> = {
-  1: { durataMin: 1, durataMax: 50, scoreMax: 8000, puntiAlSecondo: 260 },
-  2: { durataMin: 2, durataMax: 600, scoreMax: 12000, puntiAlSecondo: 60 },
-  3: { durataMin: 2, durataMax: 600, scoreMax: 6000, puntiAlSecondo: 25 },
-  4: { durataMin: 3, durataMax: 300, scoreMax: 3000000, puntiAlSecondo: 15000 }, // regali × 10000 + metri
-  5: { durataMin: 5, durataMax: 65, scoreMax: 6000, puntiAlSecondo: 160 },
+  21: { durataMin: 1, durataMax: 50, scoreMax: 8000, puntiAlSecondo: 260 },
+  22: { durataMin: 2, durataMax: 600, scoreMax: 12000, puntiAlSecondo: 60 },
+  23: { durataMin: 2, durataMax: 600, scoreMax: 6000, puntiAlSecondo: 25 },
+  24: { durataMin: 3, durataMax: 300, scoreMax: 3000000, puntiAlSecondo: 15000 }, // regali × 10000 + metri
+  25: { durataMin: 5, durataMax: 65, scoreMax: 6000, puntiAlSecondo: 160 },
   // blocco E (giochi 16-20): da scrivere in private.regole_gioco con la migrazione F8
   16: { durataMin: 1, durataMax: 50, scoreMax: 4000, puntiAlSecondo: 80 },
   17: { durataMin: 2, durataMax: 600, scoreMax: 15000, puntiAlSecondo: 30 },

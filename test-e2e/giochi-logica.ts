@@ -253,9 +253,9 @@ const botPuntale: Bot = (s: StatoPuntale, m, caso, bravura) => {
   return [];
 };
 
-// Un bot per ogni gioco, col NUMERO DEL GIOCO (giorno del calendario; i 5 già sul sito sono ancora 1-5 fino a F8)
+// Un bot per ogni gioco, col NUMERO DEL GIOCO = giorno del calendario (21-25 = i 5 già sul sito)
 const BOT: Record<number, Bot> = {
-  1: botPalline, 2: botCampanelli, 3: botRegali, 4: botSlitta, 5: botNeve,
+  21: botPalline, 22: botCampanelli, 23: botRegali, 24: botSlitta, 25: botNeve,
   16: botPanettone, 17: botRenna, 18: botCalzini, 19: botIntruso, 20: botPuntale,
 };
 
@@ -282,7 +282,7 @@ function partita(n: number, seme: number, mondo: Mondo, bravura: number) {
 
 for (const info of [...GIOCHI, ...GIOCHI_NUOVI].filter((g) => !process.env.SOLO || process.env.SOLO.split(",").includes(String(g.n)))) {
   const r = REGOLE_SERVER[info.n];
-  const partite = info.n === 2 || info.n === 4 || info.n === 17 ? 400 : PARTITE; // i campanelli durano molto: meno partite
+  const partite = info.n === 22 || info.n === 24 || info.n === 17 ? 400 : PARTITE; // i campanelli durano molto: meno partite
   const punti: number[] = [];
   const dettagli: Record<string, number[]> = { medio: [], forte: [] };
   const puntiBot: Record<string, number[]> = { medio: [], forte: [] };
@@ -299,7 +299,7 @@ for (const info of [...GIOCHI, ...GIOCHI_NUOVI].filter((g) => !process.env.SOLO 
     if (secondi < r.durataMin && punteggio > 0) errore(`gioco ${info.n} seme ${seme}: dura ${secondi.toFixed(1)} s, sotto il minimo ${r.durataMin} (il server la annullerebbe)`);
     if (secondi > r.durataMax) errore(`gioco ${info.n} seme ${seme}: dura ${secondi.toFixed(1)} s, oltre ${r.durataMax}`);
     if (info.n === 17 && bravura === 1 && secondi < 300) errore(`gioco 17 seme ${seme}: il bot perfetto cade dopo ${secondi.toFixed(0)} s (percorso impossibile?)`);
-    if (info.n === 4 && bravura === 1 && secondi < 200) errore(`gioco 4 seme ${seme}: il bot perfetto si schianta dopo ${secondi.toFixed(0)} s (percorso impossibile?)`);
+    if (info.n === 24 && bravura === 1 && secondi < 200) errore(`gioco 24 seme ${seme}: il bot perfetto si schianta dopo ${secondi.toFixed(0)} s (percorso impossibile?)`);
     if (i < 30) {
       const b = partita(info.n, seme, mondo, bravura);
       if (b.punteggio !== a.punteggio || b.firma !== a.firma) errore(`gioco ${info.n} seme ${seme}: stesso seme, partita diversa`);

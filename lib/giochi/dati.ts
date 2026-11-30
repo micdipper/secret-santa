@@ -45,6 +45,7 @@ export function finestreDa(dati: DatiGiochi, persone: Persona[]): Finestra[] {
   });
 }
 
-// I vincitori da annunciare (giochi chiusi con un vincitore deciso)
+// I vincitori da annunciare (giochi chiusi con un vincitore deciso).
+// n + 20: nel database i 5 giochi di oggi sono 1-5, nel codice 21-25 (togliere il +20 con la migrazione F8)
 export const vittorieDa = (finestre: Finestra[]) =>
-  finestre.flatMap((f) => (f.deciso && f.vincitore ? [{ n: f.n, nome: f.vincitore.nome, look: f.vincitore.look, mio: !!f.vincitore.mio }] : []));
+  finestre.flatMap((f) => (f.deciso && f.vincitore ? [{ n: f.n + 20, nome: f.vincitore.nome, look: f.vincitore.look, mio: !!f.vincitore.mio }] : []));
