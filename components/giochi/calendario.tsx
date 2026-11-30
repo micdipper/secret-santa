@@ -103,7 +103,7 @@ function GiornoGioco({ f, ora, href, scartato, onScarta, sempreAperte, scambio }
         <Pacchetto n={f.n} fase="aperto" className="size-full" />
       </div>
     );
-    const vince = f.vincitore ? fraseVincitore(f.vincitore.mio ? "vinto" : f.mieiTentativi > 0 ? "perso" : "neutro", f.n, f.vincitore.nome) : f.deciso ? "nessun vincitore" : "si decide…";
+    const vince = f.vincitore ? fraseVincitore(f.vincitore.mio ? "vinto" : f.mieiTentativi > 0 ? "perso" : "neutro", f.n, f.vincitore.nome, GIOCHI[f.n - 1]?.nome) : f.deciso ? "nessun vincitore" : "si decide…";
     return (
       <Casella giorno={f.apre} scambio={scambio} piedino={vince}>
         {sempreAperte ? (

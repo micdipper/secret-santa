@@ -96,7 +96,7 @@ function PacchettoGiorno({ g, scartato, onScarta, sempreAperti }: { g: GiornoAvv
 
 function piedino(g: GiornoAvvento, oggi: number, scartato: boolean) {
   if (scartato) return <span className="font-medium text-abete">{g.href ? g.nome : `${g.nome} · presto`}</span>;
-  if (g.stato === "passato") return fraseVincitore(g.esito, g.n, g.vincitore);
+  if (g.stato === "passato") return fraseVincitore(g.esito, g.n, g.vincitore, g.nome);
   if (g.stato === "oggi") return <span className="font-medium text-vermiglio-scuro">Oggi! Scartami</span>;
   return `tra ${g.n - oggi} g`;
 }
@@ -136,20 +136,23 @@ function Anelli() {
 // Quello scelto è vermiglio; gli altri chiari. ----------
 const ICONE: Record<Vista, ReactNode> = {
   pagine: (
-    <svg viewBox="0 0 24 24" className="size-[18px]" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round" aria-hidden>
-      <rect x="5" y="6" width="14" height="14" rx="2" />
-      <path d="M8 3v5M16 3v5" strokeLinecap="round" />
+    <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <rect x="4.5" y="5.5" width="15" height="14" rx="2.5" />
+      <path d="M8.5 3.5v4M15.5 3.5v4M4.5 10.5h15" />
     </svg>
   ),
   griglia: (
-    <svg viewBox="0 0 24 24" className="size-[18px]" fill="currentColor" aria-hidden>
-      {[4, 10, 16].flatMap((x) => [4, 10, 16].map((y) => <rect key={`${x}-${y}`} x={x} y={y} width="4" height="4" rx="1" />))}
+    <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden>
+      <rect x="4.5" y="4.5" width="6" height="6" rx="1.5" />
+      <rect x="13.5" y="4.5" width="6" height="6" rx="1.5" />
+      <rect x="4.5" y="13.5" width="6" height="6" rx="1.5" />
+      <rect x="13.5" y="13.5" width="6" height="6" rx="1.5" />
     </svg>
   ),
   fila: (
-    <svg viewBox="0 0 24 24" className="size-[18px]" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round" aria-hidden>
-      <rect x="8" y="6" width="8" height="12" rx="2" />
-      <path d="M4 8v8M20 8v8" strokeLinecap="round" />
+    <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <rect x="8.5" y="6.5" width="7" height="11" rx="2" />
+      <path d="M4.5 9.5v5M19.5 9.5v5" />
     </svg>
   ),
 };
