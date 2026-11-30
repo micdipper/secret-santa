@@ -46,6 +46,8 @@ function paths() {
   return cache;
 }
 
+export const cimaDi = (f: FormaPallina) => CIMA[f];
+
 export function coloreDi(p: Pallina, ora = 0, fase = 0) {
   if (p.colore === "olo") return `hsl(${((ora / 14 + fase * 90) % 360).toFixed(0)} 85% 72%)`;
   if (p.colore === "luminosa") return "#ffe27a";
@@ -69,7 +71,7 @@ export function alone(colore: string) {
 }
 
 // Disegna una pallina con centro (x, y) e raggio r. Se `appesa`, anche il filo e il cappuccio sopra.
-export function disegnaPallina(ctx: CanvasRenderingContext2D, p: Pallina, x: number, y: number, r: number, { appesa = true, ora = 0, fase = 0, buio = false }: { appesa?: boolean; ora?: number; fase?: number; buio?: boolean } = {}) {
+export function disegnaPallina(ctx: CanvasRenderingContext2D, p: Pallina, x: number, y: number, r: number, { appesa = true, ora = 0, fase = 0, buio = false, filo = true }: { appesa?: boolean; ora?: number; fase?: number; buio?: boolean; filo?: boolean } = {}) {
   const colore = coloreDi(p, ora, fase);
   const luminosa = p.colore === "luminosa";
   ctx.save();
@@ -83,14 +85,16 @@ export function disegnaPallina(ctx: CanvasRenderingContext2D, p: Pallina, x: num
   ctx.globalAlpha = buio && !luminosa ? 0.5 : 1;
   if (appesa) {
     const top = y - CIMA[p.forma] * r;
-    ctx.strokeStyle = "#f3e8cf";
-    ctx.globalAlpha *= 0.8;
-    ctx.lineWidth = Math.max(0.6, r * 0.07);
-    ctx.beginPath();
-    ctx.moveTo(x, top - r * 0.55);
-    ctx.lineTo(x, top);
-    ctx.stroke();
-    ctx.globalAlpha = buio && !luminosa ? 0.5 : 1;
+    if (filo) {
+      ctx.strokeStyle = "#f3e8cf";
+      ctx.globalAlpha *= 0.8;
+      ctx.lineWidth = Math.max(0.6, r * 0.07);
+      ctx.beginPath();
+      ctx.moveTo(x, top - r * 0.55);
+      ctx.lineTo(x, top);
+      ctx.stroke();
+      ctx.globalAlpha = buio && !luminosa ? 0.5 : 1;
+    }
     ctx.fillStyle = "#c9a24f";
     ctx.fillRect(x - r * 0.3, top - r * 0.32, r * 0.6, r * 0.34);
   }

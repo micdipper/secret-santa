@@ -7,10 +7,10 @@ import { useMemo, useRef, useState, type ReactNode } from "react";
 import AlberoGira, { type Comandi } from "@/components/albero/albero-gira";
 import { AnimazioneAnnaffia } from "@/components/albero/annaffia";
 import { PallinaCanvas } from "@/components/albero/pallina";
-import { CassettoPalline, CONTENUTO_PROVA, Scatolone, nomePallina } from "@/components/albero/scatolone";
 import { TinselSvg } from "@/components/albero/tinsel";
 import { COLORI, COLORI_LUCI, COLORI_PALLINE, FORME, LUCI, PIANI, POSTI, TINSEL, filiPerPersona, pallinePerPersona, valoreAnnaffiata, type ColoreLuce, type ColoreTinsel, type Pallina } from "@/lib/albero";
-import { EtichettaStoffa, Feltro, Icone, Tasto, TestataInterna, TitoloRiquadro } from "@/components/ui";
+import { EtichettaStoffa, Feltro, Icone, Tasto, TastoLink, TastoTondo, TestataInterna, TitoloRiquadro } from "@/components/ui";
+import { useRiduciMovimento } from "@/lib/movimento";
 
 const LUCI_PROVA: ColoreLuce[] = ["oro", "rosso", "verde", "bianco"];
 const TINSEL_PROVA: ColoreTinsel[] = ["rosso", "argento", "oro", "verde"];
@@ -60,7 +60,7 @@ export default function ProvaAlbero() {
   const [stella, setStella] = useState(false);
   const [posti, setPosti] = useState(true);
   const [giraDaSolo, setGiraDaSolo] = useState(false);
-  const [cassetto, setCassetto] = useState(false);
+  const fermo = useRiduciMovimento() ?? false;
   const comandi = useRef<Comandi | null>(null);
 
   const decorazioni = useMemo(
@@ -125,7 +125,7 @@ export default function ProvaAlbero() {
             <motion.div key={animazione} animate={animazione ? { scale: [1, 1, 1.04, 0.99, 1] } : undefined} transition={{ duration: 0.9, delay: 1, times: [0, 0.01, 0.35, 0.7, 1] }} style={{ transformOrigin: "50% 90%" }}>
               <AlberoGira piani={4} ritaglia={4} interattivo={false} />
             </motion.div>
-            <AnimazioneAnnaffia chiave={animazione} valore="+1" />
+            <AnimazioneAnnaffia chiave={animazione} valore="+1" alto={102} fermo={fermo} />
           </Pannello>
           <div className="mt-4 flex flex-wrap items-center gap-2"><EtichettaStoffa colore="verde">Oggi: {oggi} su 2</EtichettaStoffa><EtichettaStoffa>Albero: 214 annaffiate</EtichettaStoffa></div>
           <Tasto className="mt-4" onClick={annaffia} disabled={oggi >= 2}>{oggi >= 2 ? "A domani!" : "Annaffia"}</Tasto>
@@ -153,8 +153,12 @@ export default function ProvaAlbero() {
         {/* 5. L'albero che ruota */}
         <Sezione numero="5" titolo="L'albero che gira" nota="Trascina a destra e a sinistra: palline, luci e tinsel girano attorno all'albero, i posti (cerchietti) sono su tutti i lati. Girando, o scuotendo il telefono, le palline dondolano. Luci e tinsel fanno spirali in versi opposti e si incrociano.">
           <Pannello notte={notte}>
-            <AlberoGira piani={PIANI} decorazioni={decorazioni} notte={notte} stella={stella} mostraPosti={posti} giraDaSolo={giraDaSolo} registraComandi={(c) => (comandi.current = c)} />
+            <AlberoGira piani={PIANI} decorazioni={decorazioni} notte={notte} stella={stella} mostraPosti={posti} giraDaSolo={giraDaSolo} riduciMovimento={fermo} registraComandi={(c) => (comandi.current = c)} />
           </Pannello>
+          <div className="mt-3 flex justify-center gap-4">
+            <TastoTondo etichetta="Gira a sinistra" onClick={() => comandi.current?.ruota(-Math.PI / 4)} icona={<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" /></svg>} />
+            <TastoTondo etichetta="Gira a destra" onClick={() => comandi.current?.ruota(Math.PI / 4)} icona={<svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" /></svg>} />
+          </div>
           <div className="mt-4 flex flex-wrap items-center gap-2">
             <EtichettaStoffa>{decorazioni.palline.filter(Boolean).length}/{POSTI} palline</EtichettaStoffa>
             <EtichettaStoffa>{decorazioni.luci.filter(Boolean).length}/{LUCI} luci</EtichettaStoffa>
@@ -173,13 +177,9 @@ export default function ProvaAlbero() {
           <Tasto tipo="secondario" className="mt-4" onClick={scuotiIlTelefono}>Scuoti il telefono (o tocca qui)</Tasto>
         </Sezione>
 
-        {/* 6. Scatolone */}
-        <Sezione numero="6" titolo="Il tuo scatolone «per natale»" nota="Compare sulla schermata dell'albero quando è cresciuto, sempre visto dall'alto. Passi il dito sullo scotch e si apre. Dentro ha gli scomparti, come i cassetti della bacheca: la targhetta dice quante cose hai e le cose galleggiano sparse. Tocca uno scomparto per aprire il cassetto.">
-          <div className="rounded-[24px] bg-abete-scuro/90 p-4"><Scatolone onCassetto={(k) => setCassetto(k === "palline")} /></div>
-          <p className="mt-3 text-[14px] leading-snug text-inchiostro/70">Il primo giorno dentro c&apos;è solo il kit di partenza (2 palline, 1 luce, 1 tinsel); il resto lo collezioni coi giochi. Ogni cosa si appende una volta sola: appena è sull&apos;albero sparisce dallo scatolone, e se la togli ritorna.</p>
-          <p className="mt-5 font-titolo text-lg text-abete">Il cassetto delle palline{cassetto ? "" : " (tocca «Palline» sopra, dopo aver aperto)"}</p>
-          <div className="mt-3 rounded-[24px] bg-abete-scuro/90 p-4 pb-8"><CassettoPalline palline={CONTENUTO_PROVA.palline} /></div>
-          <p className="mt-3 text-[14px] leading-snug text-inchiostro/70">Tocchi una pallina e il suo nome compare in una pillola in basso, poi la trascini su un posto dell&apos;albero.</p>
+        {/* 6. Scatolone e prova */}
+        <Sezione numero="6" titolo="Provalo come nel sito vero" nota="Una pagina intera con l'albero in alto e lo scatolone «per natale» sotto. Tagli lo scotch col dito, trascini palline, luci e tinsel sull'albero (il posto che si illumina è dove cadono), tocchi una cosa tua per toglierla. Dentro le cose sono appoggiate sul fondo, con i cartellini di stoffa come appunti. Puoi cambiare quante persone ci sono nel gruppo per vedere le quote.">
+          <TastoLink href="/prove/albero/decora">Prova a decorare</TastoLink>
         </Sezione>
 
         {/* 7. Catalogo */}
@@ -234,7 +234,7 @@ export default function ProvaAlbero() {
               </div>
             ))}
           </div>
-          <p className="mt-4 text-[14px] leading-snug text-inchiostro/70">Esempio di nome nella pillola del cassetto: «{nomePallina({ forma: "fiocco", colore: "argento" })}». Colori disponibili: {Object.keys(COLORI_PALLINE).join(", ")}.</p>
+          <p className="mt-4 text-[14px] leading-snug text-inchiostro/70">Colori disponibili: {Object.keys(COLORI_PALLINE).join(", ")}.</p>
         </Sezione>
       </div>
     </main>

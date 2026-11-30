@@ -2,11 +2,13 @@
 
 // L'albero del gruppo: grafica 2D di feltro che SIMULA il 3D.
 // Il corpo ruota (i festoni degli orli e le cuciture scorrono), palline, luci e tinsel girano attorno all'albero:
-// davanti sono più grandi, dietro spariscono. Si gira col dito; scuotendo il telefono (o girando) le palline dondolano.
-// Un solo canvas, disegnato solo quando qualcosa si muove.
+// davanti sono più grandi, dietro nascosti. Si gira col dito (la parte davanti segue il dito), con i tasti
+// ← → o con i comandi; girando e scuotendo il telefono le palline dondolano.
+// Con "riduci movimento" niente rotazione da sola, inerzia, dondolii o scintillii: l'albero si gira comunque
+// (è il dito a muoverlo) e coi tasti a scatti. Un solo canvas, disegnato solo quando qualcosa si muove.
 import { useEffect, useRef } from "react";
 import { COLORI_LUCI, COLORI_TINSEL, PIANI, type ColoreLuce, type ColoreTinsel, type Pallina } from "@/lib/albero";
-import { alone, disegnaPallina } from "./pallina";
+import { alone, cimaDi, disegnaPallina } from "./pallina";
 
 export const LARGHEZZA = 300;
 export const ALTEZZA = 366;
@@ -17,10 +19,17 @@ const POT_Y = 318;
 const H = 58; // altezza di un piano
 const PASSO = 38;
 const EL = 0.1; // quanto si vede dall'alto (ellissi più o meno schiacciate)
-const L = 15; // lunghezza del filo delle palline
 const RP = 8; // raggio delle palline
+const FILO = 11; // quanto sopra la pallina è attaccato il filo
 
-export type Comandi = { dondola: () => void; gira: (rad: number) => void };
+export type Tipo = "pallina" | "luce" | "tinsel";
+export type Mira = { tipo: Tipo; indice: number };
+export type Comandi = {
+  dondola: () => void;
+  gira: (rad: number) => void;
+  ruota: (delta: number) => void; // un passo di rotazione (coi tasti), morbido o a scatto con riduci movimento
+  trova: (tipo: Tipo, clientX: number, clientY: number) => number | null; // il posto libero più vicino al dito
+};
 export type Decorazioni = { palline: (Pallina | null)[]; luci: (ColoreLuce | null)[]; tinsel: (ColoreTinsel | null)[] };
 
 export type Props = {
@@ -31,7 +40,11 @@ export type Props = {
   stella?: boolean;
   giraDaSolo?: boolean;
   interattivo?: boolean;
+  riduciMovimento?: boolean;
+  adatta?: boolean; // riempie l'altezza del contenitore invece della larghezza
   ritaglia?: number; // inquadra solo la parte alta quanto serve a un albero di N piani (miniature)
+  evidenzia?: Mira | null; // il posto su cui sta per cadere quello che trascini
+  onTocca?: (m: Mira) => void; // tocco su una cosa già appesa
   registraComandi?: (c: Comandi) => void;
   className?: string;
 };
@@ -65,7 +78,8 @@ function casuale(seme: number) {
 }
 
 // ---------------------------------------------------------------- geometria fissa
-type Posto = { t: number; th: number; R: number; y: number };
+// Un posto per una pallina: appoggiata sul fianco del piano (f = quanto sopra l'orlo), attaccata con un filo.
+type Posto = { th: number; Rs: number; Rb: number; y: number };
 function posti(ps: Piano[], quanti: number): Posto[] {
   const somma = ps.reduce((a, p) => a + p.r, 0);
   const conti = ps.map((p) => Math.floor((quanti * p.r) / somma));
@@ -76,37 +90,39 @@ function posti(ps: Piano[], quanti: number): Posto[] {
   ps.forEach((p, ti) => {
     for (let k = 0; k < conti[ti]; k++) {
       const f = righe[k % 3];
-      out.push({ t: ti, th: k * 2.39996 + ti * 1.3, R: p.r * (1 - f) + 7 + 0.5 * (p.r / H) * L, y: p.yb - f * H });
+      const Rs = p.r * (1 - f);
+      out.push({ th: k * 2.39996 + ti * 1.3, Rs, Rb: Rs + RP * 0.9, y: p.yb - f * H });
     }
   });
   return out;
 }
 
-type Filo = { y0: number; y1: number; fase: number; verso: 1 | -1 };
-function fili(quanti: number, verso: 1 | -1, fase0: number): Filo[] {
-  const tutti: Filo[] = [
-    { y0: 0.03, y1: 0.6, fase: fase0, verso },
-    { y0: 0.46, y1: 0.97, fase: fase0 + 2.2, verso },
-    { y0: 0.18, y1: 0.7, fase: fase0 + 3.3, verso },
-    { y0: 0.36, y1: 0.88, fase: fase0 + 5.0, verso },
-  ];
-  // con 4 fili: due più lunghi e due a metà, così non si accavallano tutti
-  return quanti >= 4 ? [tutti[0], tutti[1], tutti[2], tutti[3]] : tutti.slice(0, quanti);
-}
+// Gli otto fili si alternano: luce, tinsel, luce, tinsel… ognuno con la sua quota e il suo passo, tutti nello stesso
+// verso (come una ghirlanda vera): non ce ne sono mai due uguali, e quelli con passo diverso si incrociano.
+type Spec = { y0: number; y1: number; fase: number; passo: number };
+const SPEC: Spec[] = [
+  { y0: 0.02, y1: 0.46, fase: 0.0, passo: 0.5 }, // luce 1
+  { y0: 0.1, y1: 0.6, fase: 1.0, passo: 0.64 }, // tinsel 1
+  { y0: 0.3, y1: 0.74, fase: 2.1, passo: 0.5 }, // luce 2
+  { y0: 0.4, y1: 0.9, fase: 3.2, passo: 0.64 }, // tinsel 2
+  { y0: 0.52, y1: 0.97, fase: 4.3, passo: 0.5 }, // luce 3
+  { y0: 0.0, y1: 0.4, fase: 5.4, passo: 0.64 }, // tinsel 3
+  { y0: 0.62, y1: 0.97, fase: 0.7, passo: 0.56 }, // luce 4
+  { y0: 0.22, y1: 0.68, fase: 2.9, passo: 0.56 }, // tinsel 4
+];
 type Campione = { y: number; a: number; R: number };
 type Setola = { i: number; dR: number; da: number; dy: number; c: 0 | 1 | 2 };
-type Sentiero = { cam: Campione[]; set: Setola[] };
-function sentiero(ps: Piano[], f: Filo, passoPx: number, extra: number, setole: boolean, seme: number): Sentiero {
+type Sentiero = { cam: Campione[]; set: Setola[]; lampade: number[] };
+function sentiero(ps: Piano[], s: Spec, extra: number, setole: boolean, seme: number): Sentiero {
   const yBasso = ps[ps.length - 1].yb - 6;
   const yAlto = ps[0].yb - H + 26;
-  const y0 = yBasso + (yAlto - yBasso) * f.y0;
-  const y1 = yBasso + (yAlto - yBasso) * f.y1;
+  const y0 = yBasso + (yAlto - yBasso) * s.y0;
+  const y1 = yBasso + (yAlto - yBasso) * s.y1;
+  const n = Math.ceil(Math.abs(y1 - y0) / 0.9) + 1;
   const cam: Campione[] = [];
-  const passo = 2.6;
-  const n = Math.ceil(Math.abs(y1 - y0) / (passo * 0.35)) + 1;
   for (let i = 0; i < n; i++) {
     const y = y0 + ((y1 - y0) * i) / (n - 1);
-    cam.push({ y, a: f.fase + f.verso * passoPx * (yBasso - y) * Math.PI * 2, R: raggioOrli(ps, y) + extra });
+    cam.push({ y, a: s.fase - (s.passo / 60) * (yBasso - y) * Math.PI * 2, R: raggioOrli(ps, y) + extra });
   }
   const rnd = casuale(seme);
   const set: Setola[] = [];
@@ -119,18 +135,28 @@ function sentiero(ps: Piano[], f: Filo, passoPx: number, extra: number, setole: 
       }
     }
   }
-  return { cam, set };
+  // lampadine: una ogni 14 px di filo MISURATI SULL'ALBERO (così girano con lui, non restano ferme sullo schermo)
+  const lampade: number[] = [];
+  let acc = 7;
+  for (let i = 1; i < cam.length; i++) {
+    acc += Math.hypot(((cam[i].a - cam[i - 1].a) * (cam[i].R + cam[i - 1].R)) / 2, cam[i].y - cam[i - 1].y);
+    if (acc >= 14) {
+      lampade.push(i);
+      acc = 0;
+    }
+  }
+  return { cam, set, lampade };
 }
 
 // ---------------------------------------------------------------- il componente
-export default function AlberoGira({ piani = PIANI, decorazioni, notte = false, mostraPosti = true, stella = false, giraDaSolo = false, interattivo = true, ritaglia, registraComandi, className }: Props) {
+export default function AlberoGira({ piani = PIANI, decorazioni, notte = false, mostraPosti = true, stella = false, giraDaSolo = false, interattivo = true, riduciMovimento = false, adatta = false, ritaglia, evidenzia = null, onTocca, registraComandi, className }: Props) {
   const ref = useRef<HTMLCanvasElement>(null);
-  const prop = useRef({ piani, decorazioni, notte, mostraPosti, stella, giraDaSolo });
+  const prop = useRef({ piani, decorazioni, notte, mostraPosti, stella, giraDaSolo, riduciMovimento, evidenzia, onTocca });
   const richiedi = useRef<() => void>(() => {});
   useEffect(() => {
-    prop.current = { piani, decorazioni, notte, mostraPosti, stella, giraDaSolo };
+    prop.current = { piani, decorazioni, notte, mostraPosti, stella, giraDaSolo, riduciMovimento, evidenzia, onTocca };
     richiedi.current();
-  }, [piani, decorazioni, notte, mostraPosti, stella, giraDaSolo]);
+  }, [piani, decorazioni, notte, mostraPosti, stella, giraDaSolo, riduciMovimento, evidenzia, onTocca]);
 
   const alto = ritaglia !== undefined ? Math.max(-SOPRA, BASE_Y - Math.max(0, ritaglia - 1) * PASSO - H - 30) : -SOPRA;
 
@@ -139,25 +165,24 @@ export default function AlberoGira({ piani = PIANI, decorazioni, notte = false, 
     const ctx = cv.getContext("2d")!;
     let k = 1;
     let dpr = 1;
-    const stato = { rot: 0.6, vel: 0, giu: false, auto: true };
+    const stato = { rot: 0.6, rotPrima: 0.6, vel: 0, giu: false, auto: true, mira: null as number | null };
     let ang: number[] = [];
     let vang: number[] = [];
-    let vxPrima: number[] = [];
     let raf = 0;
     let ultimo = 0;
-    let cache: { piani: number; quanti: number; ps: Piano[]; slot: Posto[]; luci: Sentiero[]; tins: Sentiero[] } | null = null;
+    let cache: { piani: number; quanti: number; ps: Piano[]; slot: Posto[]; sent: Sentiero[] } | null = null;
+    // dove sono finite le cose all'ultimo disegno (per trovare il posto sotto il dito e i tocchi)
+    const visti: { slot: { x: number; y: number; z: number }[]; fili: { x: number; y: number; z: number }[][] } = { slot: [], fili: [] };
 
     const geometria = () => {
       const { piani: n, decorazioni: d } = prop.current;
       const quanti = d?.palline.length ?? 0;
       if (!cache || cache.piani !== n || cache.quanti !== quanti) {
         const ps = pianiDi(n);
-        const lu = d && n > 0 ? fili(d.luci.length, 1, 0.4).map((f, i) => sentiero(ps, f, 0.55 / 60, 5, false, 11 + i)) : [];
-        const ti = d && n > 0 ? fili(d.tinsel.length, -1, 1.1).map((f, i) => sentiero(ps, f, 0.42 / 60, 6, true, 977 + i * 31)) : [];
-        cache = { piani: n, quanti, ps, slot: n > 0 && quanti ? posti(ps, quanti) : [], luci: lu, tins: ti };
+        const sent = d && n > 0 ? SPEC.map((s, i) => sentiero(ps, s, i % 2 ? 6 : 5, i % 2 === 1, 11 + i * 29)) : [];
+        cache = { piani: n, quanti, ps, slot: n > 0 && quanti ? posti(ps, quanti) : [], sent };
         ang = new Array(quanti).fill(0);
         vang = new Array(quanti).fill(0);
-        vxPrima = new Array(quanti).fill(0);
       }
       return cache;
     };
@@ -178,8 +203,93 @@ export default function AlberoGira({ piani = PIANI, decorazioni, notte = false, 
       return { x: CX + R * Math.cos(a2), y: y + z * R * EL, z };
     };
 
+    // ---- luci e tinsel
+    const sezione = (s: Sentiero, dietro: boolean, fn: (a: number, b: number) => void) => {
+      for (let i = 1; i < s.cam.length; i++) {
+        const z = (Math.sin(s.cam[i].a + stato.rot) + Math.sin(s.cam[i - 1].a + stato.rot)) / 2;
+        if (dietro ? z < 0 : z >= 0) fn(i - 1, i);
+      }
+    };
+    const tratto = (s: Sentiero, P: { x: number; y: number }[], dietro: boolean, dx = 0, dy = 0) => {
+      ctx.beginPath();
+      sezione(s, dietro, (a, b) => {
+        ctx.moveTo(P[a].x + dx, P[a].y + dy);
+        ctx.lineTo(P[b].x + dx, P[b].y + dy);
+      });
+      ctx.stroke();
+    };
+    const posto = (s: Sentiero, P: { x: number; y: number }[], dietro: boolean, crema: string, forte: boolean, tinsel: boolean) => {
+      ctx.strokeStyle = forte ? "#ffcf4a" : crema;
+      ctx.lineWidth = forte ? 3.4 : tinsel ? 2.2 : 1.5;
+      ctx.lineCap = "round";
+      ctx.setLineDash(tinsel ? [1.5, 6] : [4, 5]);
+      tratto(s, P, dietro);
+      ctx.setLineDash([]);
+    };
+    const disegnaLuci = (s: Sentiero, P: { x: number; y: number; z: number }[], colore: ColoreLuce | null | undefined, vediPosti: boolean, dietro: boolean, buio: boolean, crema: string, forte: boolean) => {
+      if (!colore) {
+        if (vediPosti || forte) posto(s, P, dietro, crema, forte, false);
+        return;
+      }
+      ctx.strokeStyle = buio ? "#0b130d" : "#1c241d";
+      ctx.lineWidth = 1.3;
+      tratto(s, P, dietro);
+      const hex = COLORI_LUCI[colore];
+      for (const i of s.lampade) {
+        const z = P[i].z;
+        if (dietro ? z >= 0 : z < 0) continue;
+        const sc = 0.85 + 0.15 * z;
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+        ctx.globalAlpha = buio ? 0.95 : 0.4;
+        const sz = (buio ? 30 : 13) * sc;
+        ctx.drawImage(alone(hex), P[i].x - sz / 2, P[i].y + 3 - sz / 2, sz, sz);
+        ctx.restore();
+        ctx.fillStyle = hex;
+        ctx.strokeStyle = "rgba(28,36,29,.6)";
+        ctx.lineWidth = 0.6;
+        ctx.beginPath();
+        ctx.ellipse(P[i].x, P[i].y + 3, 2.7 * sc, 3.4 * sc, 0, 0, 7);
+        ctx.fill();
+        ctx.stroke();
+      }
+    };
+    const disegnaTinsel = (s: Sentiero, P: { x: number; y: number; z: number }[], colore: ColoreTinsel | null | undefined, vediPosti: boolean, dietro: boolean, buio: boolean, crema: string, forte: boolean) => {
+      if (!colore) {
+        if (vediPosti || forte) posto(s, P, dietro, crema, forte, true);
+        return;
+      }
+      const hex = COLORI_TINSEL[colore];
+      ctx.save();
+      ctx.globalAlpha = buio ? 0.5 : 1;
+      ctx.lineCap = "round";
+      ctx.strokeStyle = "rgba(0,0,0,.3)";
+      ctx.lineWidth = 4.5;
+      tratto(s, P, dietro, 0.6, 1.2);
+      ctx.strokeStyle = hex;
+      ctx.lineWidth = 3.4;
+      tratto(s, P, dietro);
+      const colori = [hex, "#00000055", "#ffffffcc"];
+      ctx.lineWidth = 1.1;
+      for (const c of [0, 1, 2] as const) {
+        ctx.strokeStyle = colori[c];
+        ctx.beginPath();
+        for (const b of s.set) {
+          if (b.c !== c) continue;
+          const z = P[b.i].z;
+          if (dietro ? z >= 0 : z < 0) continue;
+          const cm = s.cam[b.i];
+          const e = proietta(cm.R + b.dR, cm.a + b.da, cm.y + b.dy);
+          ctx.moveTo(P[b.i].x, P[b.i].y);
+          ctx.lineTo(e.x, e.y);
+        }
+        ctx.stroke();
+      }
+      ctx.restore();
+    };
+
     const disegna = (ora: number) => {
-      const { piani: n, decorazioni: d, notte: buio, mostraPosti: vediPosti, stella: conStella } = prop.current;
+      const { piani: n, decorazioni: d, notte: buio, mostraPosti: vediPosti, stella: conStella, riduciMovimento: fermo, evidenzia: mira } = prop.current;
       const g = geometria();
       ctx.setTransform(dpr * k, 0, 0, dpr * k, 0, -alto * dpr * k);
       ctx.clearRect(0, alto, LARGHEZZA, ALTEZZA - alto);
@@ -238,32 +348,56 @@ export default function AlberoGira({ piani = PIANI, decorazioni, notte = false, 
       }
       ctx.setLineDash([]);
 
-      // ----- decorazioni DIETRO (nascoste dal corpo, si vedono solo ai bordi)
+      // proiezioni (una volta per disegno)
+      const Pf = g.sent.map((s) => s.cam.map((c) => proietta(c.R, c.a, c.y)));
+      visti.fili = Pf;
+      const sl = g.slot.map((p, i) => {
+        const pr = proietta(p.Rb, p.th, p.y);
+        const at = proietta(p.Rs, p.th, p.y - FILO);
+        return { i, p, ...pr, ax: at.x, ay: at.y };
+      });
+      visti.slot = sl.map((s) => ({ x: s.x, y: s.y, z: s.z }));
       const luci = d?.luci ?? [];
       const tins = d?.tinsel ?? [];
       const filiPass = (dietro: boolean) => {
-        g.luci.forEach((s, i) => disegnaLuci(s, luci[i], vediPosti, dietro, buio, crema));
-        g.tins.forEach((s, i) => disegnaTinsel(s, tins[i], vediPosti, dietro, buio, crema));
+        g.sent.forEach((s, i) => {
+          const luce = i % 2 === 0;
+          const idx = i >> 1;
+          const forte = !!mira && mira.tipo === (luce ? "luce" : "tinsel") && mira.indice === idx;
+          if (luce) disegnaLuci(s, Pf[i], luci[idx], vediPosti, dietro, buio, crema, forte);
+          else disegnaTinsel(s, Pf[i], tins[idx], vediPosti, dietro, buio, crema, forte);
+        });
       };
-      const sporgi = g.slot.map((p, i) => {
-        const pr = proietta(p.R, p.th, p.y);
-        return { i, p, ...pr };
-      });
       const pallinePass = (dietro: boolean) => {
-        const lista = sporgi.filter((s) => (dietro ? s.z < 0 : s.z >= 0)).sort((a, b) => a.z - b.z);
+        const lista = sl.filter((s) => (dietro ? s.z < 0 : s.z >= 0)).sort((a, b) => a.z - b.z);
         for (const s of lista) {
           const pal = d?.palline[s.i];
           const sc = 0.82 + 0.18 * s.z;
+          const forte = !!mira && mira.tipo === "pallina" && mira.indice === s.i;
           if (pal) {
             const sw = ang[s.i] ?? 0;
-            disegnaPallina(ctx, pal, s.x + Math.sin(sw) * L * sc, s.y + Math.cos(sw) * L * sc, RP * sc, { ora, fase: s.i * 0.37, buio });
-          } else if (vediPosti && !dietro) {
-            ctx.strokeStyle = crema;
-            ctx.lineWidth = 1.4;
-            ctx.setLineDash([2.4, 2.4]);
-            ctx.fillStyle = buio ? "rgba(255,255,255,.1)" : "rgba(243,232,207,.14)";
+            const bx = s.x + Math.sin(sw) * 14 * sc;
+            const by = s.y - (1 - Math.cos(sw)) * 6;
+            // il filo dal fianco dell'albero al cappuccio
+            ctx.strokeStyle = "rgba(243,232,207,.9)";
+            ctx.lineWidth = 0.9;
             ctx.beginPath();
-            ctx.ellipse(s.x, s.y + L * sc, 6.2 * sc * Math.max(0.35, s.z), 6.2 * sc, 0, 0, 7);
+            ctx.moveTo(s.ax, s.ay);
+            ctx.lineTo(bx, by - cimaDi(pal.forma) * RP * sc - RP * 0.45 * sc);
+            ctx.stroke();
+            ctx.fillStyle = "#c9a24f";
+            ctx.beginPath();
+            ctx.arc(s.ax, s.ay, 1.6, 0, 7);
+            ctx.fill();
+            disegnaPallina(ctx, pal, bx, by, RP * sc, { ora: fermo ? 1200 : ora, fase: s.i * 0.37, buio, filo: false });
+          } else if (vediPosti || forte) {
+            if (dietro) continue;
+            ctx.strokeStyle = forte ? "#ffcf4a" : crema;
+            ctx.lineWidth = forte ? 2.6 : 1.4;
+            ctx.setLineDash(forte ? [] : [2.4, 2.4]);
+            ctx.fillStyle = forte ? "rgba(255,207,74,.35)" : buio ? "rgba(255,255,255,.1)" : "rgba(243,232,207,.14)";
+            ctx.beginPath();
+            ctx.ellipse(s.x, s.y, (forte ? 9.5 : 6.4) * sc * Math.max(0.4, s.z), (forte ? 9.5 : 6.4) * sc, 0, 0, 7);
             ctx.fill();
             ctx.stroke();
             ctx.setLineDash([]);
@@ -285,9 +419,8 @@ export default function AlberoGira({ piani = PIANI, decorazioni, notte = false, 
         d2 += `C${CX - p.r * 0.8} ${p.yb - H * 0.25} ${CX - p.r * 0.25} ${p.yb - H * 0.55} ${CX} ${p.yb - H}Z`;
         const pa = new Path2D(d2);
         const gr = ctx.createLinearGradient(CX - p.r, 0, CX + p.r, 0);
-        const base = verdi[p.t % 2];
         gr.addColorStop(0, buio ? "#1a3822" : "#4f9558");
-        gr.addColorStop(0.45, base);
+        gr.addColorStop(0.45, verdi[p.t % 2]);
         gr.addColorStop(1, buio ? "#0f2215" : "#2c5f37");
         ctx.fillStyle = gr;
         ctx.fill(pa);
@@ -311,7 +444,6 @@ export default function AlberoGira({ piani = PIANI, decorazioni, notte = false, 
         ctx.lineDashOffset = 0;
       }
 
-      // ----- decorazioni DAVANTI
       filiPass(false);
       pallinePass(false);
 
@@ -356,155 +488,52 @@ export default function AlberoGira({ piani = PIANI, decorazioni, notte = false, 
       }
     };
 
-    // ---- luci: filo scuro + lampadine con alone
-    const sezione = (s: Sentiero, dietro: boolean, fn: (a: number, b: number) => void) => {
-      for (let i = 1; i < s.cam.length; i++) {
-        const z = (Math.sin(s.cam[i].a + stato.rot) + Math.sin(s.cam[i - 1].a + stato.rot)) / 2;
-        if (dietro ? z < 0 : z >= 0) fn(i - 1, i);
-      }
-    };
-    const disegnaLuci = (s: Sentiero, colore: ColoreLuce | null | undefined, vediPosti: boolean, dietro: boolean, buio: boolean, crema: string) => {
-      const P = s.cam.map((c) => proietta(c.R, c.a, c.y));
-      if (!colore) {
-        if (!vediPosti) return;
-        ctx.strokeStyle = crema;
-        ctx.lineWidth = 1.5;
-        ctx.setLineDash([4, 5]);
-        ctx.beginPath();
-        sezione(s, dietro, (a, b) => {
-          ctx.moveTo(P[a].x, P[a].y);
-          ctx.lineTo(P[b].x, P[b].y);
-        });
-        ctx.stroke();
-        ctx.setLineDash([]);
-        return;
-      }
-      ctx.strokeStyle = buio ? "#0b130d" : "#1c241d";
-      ctx.lineWidth = 1.3;
-      ctx.beginPath();
-      sezione(s, dietro, (a, b) => {
-        ctx.moveTo(P[a].x, P[a].y);
-        ctx.lineTo(P[b].x, P[b].y);
-      });
-      ctx.stroke();
-      // una lampadina ogni ~15 px di filo
-      let acc = 0;
-      const hex = COLORI_LUCI[colore];
-      for (let i = 1; i < s.cam.length; i++) {
-        acc += Math.hypot(P[i].x - P[i - 1].x, P[i].y - P[i - 1].y) / 0.7;
-        if (acc < 15) continue;
-        acc = 0;
-        const z = P[i].z;
-        if (dietro ? z >= 0 : z < 0) continue;
-        const sc = 0.85 + 0.15 * z;
-        ctx.save();
-        ctx.globalCompositeOperation = "lighter";
-        ctx.globalAlpha = buio ? 0.95 : 0.4;
-        const sz = (buio ? 30 : 13) * sc;
-        ctx.drawImage(alone(hex), P[i].x - sz / 2, P[i].y + 3 - sz / 2, sz, sz);
-        ctx.restore();
-        ctx.fillStyle = hex;
-        ctx.strokeStyle = "rgba(28,36,29,.6)";
-        ctx.lineWidth = 0.6;
-        ctx.beginPath();
-        ctx.ellipse(P[i].x, P[i].y + 3, 2.7 * sc, 3.4 * sc, 0, 0, 7);
-        ctx.fill();
-        ctx.stroke();
-      }
-    };
-    // ---- tinsel: anima e tante setole
-    const disegnaTinsel = (s: Sentiero, colore: ColoreTinsel | null | undefined, vediPosti: boolean, dietro: boolean, buio: boolean, crema: string) => {
-      const P = s.cam.map((c) => proietta(c.R, c.a, c.y));
-      if (!colore) {
-        if (!vediPosti) return;
-        ctx.strokeStyle = crema;
-        ctx.lineWidth = 2.2;
-        ctx.lineCap = "round";
-        ctx.setLineDash([1.5, 6]);
-        ctx.beginPath();
-        sezione(s, dietro, (a, b) => {
-          ctx.moveTo(P[a].x, P[a].y);
-          ctx.lineTo(P[b].x, P[b].y);
-        });
-        ctx.stroke();
-        ctx.setLineDash([]);
-        return;
-      }
-      const hex = COLORI_TINSEL[colore];
-      const dim = buio ? 0.5 : 1;
-      ctx.save();
-      ctx.globalAlpha = dim;
-      ctx.lineCap = "round";
-      ctx.strokeStyle = "rgba(0,0,0,.3)";
-      ctx.lineWidth = 4.5;
-      ctx.beginPath();
-      sezione(s, dietro, (a, b) => {
-        ctx.moveTo(P[a].x + 0.6, P[a].y + 1.2);
-        ctx.lineTo(P[b].x + 0.6, P[b].y + 1.2);
-      });
-      ctx.stroke();
-      ctx.strokeStyle = hex;
-      ctx.filter = "none";
-      ctx.lineWidth = 3.4;
-      ctx.beginPath();
-      sezione(s, dietro, (a, b) => {
-        ctx.moveTo(P[a].x, P[a].y);
-        ctx.lineTo(P[b].x, P[b].y);
-      });
-      ctx.stroke();
-      const colori = [hex, "#00000055", "#ffffffcc"];
-      ctx.lineWidth = 1.1;
-      for (const c of [0, 1, 2] as const) {
-        ctx.strokeStyle = colori[c];
-        ctx.beginPath();
-        for (const b of s.set) {
-          if (b.c !== c) continue;
-          const z = P[b.i].z;
-          if (dietro ? z >= 0 : z < 0) continue;
-          const cm = s.cam[b.i];
-          const e = proietta(cm.R + b.dR, cm.a + b.da, cm.y + b.dy);
-          ctx.moveTo(P[b.i].x, P[b.i].y);
-          ctx.lineTo(e.x, e.y);
-        }
-        ctx.stroke();
-      }
-      ctx.restore();
-    };
-
     // ---- movimento
-    const passo = (dt: number, ora: number) => {
-      const { giraDaSolo: auto } = prop.current;
-      if (!stato.giu) {
-        if (auto && stato.auto) stato.vel = 0.5 * dt;
+    const passo = (dt: number) => {
+      const { giraDaSolo: auto, riduciMovimento: fermo } = prop.current;
+      if (stato.mira !== null) {
+        // un passo dei tasti: morbido (a scatto con riduci movimento)
+        stato.rot = fermo ? stato.mira : stato.rot + (stato.mira - stato.rot) * Math.min(1, dt * 9);
+        if (Math.abs(stato.mira - stato.rot) < 0.002) {
+          stato.rot = stato.mira;
+          stato.mira = null;
+        }
+      } else if (!stato.giu) {
+        if (!fermo && auto && stato.auto) stato.vel = 0.5 * dt;
         stato.rot += stato.vel;
-        if (!(auto && stato.auto)) stato.vel *= Math.pow(0.12, dt); // inerzia
-        if (Math.abs(stato.vel) < 0.0002) stato.vel = 0;
+        if (!(auto && stato.auto && !fermo)) stato.vel *= Math.pow(0.12, dt); // inerzia
+        if (Math.abs(stato.vel) < 0.0002 || fermo) stato.vel = 0;
       }
+      const omega = (stato.rot - stato.rotPrima) / Math.max(dt, 0.001); // rad/s
+      stato.rotPrima = stato.rot;
       const g = cache;
       if (!g) return;
-      // pendoli: la molla riporta la pallina giù; girando l'albero (accelerazione del punto d'attacco) dondola
+      // pendoli: la pallina si inclina all'indietro rispetto al moto (sta ferma per inerzia) e poi oscilla
       for (let i = 0; i < ang.length; i++) {
+        if (fermo) {
+          ang[i] = 0;
+          vang[i] = 0;
+          continue;
+        }
         const p = g.slot[i];
-        const vx = -p.R * Math.sin(p.th + stato.rot) * (stato.vel / Math.max(dt, 0.001));
-        const ax = vx - vxPrima[i];
-        vxPrima[i] = vx;
-        vang[i] += (-ang[i] * 30 - vang[i] * 1.6) * dt - ax * 0.0012;
+        const vx = -p.Rb * Math.sin(p.th + stato.rot) * omega; // velocità della pallina sullo schermo
+        const bersaglio = Math.max(-0.7, Math.min(0.7, -vx * 0.0045));
+        vang[i] += ((bersaglio - ang[i]) * 38 - vang[i] * 1.8) * dt;
         ang[i] += vang[i] * dt;
         if (Math.abs(ang[i]) > 1) ang[i] = Math.sign(ang[i]);
       }
-      void ora;
     };
     const attivo = () => {
-      const { giraDaSolo: auto, decorazioni: d } = prop.current;
-      if (stato.giu || stato.vel !== 0 || (auto && stato.auto)) return true;
-      if (ang.some((a, i) => Math.abs(a) > 0.003 || Math.abs(vang[i]) > 0.01)) return true;
-      return !!d?.palline.some((p) => p?.colore === "olo"); // l'olografica cambia colore
+      const { giraDaSolo: auto, decorazioni: d, riduciMovimento: fermo } = prop.current;
+      if (stato.giu || stato.vel !== 0 || stato.mira !== null || (!fermo && auto && stato.auto)) return true;
+      if (!fermo && ang.some((a, i) => Math.abs(a) > 0.003 || Math.abs(vang[i]) > 0.01)) return true;
+      return !fermo && !!d?.palline.some((p) => p?.colore === "olo"); // l'olografica cambia colore
     };
     const ciclo = (ora: number) => {
       raf = 0;
       const dt = Math.min(0.05, ultimo ? (ora - ultimo) / 1000 : 0.016);
       ultimo = ora;
-      passo(dt, ora);
+      passo(dt);
       disegna(ora);
       if (attivo()) raf = requestAnimationFrame(ciclo);
       else ultimo = 0;
@@ -517,27 +546,103 @@ export default function AlberoGira({ piani = PIANI, decorazioni, notte = false, 
     ro.observe(cv);
     misura();
 
-    // ---- dito
+    // ---- coordinate del dito → coordinate dell'albero
+    const logico = (cx: number, cy: number) => {
+      const r = cv.getBoundingClientRect();
+      return { x: ((cx - r.left) / r.width) * LARGHEZZA, y: ((cy - r.top) / r.height) * (ALTEZZA - alto) + alto };
+    };
+    const trova = (tipo: Tipo, cx: number, cy: number): number | null => {
+      const p = logico(cx, cy);
+      const d = prop.current.decorazioni;
+      let meglio: number | null = null;
+      let dist = tipo === "pallina" ? 40 : 34;
+      if (tipo === "pallina") {
+        visti.slot.forEach((s, i) => {
+          if (s.z < 0 || d?.palline[i]) return;
+          const dd = Math.hypot(s.x - p.x, s.y - p.y);
+          if (dd < dist) {
+            dist = dd;
+            meglio = i;
+          }
+        });
+      } else {
+        const pari = tipo === "luce" ? 0 : 1;
+        const arr = tipo === "luce" ? d?.luci : d?.tinsel;
+        visti.fili.forEach((P, i) => {
+          if (i % 2 !== pari || arr?.[i >> 1]) return;
+          for (const q of P) {
+            if (q.z < 0) continue;
+            const dd = Math.hypot(q.x - p.x, q.y - p.y);
+            if (dd < dist) {
+              dist = dd;
+              meglio = i >> 1;
+            }
+          }
+        });
+      }
+      return meglio;
+    };
+    // cosa c'è appeso sotto il dito (per toglierlo)
+    const cosaTocchi = (cx: number, cy: number): Mira | null => {
+      const p = logico(cx, cy);
+      const d = prop.current.decorazioni;
+      let migliore: Mira | null = null;
+      let dist = RP + 6;
+      visti.slot.forEach((s, i) => {
+        if (s.z < 0 || !d?.palline[i]) return;
+        const dd = Math.hypot(s.x - p.x, s.y - p.y);
+        if (dd < dist) {
+          dist = dd;
+          migliore = { tipo: "pallina", indice: i };
+        }
+      });
+      if (migliore) return migliore;
+      dist = 7;
+      visti.fili.forEach((P, i) => {
+        const luce = i % 2 === 0;
+        if (!(luce ? d?.luci : d?.tinsel)?.[i >> 1]) return;
+        for (const q of P) {
+          if (q.z < 0) continue;
+          const dd = Math.hypot(q.x - p.x, q.y - p.y);
+          if (dd < dist) {
+            dist = dd;
+            migliore = { tipo: luce ? "luce" : "tinsel", indice: i >> 1 };
+          }
+        }
+      });
+      return migliore;
+    };
+
+    // ---- dito: la parte davanti dell'albero segue il dito (trascini a sinistra → si vede girare verso sinistra)
     let ultimoX = 0;
+    let partenza = { x: 0, y: 0, t: 0, mosso: false };
     const giu = (e: PointerEvent) => {
       if (!interattivo) return;
       stato.giu = true;
       stato.auto = false;
+      stato.mira = null;
       ultimoX = e.clientX;
+      partenza = { x: e.clientX, y: e.clientY, t: performance.now(), mosso: false };
       stato.vel = 0;
       cv.setPointerCapture(e.pointerId);
       richiedi.current();
     };
     const muovi = (e: PointerEvent) => {
       if (!stato.giu) return;
-      const dx = ((e.clientX - ultimoX) / k) / 100; // 100 px dell'albero = 1 radiante
+      if (Math.hypot(e.clientX - partenza.x, e.clientY - partenza.y) > 6) partenza.mosso = true;
+      const dr = -((e.clientX - ultimoX) / k) / 100; // 100 px dell'albero = 1 radiante
       ultimoX = e.clientX;
-      stato.rot += dx;
-      stato.vel = dx * 0.6;
+      stato.rot += dr;
+      stato.vel = dr * 0.6;
       richiedi.current();
     };
-    const su = () => {
+    const su = (e: PointerEvent) => {
+      const tocco = stato.giu && !partenza.mosso && performance.now() - partenza.t < 500 && e.type === "pointerup";
       stato.giu = false;
+      if (tocco) {
+        const c = cosaTocchi(e.clientX, e.clientY);
+        if (c) prop.current.onTocca?.(c);
+      }
       richiedi.current();
     };
     cv.addEventListener("pointerdown", giu);
@@ -545,8 +650,22 @@ export default function AlberoGira({ piani = PIANI, decorazioni, notte = false, 
     cv.addEventListener("pointerup", su);
     cv.addEventListener("pointercancel", su);
 
+    const ruota = (delta: number) => {
+      stato.auto = false;
+      stato.mira = (stato.mira ?? stato.rot) + delta;
+      richiedi.current();
+    };
+    const tasti = (e: KeyboardEvent) => {
+      if (e.key === "ArrowLeft") ruota(-Math.PI / 4);
+      else if (e.key === "ArrowRight") ruota(Math.PI / 4);
+      else return;
+      e.preventDefault();
+    };
+    cv.addEventListener("keydown", tasti);
+
     // ---- scuotere il telefono
     const dondola = (forza: number) => {
+      if (prop.current.riduciMovimento) return;
       for (let i = 0; i < vang.length; i++) vang[i] += (Math.random() - 0.5) * 2 * forza * (0.6 + Math.random() * 0.8);
       richiedi.current();
     };
@@ -554,10 +673,19 @@ export default function AlberoGira({ piani = PIANI, decorazioni, notte = false, 
       const a = e.acceleration ?? e.accelerationIncludingGravity;
       if (!a) return;
       const f = Math.hypot(a.x ?? 0, a.y ?? 0);
-      if (f > 3) dondola(Math.min(8, f * 0.35));
+      if (f > 3) dondola(Math.min(10, f * 0.5));
     };
     window.addEventListener("devicemotion", scuoti);
-    registraComandi?.({ dondola: () => dondola(6), gira: (r) => { stato.auto = false; stato.rot = r; richiedi.current(); } });
+    registraComandi?.({
+      dondola: () => dondola(8),
+      gira: (r) => {
+        stato.auto = false;
+        stato.rot = r;
+        richiedi.current();
+      },
+      ruota,
+      trova,
+    });
 
     richiedi.current();
     return () => {
@@ -568,9 +696,20 @@ export default function AlberoGira({ piani = PIANI, decorazioni, notte = false, 
       cv.removeEventListener("pointermove", muovi);
       cv.removeEventListener("pointerup", su);
       cv.removeEventListener("pointercancel", su);
+      cv.removeEventListener("keydown", tasti);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [alto, interattivo]);
 
-  return <canvas ref={ref} className={className} style={{ width: "100%", aspectRatio: `${LARGHEZZA} / ${ALTEZZA - alto}`, display: "block", touchAction: "pan-y", cursor: interattivo ? "grab" : "default" }} role="img" aria-label="Albero del gruppo: trascina per girarlo" />;
+  const stile = adatta ? { height: "100%", width: "auto", maxWidth: "100%" } : { width: "100%" };
+  return (
+    <canvas
+      ref={ref}
+      className={className}
+      tabIndex={interattivo ? 0 : -1}
+      style={{ ...stile, aspectRatio: `${LARGHEZZA} / ${ALTEZZA - alto}`, display: "block", touchAction: "pan-y", cursor: interattivo ? "grab" : "default" }}
+      role="img"
+      aria-label="Albero del gruppo: trascina per girarlo, oppure usa le frecce"
+    />
+  );
 }
