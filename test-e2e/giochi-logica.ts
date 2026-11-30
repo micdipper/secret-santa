@@ -4,6 +4,7 @@
 // stesso seme = stessa partita, punteggi dentro i limiti del server (REGOLE_SERVER).
 import { PASSO, casuale, type Mondo, type Tocco } from "../lib/giochi/base.ts";
 import { doveCade, geometria as geoBarattolo, xValida, type StatoBarattolo } from "../lib/giochi/barattolo.ts";
+import { buono as buonoTombola, geometria as geoTombola, type StatoTombola } from "../lib/giochi/tombola.ts";
 import { geometria as geoCalzini, type StatoCalzini } from "../lib/giochi/calzini.ts";
 import { geometria, type StatoCampanelli } from "../lib/giochi/campanelli.ts";
 import { geometria as geoIntruso, type StatoIntruso } from "../lib/giochi/intruso.ts";
@@ -291,9 +292,34 @@ function botBarattolo(s: StatoBarattolo, m: Mondo, caso: () => number, bravura: 
   return [{ tipo: "giu", id: 1, x: sx(x), y: 200 }];
 }
 
+// Gioco 2: il bot tocca i numeri usciti che ha sulla cartella dopo un tempo di reazione (il medio è lento, ne perde
+// qualcuno e ogni tanto tocca un numero non uscito)
+function botTombola(s: StatoTombola, m: Mondo, caso: () => number, bravura: number): Tocco[] {
+  const g = geoTombola(s, m);
+  const reazione = bravura === 1 ? 0.3 : 1.1;
+  if (bravura < 1 && caso() < 0.004) {
+    const k = Math.floor(caso() * s.cartelle.length);
+    const i = Math.floor(caso() * 15);
+    const c = g.centro(k, i);
+    return [{ tipo: "giu", id: 1, x: c.x, y: c.y }];
+  }
+  for (const e of s.estratti) {
+    if (!buonoTombola(s, e) || s.t - e.t < reazione + caso() * 0.1) continue;
+    for (let k = 0; k < s.cartelle.length; k++) {
+      const i = s.cartelle[k].celle.findIndex((x) => x.n === e.n && !x.coperta && !x.persa);
+      if (i < 0) continue;
+      if (bravura < 1 && caso() < 0.002) continue; // a volte non lo vede
+      const c = g.centro(k, i);
+      return [{ tipo: "giu", id: 1, x: c.x, y: c.y }];
+    }
+  }
+  return [];
+}
+
 // Un bot per ogni gioco, col NUMERO DEL GIOCO = giorno del calendario (21-25 = i 5 già sul sito)
 const BOT: Record<number, Bot> = {
   1: botBarattolo,
+  2: botTombola,
   21: botPalline, 22: botCampanelli, 23: botRegali, 24: botSlitta, 25: botNeve,
   16: botPanettone, 17: botRenna, 18: botCalzini, 19: botIntruso, 20: botPuntale,
 };

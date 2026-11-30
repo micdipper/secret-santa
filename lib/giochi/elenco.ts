@@ -14,6 +14,7 @@ import { panettone } from "./panettone.ts";
 import { puntale } from "./puntale.ts";
 import { regali } from "./regali.ts";
 import { renna } from "./renna.ts";
+import { tombola } from "./tombola.ts";
 import { PESO_REGALO, slitta } from "./slitta.ts";
 
 export type InfoGioco = {
@@ -108,6 +109,17 @@ export const GIOCHI_NUOVI: InfoGioco[] = [
     gioco: barattolo,
   },
   {
+    n: 2,
+    nome: "La tombola",
+    indizio: "Un dono in arrivo (da definire).",
+    storia:
+      "È la sera della tombola e i numeri escono uno dopo l'altro, sempre più in fretta. Cerca sulla cartella quelli che hai e coprili con un tocco prima che scappino: se ne lasci scappare uno perdi un cuore, se tocchi un numero che non è uscito perdi qualche punto. Cartella finita senza errori: TOMBOLA! Hai un minuto e tre cuori.",
+    premio: "da_definire",
+    nomePremio: "Dono da definire",
+    durataMax: 65,
+    gioco: tombola,
+  },
+  {
     n: 16,
     nome: "Affetta il panettone",
     indizio: "Per chi ha sempre freddo alle orecchie.",
@@ -178,6 +190,7 @@ export const REGOLE_SERVER: Record<number, { durataMin: number; durataMax: numbe
   24: { durataMin: 3, durataMax: 300, scoreMax: 3000000, puntiAlSecondo: 15000 }, // regali × 10000 + metri
   25: { durataMin: 5, durataMax: 65, scoreMax: 6000, puntiAlSecondo: 160 },
   1: { durataMin: 3, durataMax: 95, scoreMax: 60000, puntiAlSecondo: 700 }, // il bot fortissimo arriva a ~41000 e 460 punti/s
+  2: { durataMin: 3, durataMax: 65, scoreMax: 3000, puntiAlSecondo: 80 },
   // blocco E (giochi 16-20): da scrivere in private.regole_gioco con la migrazione F8
   16: { durataMin: 1, durataMax: 50, scoreMax: 4000, puntiAlSecondo: 80 },
   17: { durataMin: 2, durataMax: 600, scoreMax: 15000, puntiAlSecondo: 30 },
