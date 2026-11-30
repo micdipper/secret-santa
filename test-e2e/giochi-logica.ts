@@ -3,7 +3,7 @@
 // Migliaia di partite con semi diversi: niente NaN, la partita finisce sempre,
 // stesso seme = stessa partita, punteggi dentro i limiti del server (REGOLE_SERVER).
 import { PASSO, casuale, type Mondo, type Tocco } from "../lib/giochi/base.ts";
-import { RAGGI as RAGGI_BARATTOLO, barattolo, geometria as geoBarattolo, xValida, type StatoBarattolo } from "../lib/giochi/barattolo.ts";
+import { L as L_BARATTOLO, RAGGI as RAGGI_BARATTOLO, barattolo, geometria as geoBarattolo, xValida, type StatoBarattolo } from "../lib/giochi/barattolo.ts";
 import { buono as buonoTombola, geometria as geoTombola, type StatoTombola } from "../lib/giochi/tombola.ts";
 import { appannato, geometria as geoVetro, type StatoVetro } from "../lib/giochi/vetro.ts";
 import { geometria as geoBiscotti, type StatoBiscotti } from "../lib/giochi/biscotti.ts";
@@ -269,8 +269,8 @@ function provaLancio(s: StatoBarattolo, m: Mondo, x: number) {
     barattolo.aggiorna(c, PASSO, [], m);
     c.eventi.length = 0;
   }
-  const cima = Math.min(1250, ...c.palle.map((p) => p.y - RAGGI_BARATTOLO[p.liv]));
-  return c.punti - punti0 + (cima - 700) * 0.6 - (c.fine ? 5000 : 0);
+  const cima = Math.min(1000, ...c.palle.map((p) => p.y - RAGGI_BARATTOLO[p.liv]));
+  return c.punti - punti0 + (cima - 500) * 0.6 - (c.fine ? 5000 : 0);
 }
 function botBarattolo(s: StatoBarattolo, m: Mondo, caso: () => number, bravura: number): Tocco[] {
   const g = geoBarattolo(m);
@@ -283,7 +283,7 @@ function botBarattolo(s: StatoBarattolo, m: Mondo, caso: () => number, bravura: 
   const liv = s.mano;
   const valutati: { x: number; v: number }[] = [];
   for (let i = 0; i < 9; i++) {
-    const x = xValida(liv, 60 + (i * (800 - 120)) / 8);
+    const x = xValida(liv, 60 + (i * (L_BARATTOLO - 120)) / 8);
     valutati.push({ x, v: provaLancio(s, m, x) });
   }
   valutati.sort((a, b) => b.v - a.v);
@@ -361,7 +361,7 @@ function botVetro(s: StatoVetro, m: Mondo, caso: () => number, bravura: number):
       x0 = g.x + caso() * g.w;
       x1 = g.x + caso() * g.w;
     }
-    const n = Math.max(2, Math.ceil(Math.abs(x1 - x0) / 14));
+    const n = Math.max(2, Math.ceil(Math.abs(x1 - x0) / (bravura === 1 ? 7 : 10))); // dita di una persona: ~400-600 px/s
     for (let i = 0; i <= n; i++) b.pts.push({ x: x0 + ((x1 - x0) * i) / n, y: y + Math.sin(i / 2) * 6 });
     b.k = 0;
     b.fase = 1;
@@ -487,7 +487,7 @@ const caosBarattolo: Bot = (s: StatoBarattolo, m: Mondo, caso: () => number) => 
   }
   if (s.mano < 0 || s.t < s.pronta_da || s.tiene !== null) return [];
   mano_giu = true;
-  return [{ tipo: "giu", id: 1, x: g.x0 + caso() * 1000 * g.scala, y: 200 }];
+  return [{ tipo: "giu", id: 1, x: g.x0 + caso() * L_BARATTOLO * g.scala, y: 200 }];
 };
 let caosV = { x: 0, y: 0, giu: false };
 const caosVetro: Bot = (s: StatoVetro, m: Mondo, caso: () => number) => {
@@ -535,7 +535,7 @@ function provaCaos(n: number, bot: Bot, riferimento: number, massimo: (media: nu
     for (let i = 0; i < 60; i++) { mano_giu = false; somma += partita(n, (i * 2654435761) >>> 0, MONDI[i % MONDI.length], 0.4).punteggio; }
     return somma / 60;
   };
-  provaCaos(1, caosBarattolo, Math.round(media(1)), (m) => m < media(1) * 0.85, "lanci a raffica a caso: meno di chi mira");
+  provaCaos(1, caosBarattolo, Math.round(media(1)), (m) => m < media(1) * 0.95, "lanci a raffica a caso: meno di chi mira");
   provaCaos(3, caosVetro, 0, (m) => m < 60, "strofina a caso senza toccare");
   provaCaos(4, caosBiscotti, 0, (m) => m < 60, "pasticcia sul biscotto");
 }

@@ -213,7 +213,7 @@ export const REGOLE_SERVER: Record<number, { durataMin: number; durataMax: numbe
   23: { durataMin: 2, durataMax: 600, scoreMax: 6000, puntiAlSecondo: 25 },
   24: { durataMin: 3, durataMax: 300, scoreMax: 3000000, puntiAlSecondo: 15000 }, // regali × 10000 + metri
   25: { durataMin: 5, durataMax: 65, scoreMax: 6000, puntiAlSecondo: 160 },
-  1: { durataMin: 3, durataMax: 95, scoreMax: 20000, puntiAlSecondo: 250 }, // i bot arrivano a ~9000 e ~100 punti/s
+  1: { durataMin: 3, durataMax: 95, scoreMax: 45000, puntiAlSecondo: 600 }, // i bot arrivano a ~27000 e ~300 punti/s
   2: { durataMin: 3, durataMax: 65, scoreMax: 3000, puntiAlSecondo: 80 },
   3: { durataMin: 3, durataMax: 205, scoreMax: 2400, puntiAlSecondo: 200 },
   4: { durataMin: 3, durataMax: 125, scoreMax: 2600, puntiAlSecondo: 300 },

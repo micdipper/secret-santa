@@ -9,17 +9,17 @@ const GW = 20; // celle di appannato in larghezza
 const GH = 32; // ... e in altezza
 const GIRI = 8;
 const VITE = 3;
-const OGGETTI = [5, 5, 6, 6, 7, 7, 8, 8]; // quanti oggetti nascosti per ogni giro
+const OGGETTI = [6, 6, 7, 7, 8, 8, 8, 8]; // quanti oggetti nascosti per ogni giro
 const PANNO = 100;
-const SPESA_VETRO = 0.5; // il panno basta per pulire questa parte del vetro (se si strofina sempre su celle nuove)
+const SPESA_VETRO = 0.35; // il panno basta per pulire questa parte del vetro (se si strofina sempre su celle nuove)
 const RAGGIO = 0.085; // raggio del panno, in larghezze della finestra
 const FORZA = 0.25; // quanto appanna in meno un passaggio
-const RIAPPANNA = 0.07; // al secondo
-const VISIBILE = 0.3; // sotto questo appannamento l'oggetto si vede e si può toccare
+const RIAPPANNA = 0.14; // al secondo
+const VISIBILE = 0.25; // sotto questo appannamento l'oggetto si vede e si può toccare
 const SBAGLIO_PANNO = 25;
 const PUNTI = 40; // + il panno che resta (0-100) + 3 per ogni secondo avanzato (così i pareggi sono rari)
-const TEMPO_GIRO = [26, 24, 23, 22, 21, 20, 19, 18]; // s per trovare l'oggetto: il tempo scade = giro perso
-const PUNTI_SECONDO = 3;
+const TEMPO_GIRO = [20, 19, 18, 17, 16, 15, 14, 13]; // s per trovare l'oggetto: il tempo scade = giro perso
+const PUNTI_SECONDO = 5;
 const PAUSA = 1.2; // s tra un giro e l'altro
 const TOCCO_MAX = 0.35; // s e
 const TOCCO_SPOSTA = 12; // px: un tocco, non una strofinata

@@ -7,26 +7,26 @@ import { casuale, limita, stile, type Evento, type Gioco, type Mondo, type Tocco
 
 // ----- costanti (taratura) -----
 const DURATA = 90; // s
-const L = 800; // larghezza interna del barattolo (unità): stretto, così la mira conta
-const ALTO = 1250; // altezza (unità), dall'aria sopra al fondo
-const LINEA = 200; // la linea da non superare
-const Y_LANCIO = 100; // dove sta la pallina in mano
-export const RAGGI = [64, 85, 108, 133, 161, 191, 223, 257];
-const PUNTI_FUSIONE = [0, 10, 25, 50, 100, 200, 400, 800]; // per la pallina che nasce (indice = misura); la più grande non si fonde più: resta nel barattolo
+export const L = 620; // larghezza interna del barattolo (unità): stretto, così la mira conta
+const ALTO = 1000; // altezza (unità), dall'aria sopra al fondo
+const LINEA = 170; // la linea da non superare
+const Y_LANCIO = 85; // dove sta la pallina in mano
+export const RAGGI = [30, 36, 43, 52, 62, 75, 90, 108, 129, 155, 186]; // 11 misure, ognuna 1,2 volte la precedente
+const PUNTI_FUSIONE = [0, 8, 16, 30, 55, 95, 160, 270, 450, 750, 1300]; // per la pallina che nasce (indice = misura); la più grande non si fonde più: resta nel barattolo
 const GRAVITA = 3600;
 const VEL_MAX = 2200;
 const SOTTOPASSI = 3;
 const ITERAZIONI = 4;
 const RIMBALZO = 0.08; // quasi niente: le palline si posano, non saltellano
 const ATTRITO_PIANO = 0.985;
-const ATTESA_LANCIO = 1.5; // s tra un lancio e la pallina successiva in mano
+const ATTESA_LANCIO = 0.6; // s tra un lancio e la pallina successiva in mano
 const IMMUNE = 0.45; // s dopo una fusione in cui la nuova pallina non può fondersi ancora (niente reazioni a catena automatiche)
 const CRESCE = 0.2; // s: la pallina nata da una fusione si allarga piano
 const FINESTRA_CATENA = 1.3; // s entro cui una fusione conta come "di fila" (e solo se nata dallo stesso lancio: un nuovo lancio azzera la catena)
 const ALTO_COMANDO = 104; // px sotto il barattolo: la guida a scorrimento per le dita
 const MOLT_MAX = 3;
 const ALLARME_MAX = 1.6; // s sopra la linea e si perde
-const PESI_LANCIO = [4, 3, 2, 1]; // si lanciano solo le prime 4 misure
+const PESI_LANCIO = [1, 2, 2, 3, 3, 3]; // si lanciano le prime 6 misure, quasi tutte medie e grandi
 
 export type Palla = { id: number; liv: number; x: number; y: number; vx: number; vy: number; nata: number; lanciata: number; fusa: boolean };
 export type StatoBarattolo = {
@@ -395,6 +395,9 @@ const COLORI = [
   ["#9a5a9a", "#6b3a69"], // prugna
   ["#f08a3c", "#c25a14"], // arancio
   ["#e9edf2", "#aab4c0"], // argento
+  ["#4fc0b8", "#1f7f7a"], // turchese
+  ["#ee8fb0", "#b84a77"], // rosa
+  ["#a8d05a", "#6c9a2a"], // lime
   ["#f6c94a", "#d9902a"], // oro grande
 ];
 
@@ -421,13 +424,13 @@ function pallina(ctx: CanvasRenderingContext2D, liv: number, x: number, y: numbe
   ctx.strokeStyle = "rgba(251,246,234,.8)";
   ctx.fillStyle = "rgba(251,246,234,.8)";
   ctx.lineWidth = Math.max(2, r * 0.07);
-  if (liv === 1 || liv === 5) {
+  if (liv % 4 === 1) {
     ctx.beginPath();
     ctx.moveTo(-r, r * 0.15);
     ctx.quadraticCurveTo(0, r * 0.45, r, r * 0.15);
     ctx.stroke();
-  } else if (liv === 2 || liv === 4 || liv === 7) {
-    const n = liv === 7 ? 8 : 5;
+  } else if (liv % 4 === 2) {
+    const n = liv >= 8 ? 8 : 5;
     ctx.beginPath();
     for (let i = 0; i < n * 2; i++) {
       const a = (i / (n * 2)) * Math.PI * 2 - Math.PI / 2;
@@ -436,7 +439,7 @@ function pallina(ctx: CanvasRenderingContext2D, liv: number, x: number, y: numbe
     }
     ctx.closePath();
     ctx.fill();
-  } else if (liv === 3 || liv === 6) {
+  } else if (liv % 4 === 3) {
     for (const [dx, dy] of [[-0.35, 0.1], [0, 0.35], [0.35, 0.1], [-0.15, 0.55], [0.2, 0.6]]) {
       ctx.beginPath();
       ctx.arc(dx * r, dy * r, r * 0.08, 0, Math.PI * 2);

@@ -173,10 +173,16 @@ function tocca(s: StatoBiscotti, g: ReturnType<typeof geometria>, x: number, y: 
   }
 }
 
-function chiudi(s: StatoBiscotti, completo: boolean, m: Mondo, rovinato = false) {
+// Punti del biscotto per la glassa fatta finora: crescono sempre più in fretta man mano che ci si avvicina alla fine
+// (c al cubo: a metà contorno 12%, a tre quarti 42%, al 90% 73%), e contano la precisione
+function puntiGlassa(s: StatoBiscotti) {
   const c = Math.floor(s.p) / N;
   const q = s.su / (s.su + s.fuori * PESO_FUORI || 1);
-  let p = Math.round(PUNTI * MOLT[s.i] * c * c * q * q);
+  return Math.round(PUNTI * MOLT[s.i] * c * c * c * q * q);
+}
+
+function chiudi(s: StatoBiscotti, completo: boolean, m: Mondo, rovinato = false) {
+  let p = puntiGlassa(s);
   if (completo) p += Math.round(tempoRimasto(s) * PUNTI_TEMPO * MOLT[s.i]);
   s.punti += p;
   s.ultimo = p;
@@ -185,7 +191,7 @@ function chiudi(s: StatoBiscotti, completo: boolean, m: Mondo, rovinato = false)
   s.fase = "esito";
   s.fase_t = s.t;
   s.dito = null;
-  s.eventi.push({ tipo: completo ? "completo" : rovinato ? "rovinato" : "tempo", x: m.w / 2, y: m.h / 2, testo: `+${p}`, livello: Math.round(q * 10) });
+  s.eventi.push({ tipo: completo ? "completo" : rovinato ? "rovinato" : "tempo", x: m.w / 2, y: m.h / 2, testo: `+${p}`, livello: 0 });
 }
 
 export const biscotti: Gioco<StatoBiscotti> = {
@@ -252,7 +258,7 @@ export const biscotti: Gioco<StatoBiscotti> = {
   },
 
   finito: (s) => s.fine,
-  hud: (s) => ({ punteggio: s.punti, tempo: s.fase === "gioco" ? tempoRimasto(s) : 0, etichetta: `${Math.min(TEMPI.length, s.i + 1)}/${TEMPI.length}` }),
+  hud: (s) => ({ punteggio: s.punti + (s.fase === "gioco" ? puntiGlassa(s) : 0), tempo: s.fase === "gioco" ? tempoRimasto(s) : 0, etichetta: `${Math.min(TEMPI.length, s.i + 1)}/${TEMPI.length}` }),
   eventi: (s) => s.eventi,
   stats: (s) => ({ ...s.conti }),
 
