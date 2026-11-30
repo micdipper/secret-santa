@@ -1,4 +1,5 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
+import { POSTI_OK, SESSIONE, simulaSupabase, type Risposta } from "./supabase-finto";
 
 // La pagina dell'invito è la porta d'ingresso di tutti gli amici. Il database (Supabase) è finto: risposte fisse,
 // così il test è sempre uguale e non crea mai accessi veri.
@@ -14,43 +15,8 @@ const RIGHE: Riga[] = [
 const lobby = (righe: Riga[], stato = "aperto") =>
   righe.map((r) => ({ group_id: GRUPPO, group_name: "Amici di prova", group_status: stato, exchange_date: null, look: null, ...r }));
 
-type Chiamata = { url: string; corpo: unknown };
-async function preparaSupabase(page: Page, opzioni: { righe: Riga[]; stato?: string; accesso?: (r: Route) => Promise<void>; rpc?: Record<string, (corpo: unknown) => unknown> }) {
-  const chiamate: Chiamata[] = [];
-  // tutto ciò che va a Supabase e non è previsto riceve una risposta vuota: nessuna rete vera
-  await page.route(/supabase\.co/, async (route) => {
-    chiamate.push({ url: route.request().url(), corpo: route.request().postData() });
-    await route.fulfill({ status: 200, json: [] });
-  });
-  await page.route(/rest\/v1\/rpc\/get_lobby/, async (route) => {
-    chiamate.push({ url: route.request().url(), corpo: route.request().postDataJSON() });
-    await route.fulfill({ json: lobby(opzioni.righe, opzioni.stato) });
-  });
-  for (const [nome, risposta] of Object.entries(opzioni.rpc ?? {})) {
-    await page.route(new RegExp(`rest/v1/rpc/${nome}`), async (route) => {
-      const corpo = route.request().postDataJSON();
-      chiamate.push({ url: route.request().url(), corpo });
-      await route.fulfill({ json: risposta(corpo) as object });
-    });
-  }
-  if (opzioni.accesso) {
-    const rispondi = opzioni.accesso;
-    await page.route(/auth\/v1\//, async (route) => {
-      chiamate.push({ url: route.request().url(), corpo: route.request().postData() });
-      await rispondi(route);
-    });
-  }
-  return chiamate;
-}
-
-const SESSIONE = (id: string) => ({
-  access_token: "token-finto",
-  token_type: "bearer",
-  expires_in: 3600,
-  expires_at: Math.floor(Date.now() / 1000) + 3600,
-  refresh_token: "refresh-finto",
-  user: { id, aud: "authenticated", role: "authenticated", email: `${id}@users.secretsanta.local`, app_metadata: {}, user_metadata: {}, created_at: new Date().toISOString() },
-});
+const preparaSupabase = (page: Page, opzioni: { righe: Riga[]; stato?: string; accesso?: (r: Route) => Promise<void>; rpc?: Record<string, Risposta | ((corpo: unknown) => Risposta)> }) =>
+  simulaSupabase(page, { accesso: opzioni.accesso, rpc: { get_lobby: lobby(opzioni.righe, opzioni.stato), ...opzioni.rpc } });
 
 test("un invito che non esiste dice 'Invito non valido'", async ({ page }) => {
   await preparaSupabase(page, { righe: [] });
@@ -205,7 +171,7 @@ test("password vuota per un nome già preso: 'Scrivi la tua password.'", async (
 test("ingresso riuscito di un nome libero: crea l'accesso, prende il nome e porta alla pagina del codice di recupero", async ({ page }) => {
   const chiamate = await preparaSupabase(page, {
     righe: RIGHE,
-    rpc: { claim_member: () => null, posti_sito: () => ({ posti_liberi: 500, persone_per_gruppo: 50, accessi_pieni: false }) },
+    rpc: { claim_member: () => null, posti_sito: POSTI_OK },
     accesso: (route) => route.fulfill({ status: 200, json: SESSIONE("22222222-2222-4222-8222-222222222222") }),
   });
   await page.goto(`/invito/${CODICE}`);
@@ -222,17 +188,14 @@ test("ingresso riuscito di un nome libero: crea l'accesso, prende il nome e port
 });
 
 test("se il nome è stato preso un attimo prima, l'errore del database è mostrato e non si va avanti", async ({ page }) => {
-  await page.route(/rest\/v1\/rpc\/claim_member/, (route) =>
-    route.fulfill({ status: 400, json: { message: "Questo nome è già stato preso. Se è il tuo, chiedi all'organizzatore di liberarlo." } }),
-  );
   await preparaSupabase(page, {
     righe: RIGHE,
-    rpc: { posti_sito: () => ({ posti_liberi: 500, persone_per_gruppo: 50, accessi_pieni: false }) },
+    rpc: {
+      posti_sito: POSTI_OK,
+      claim_member: { errore: "Questo nome è già stato preso. Se è il tuo, chiedi all'organizzatore di liberarlo." },
+    },
     accesso: (route) => route.fulfill({ status: 200, json: SESSIONE("33333333-3333-4333-8333-333333333333") }),
   });
-  await page.route(/rest\/v1\/rpc\/claim_member/, (route) =>
-    route.fulfill({ status: 400, json: { message: "Questo nome è già stato preso. Se è il tuo, chiedi all'organizzatore di liberarlo." } }),
-  );
   await page.goto(`/invito/${CODICE}`);
   await page.getByRole("button", { name: "Marco" }).click();
   await page.getByLabel("Scegli una password").fill("password-lunga-ok");
