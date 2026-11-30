@@ -102,7 +102,7 @@ test.describe("elenco dei partecipanti", () => {
     await page.goto("/nuovo");
     await page.getByLabel("Il tuo nome").fill("Marzia");
     await aggiungi(page, ["Giulia", "Marco", "Sara"]);
-    await expect(page.getByRole("alert")).toHaveText("Il gruppo è al completo: al massimo 3 persone, te compreso.");
+    await expect(page.locator("p[role=alert]")).toHaveText("Il gruppo è al completo: al massimo 3 persone, te compreso.");
     await expect(page.getByText(/^3 persone, te compreso\. Il −/)).toBeVisible(); // il quarto nome non è stato aggiunto
   });
   test("se il sito ha pochi posti lo dice e non fa aggiungere oltre", async ({ page }) => {
