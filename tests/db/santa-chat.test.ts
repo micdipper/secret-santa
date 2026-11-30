@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { MAX_CARATTERI, MESSAGGI_AL_GIORNO } from "../../components/santa-chat";
 import { admin, apriTutteLeBuste, come, destinatarioDi, gruppoConMembri, gruppoEstratto, nuovoUtente, utenteDelMembro } from "./aiuti";
 
 const scrivi = (g: { gruppo: string }, utente: string | null, dalBabbo: boolean, testo: string) =>
@@ -99,6 +100,19 @@ describe("Santa Chat: segretezza (RLS)", () => {
     expect(come(babbo, `update public.santa_messages set testo = 'cambiato'`).ok).toBe(false);
     expect(come(babbo, `delete from public.santa_messages`).ok).toBe(false);
     expect(admin(`select count(*) from public.santa_messages where group_id='${g.gruppo}'`)).toBe("2");
+  });
+});
+
+describe("Santa Chat: i limiti del sito e quelli del database coincidono", () => {
+  it("il numero massimo di caratteri nel telefono è quello accettato dal database", () => {
+    const g = gruppoEstratto(3);
+    expect(scrivi(g, g.utenti[1], true, "x".repeat(MAX_CARATTERI)).ok).toBe(true);
+    expect(scrivi(g, g.utenti[1], true, "x".repeat(MAX_CARATTERI + 1)).ok).toBe(false);
+  });
+  it("i messaggi al giorno nel telefono sono quelli del database", () => {
+    const g = gruppoEstratto(3);
+    for (let i = 1; i <= MESSAGGI_AL_GIORNO; i++) expect(scrivi(g, g.utenti[1], true, `m${i}`).ok, `messaggio ${i}`).toBe(true);
+    expect(scrivi(g, g.utenti[1], true, "uno di troppo").ok).toBe(false);
   });
 });
 

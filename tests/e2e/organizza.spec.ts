@@ -234,8 +234,6 @@ test.describe("la data dello scambio", () => {
   test("senza data e senza giochi spiega cosa serve per i mini giochi; con meno di 6 giorni dice che non ci sono", async ({ page, context }) => {
     await apri(page, context);
     await expect(page.getByText("Con una data lontana almeno 6 giorni partono anche i mini giochi dell'avvento.")).toBeVisible();
-    const altra = await page.context().newPage();
-    await altra.close();
   });
   test("con meno di 6 giorni e senza giochi dice 'niente giochi per questo gruppo'", async ({ page, context }) => {
     await apri(page, context, { gruppo: { exchange_date: traGiorni(2), giochi_attivi: false } });

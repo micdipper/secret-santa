@@ -1,14 +1,15 @@
 // Finto Supabase per i test end-to-end: un piccolo server in locale (porta 54399) a cui il SERVER di Next
-// chiede chi è collegato e le poche cose che legge prima di mostrare una pagina del gruppo (il layout).
+// chiede chi è collegato e i dati che legge prima di mostrare una pagina del gruppo (il layout e le pagine "server").
 // Il browser invece è simulato dentro ogni test (page.route, vedi supabase-finto.ts).
 //
 // Ogni test si presenta con un accesso suo (un "gettone" diverso): così i test in parallelo non si pestano i piedi.
-//   PUT /__stub/<gettone>   con un JSON { gruppo, io, fine }  → cosa vede quell'utente
-//   (tutto il resto sono le risposte di Supabase: /auth/v1/user, /rest/v1/groups, /rest/v1/group_members, /rest/v1/rpc/fine_gruppo)
+//   PUT /__stub/<gettone>   con un JSON { tabelle: { nome: [righe] }, rpc: { nome: valore } }  → cosa vede quell'utente
+// Le letture (GET /rest/v1/<tabella>) rispondono come PostgREST nelle parti che ci servono: filtri `colonna=eq.valore`
+// e `colonna=in.(a,b)`, scelta delle colonne con `select=`, e un solo risultato se la pagina lo chiede (single/maybeSingle).
 import http from "node:http";
 
 const PORTA = 54399;
-const utenti = new Map(); // gettone → { gruppo, io, fine }
+const utenti = new Map(); // gettone → { tabelle, rpc }
 
 const decodifica = (gettone) => {
   try {
@@ -18,6 +19,39 @@ const decodifica = (gettone) => {
   }
 };
 
+// "id, name, moodboard_items(count)" → ["id", "name", "moodboard_items"]  (senza spezzare dentro le parentesi)
+function colonne(select) {
+  if (!select || select.trim() === "*") return null;
+  const fuori = [];
+  let profondita = 0;
+  let corrente = "";
+  for (const c of select) {
+    if (c === "(") profondita++;
+    if (c === ")") profondita--;
+    if (c === "," && profondita === 0) {
+      fuori.push(corrente);
+      corrente = "";
+    } else corrente += c;
+  }
+  fuori.push(corrente);
+  return fuori.map((x) => x.trim().replace(/\(.*$/, "").replace(/^.*:/, "")).filter(Boolean);
+}
+
+function leggi(righe, params) {
+  let r = [...righe];
+  for (const [chiave, valore] of params) {
+    if (["select", "order", "limit", "offset"].includes(chiave) || chiave.includes(".")) continue;
+    if (valore.startsWith("eq.")) r = r.filter((x) => String(x[chiave]) === valore.slice(3));
+    else if (valore.startsWith("in.(")) {
+      const ammessi = valore.slice(4, -1).split(",");
+      r = r.filter((x) => ammessi.includes(String(x[chiave])));
+    }
+  }
+  const scelte = colonne(params.get("select"));
+  if (scelte) r = r.map((x) => Object.fromEntries(scelte.filter((k) => k in x).map((k) => [k, x[k]])));
+  return r;
+}
+
 http
   .createServer((req, res) => {
     const url = new URL(req.url, `http://localhost:${PORTA}`);
@@ -26,10 +60,11 @@ http
       "access-control-allow-origin": "*",
       "access-control-allow-headers": "*",
       "access-control-allow-methods": "*",
+      "access-control-expose-headers": "*",
     };
-    const rispondi = (stato, corpo) => {
-      res.writeHead(stato, intestazioni);
-      res.end(corpo === undefined ? "" : JSON.stringify(corpo));
+    const rispondi = (stato, corpo, extra = {}) => {
+      res.writeHead(stato, { ...intestazioni, ...extra });
+      res.end(corpo === undefined || req.method === "HEAD" ? "" : JSON.stringify(corpo));
     };
     if (req.method === "OPTIONS") return rispondi(204);
 
@@ -52,12 +87,15 @@ http
       }
       if (url.pathname.startsWith("/auth/v1/.well-known")) return rispondi(200, { keys: [] });
 
-      // cosa legge il layout del gruppo (con l'accesso di quel test); chi non ha fissato niente non vede niente
-      const unico = (req.headers.accept ?? "").includes("vnd.pgrst.object");
-      const riga = (valore) => (valore == null ? (unico ? null : []) : unico ? valore : [valore]);
-      if (url.pathname === "/rest/v1/groups") return rispondi(200, riga(io?.gruppo));
-      if (url.pathname === "/rest/v1/group_members") return rispondi(200, riga(io?.io));
-      if (url.pathname === "/rest/v1/rpc/fine_gruppo") return rispondi(200, io?.fine ?? null);
+      const rpc = url.pathname.match(/^\/rest\/v1\/rpc\/(.+)$/);
+      if (rpc) return rispondi(200, io?.rpc?.[rpc[1]] ?? null);
+
+      const tabella = url.pathname.match(/^\/rest\/v1\/([^/]+)$/);
+      if (tabella && (req.method === "GET" || req.method === "HEAD")) {
+        const righe = leggi(io?.tabelle?.[tabella[1]] ?? [], url.searchParams);
+        const unico = (req.headers.accept ?? "").includes("vnd.pgrst.object");
+        return rispondi(200, unico ? (righe[0] ?? null) : righe, { "content-range": `*/${righe.length}` });
+      }
       return rispondi(200, []);
     });
   })

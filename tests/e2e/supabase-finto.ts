@@ -22,7 +22,7 @@ export const SESSIONE = (id: string) => ({
 export const POSTI_OK = { posti_liberi: 500, persone_per_gruppo: 50, accessi_pieni: false };
 
 export type Richiesta = { url: string; corpo: unknown; metodo: string };
-export type PerMetodo = Partial<Record<"GET" | "POST" | "PATCH" | "DELETE", Risposta | ((r: Richiesta) => Risposta)>>;
+export type PerMetodo = Partial<Record<"GET" | "POST" | "PATCH" | "DELETE" | "HEAD", Risposta | ((r: Richiesta) => Risposta)>>;
 
 export type Tabelle = Record<string, PerMetodo>;
 
@@ -57,6 +57,8 @@ export async function simulaSupabase(
       chiamate.push(richiesta);
       const definita = metodi[rq.method() as keyof PerMetodo];
       const r = typeof definita === "function" ? (definita as (x: Richiesta) => Risposta)(richiesta) : definita;
+      // richieste di solo conteggio (HEAD): la risposta è il numero, che il database scrive nell'intestazione content-range
+      if (rq.method() === "HEAD") return route.fulfill({ status: 200, headers: { "content-range": `*/${Number(r ?? 0)}`, "access-control-expose-headers": "content-range" } });
       if (eErrore(r)) return route.fulfill({ status: r.stato ?? 400, json: { message: r.errore, ...(r.codice ? { code: r.codice } : {}) } });
       if (r === undefined) return route.fulfill({ status: rq.method() === "GET" ? 200 : 204, json: rq.method() === "GET" ? [] : undefined });
       const unico = (rq.headers()["accept"] ?? "").includes("vnd.pgrst.object");
@@ -78,5 +80,5 @@ export const chiamateA = (chiamate: Chiamata[], funzione: string) => chiamate.fi
 export const richiesteAccesso = (chiamate: Chiamata[]) => chiamate.filter((c) => c.url.includes("/auth/v1/"));
 
 /** Le richieste fatte a una tabella con un certo metodo (es. tutte le POST su group_members). */
-export const richiesteA = (chiamate: Chiamata[], tabella: string, metodo: "GET" | "POST" | "PATCH" | "DELETE") =>
+export const richiesteA = (chiamate: Chiamata[], tabella: string, metodo: "GET" | "POST" | "PATCH" | "DELETE" | "HEAD") =>
   chiamate.filter((c) => c.metodo === metodo && new RegExp(`/rest/v1/${tabella}(\\?|$)`).test(c.url));
