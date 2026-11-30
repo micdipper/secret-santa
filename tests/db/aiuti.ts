@@ -63,3 +63,38 @@ export function gruppoConMembri(n: number, { tutti = true }: { tutti?: boolean }
 
 export const idMembroDi = (gruppo: string, utente: string) =>
   admin(`select id from public.group_members where group_id='${gruppo}' and user_id='${utente}'`);
+
+/** Gruppo con l'estrazione già fatta. `buste`: apre anche tutte le buste (serve alla Santa Chat). Data dello scambio lontana nel futuro, così i test non scadono. */
+export function gruppoEstratto(n = 4, { buste = true }: { buste?: boolean } = {}) {
+  const g = gruppoConMembri(n);
+  admin(`update public.groups set exchange_date = '2099-12-25' where id = '${g.gruppo}'`);
+  const r = come(g.organizzatore, `select public.run_draw('${g.gruppo}')`);
+  if (!r.ok) throw new Error(r.err);
+  if (buste) apriTutteLeBuste(g.gruppo);
+  return g;
+}
+
+export const apriTutteLeBuste = (gruppo: string) =>
+  admin(`update public.group_members set envelope_opened_at = now() where group_id='${gruppo}'`);
+
+/** A chi regala `utente` in questo gruppo (id del membro destinatario) e chi gli regala (id del membro che regala). */
+export const destinatarioDi = (gruppo: string, utente: string) =>
+  admin(`select receiver_member_id from public.assignments a join public.group_members gm on gm.id=a.giver_member_id where a.group_id='${gruppo}' and gm.user_id='${utente}'`);
+export const utenteDelMembro = (membro: string) => admin(`select user_id from public.group_members where id='${membro}'`);
+
+/** Cambia per un momento un valore di private.impostazioni (es. i tetti) e lo rimette com'era, anche se il test fallisce. */
+export function conImpostazione<T>(chiave: string, valore: string | number, prova: () => T): T {
+  const prima = admin(`select valore from private.impostazioni where chiave='${chiave}'`);
+  admin(`update private.impostazioni set valore = ${valore} where chiave='${chiave}'`);
+  try {
+    return prova();
+  } finally {
+    admin(`update private.impostazioni set valore = ${prima} where chiave='${chiave}'`);
+  }
+}
+
+/** Oggi (ora di Roma) più N giorni, come testo 'AAAA-MM-GG', calcolato dal database. */
+export const giorno = (n: number) => admin(`select ((now() at time zone 'Europe/Rome')::date + ${n})::text`);
+
+/** Come il servizio del sito (ruolo `service_role`, la chiave segreta che sta solo su Vercel): serve per il lavoro notturno. */
+export const comeServizio = (sql: string) => psql(`set role service_role; ${sql}`);

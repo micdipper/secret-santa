@@ -31,8 +31,14 @@ come_postgres() { if [ "$(id -u)" = "0" ]; then runuser -u postgres -- "$@"; els
 if come_postgres "$PGBIN/pg_ctl" -D "$DATI" status >/dev/null 2>&1; then
   come_postgres "$PGBIN/pg_ctl" -D "$DATI" stop -m immediate >/dev/null
 fi
-rm -rf "$DATI"; mkdir -p "$DATI"; chown postgres "$DATI" 2>/dev/null || true
-come_postgres "$PGBIN/initdb" -D "$DATI" -U postgres --auth=trust >/dev/null
+# Supabase usa UTF-8: senza, le lettere accentate si leggono a byte e funzioni come la censura dei nomi sbagliano.
+# Si prova la prima lingua UTF-8 che esiste su questo computer (Linux: C.UTF-8, Mac: en_US.UTF-8).
+iniziato=""
+for lingua in C.UTF-8 en_US.UTF-8; do
+  rm -rf "$DATI"; mkdir -p "$DATI"; chown postgres "$DATI" 2>/dev/null || true
+  if come_postgres "$PGBIN/initdb" -D "$DATI" -U postgres --auth=trust -E UTF8 --locale="$lingua" >/dev/null 2>&1; then iniziato="$lingua"; break; fi
+done
+[ -n "$iniziato" ] || { echo "Non riesco a creare il database di prova in UTF-8 (nessuna lingua UTF-8 disponibile)" >&2; exit 1; }
 come_postgres "$PGBIN/pg_ctl" -D "$DATI" -o "-p $PORTA -k $SOCKET -c listen_addresses=''" -l "$DATI/log" -w start >/dev/null
 
 PSQL=(psql -h "$SOCKET" -p "$PORTA" -U postgres -v ON_ERROR_STOP=1 -q)
