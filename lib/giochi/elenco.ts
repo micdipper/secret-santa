@@ -4,6 +4,7 @@
 // li cercano per posizione (GIOCHI[n-1], n = numero del database) e `vittorieDa` (lib/giochi/dati.ts) aggiunge 20.
 import { NUMERO_GIOCHI } from "./avvento.ts";
 import type { Gioco } from "./base.ts";
+import { barattolo } from "./barattolo.ts";
 import { calzini } from "./calzini.ts";
 import { campanelli } from "./campanelli.ts";
 import { intruso } from "./intruso.ts";
@@ -92,7 +93,20 @@ export const GIOCHI: InfoGioco[] = [
 
 // Blocco E (PIANO-GIOCHI.md sezione 10): i giochi nuovi, numerati 16-20 (giorni del calendario a 25 giorni). Per ora solo in sala prove:
 // entrano nel calendario vero (e in GIOCHI) col passo F8, insieme alla migrazione che rinumera i 5 di oggi in 21-25.
+// ⚠ I doni dei giochi 1-15 non sono ancora definiti (passo F6): finché non ci sono, `premio` è "da_definire" e il
+// database non li conosce (tanto i giochi 1-15 entrano solo con la migrazione F8).
 export const GIOCHI_NUOVI: InfoGioco[] = [
+  {
+    n: 1,
+    nome: "Il barattolo delle palline",
+    indizio: "Un dono in arrivo (da definire).",
+    storia:
+      "Gli elfi hanno riempito un barattolo di palline di Natale, ma non c'è posto per tutte. Trascina per scegliere dove, lascia per farla cadere: due palline uguali che si toccano si fondono in una più grande, e se le fondi di fila i punti si moltiplicano. Se le palline restano sopra la linea per troppo tempo, il barattolo trabocca. Hai un minuto e mezzo.",
+    premio: "da_definire",
+    nomePremio: "Dono da definire",
+    durataMax: 95,
+    gioco: barattolo,
+  },
   {
     n: 16,
     nome: "Affetta il panettone",
@@ -163,6 +177,7 @@ export const REGOLE_SERVER: Record<number, { durataMin: number; durataMax: numbe
   23: { durataMin: 2, durataMax: 600, scoreMax: 6000, puntiAlSecondo: 25 },
   24: { durataMin: 3, durataMax: 300, scoreMax: 3000000, puntiAlSecondo: 15000 }, // regali × 10000 + metri
   25: { durataMin: 5, durataMax: 65, scoreMax: 6000, puntiAlSecondo: 160 },
+  1: { durataMin: 3, durataMax: 95, scoreMax: 60000, puntiAlSecondo: 700 }, // il bot fortissimo arriva a ~41000 e 460 punti/s
   // blocco E (giochi 16-20): da scrivere in private.regole_gioco con la migrazione F8
   16: { durataMin: 1, durataMax: 50, scoreMax: 4000, puntiAlSecondo: 80 },
   17: { durataMin: 2, durataMax: 600, scoreMax: 15000, puntiAlSecondo: 30 },

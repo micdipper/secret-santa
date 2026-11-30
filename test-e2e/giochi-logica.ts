@@ -3,6 +3,7 @@
 // Migliaia di partite con semi diversi: niente NaN, la partita finisce sempre,
 // stesso seme = stessa partita, punteggi dentro i limiti del server (REGOLE_SERVER).
 import { PASSO, casuale, type Mondo, type Tocco } from "../lib/giochi/base.ts";
+import { doveCade, geometria as geoBarattolo, xValida, type StatoBarattolo } from "../lib/giochi/barattolo.ts";
 import { geometria as geoCalzini, type StatoCalzini } from "../lib/giochi/calzini.ts";
 import { geometria, type StatoCampanelli } from "../lib/giochi/campanelli.ts";
 import { geometria as geoIntruso, type StatoIntruso } from "../lib/giochi/intruso.ts";
@@ -253,8 +254,46 @@ const botPuntale: Bot = (s: StatoPuntale, m, caso, bravura) => {
   return [];
 };
 
+// Gioco 1: il bot lascia cadere la pallina sopra una sua uguale (la più in basso); se non c'è, dove si posa più in basso.
+// Il medio sbaglia la mira e ogni tanto lascia cadere a caso.
+let mano_giu = false;
+function botBarattolo(s: StatoBarattolo, m: Mondo, caso: () => number, bravura: number): Tocco[] {
+  const g = geoBarattolo(m);
+  const sx = (x: number) => g.x0 + x * g.scala;
+  if (mano_giu) {
+    mano_giu = false;
+    return [{ tipo: "su", id: 1, x: sx(s.x), y: 200 }];
+  }
+  if (s.mano < 0 || s.t < s.pronta_da || s.tiene !== null) return [];
+  // aspetta che il barattolo si calmi (il fortissimo meno)
+  const fermo = s.palle.every((b) => Math.hypot(b.vx, b.vy) < (bravura === 1 ? 400 : 150));
+  if (!fermo) return [];
+  const liv = s.mano;
+  let meglio = s.x;
+  const uguali = s.palle.filter((b) => b.liv === liv).sort((a, b) => b.y - a.y);
+  if (uguali.length) meglio = uguali[0].x;
+  else {
+    let migliore = -1;
+    for (let x = 0; x <= 1000; x += 25) {
+      const xx = xValida(liv, x);
+      // bassa e vicina a una pallina di una misura in più o in meno
+      let punti = doveCade(s, liv, xx);
+      if (s.palle.some((b) => Math.abs(b.liv - liv) === 1 && Math.abs(b.x - xx) < 150)) punti += 60;
+      if (punti > migliore) {
+        migliore = punti;
+        meglio = xx;
+      }
+    }
+  }
+  const errore = bravura === 1 ? 6 : 70;
+  const x = xValida(liv, caso() < (bravura === 1 ? 0 : 0.12) ? caso() * 1000 : meglio + (caso() - 0.5) * 2 * errore);
+  mano_giu = true;
+  return [{ tipo: "giu", id: 1, x: sx(x), y: 200 }];
+}
+
 // Un bot per ogni gioco, col NUMERO DEL GIOCO = giorno del calendario (21-25 = i 5 già sul sito)
 const BOT: Record<number, Bot> = {
+  1: botBarattolo,
   21: botPalline, 22: botCampanelli, 23: botRegali, 24: botSlitta, 25: botNeve,
   16: botPanettone, 17: botRenna, 18: botCalzini, 19: botIntruso, 20: botPuntale,
 };
@@ -262,6 +301,7 @@ const BOT: Record<number, Bot> = {
 function partita(n: number, seme: number, mondo: Mondo, bravura: number) {
   const { gioco } = infoGioco(n)!;
   const bot = BOT[n];
+  mano_giu = false;
   const s = gioco.crea(seme, mondo);
   const caso = casuale(seme ^ 0x5bd1e995);
   let passi = 0;
