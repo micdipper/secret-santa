@@ -1,10 +1,15 @@
 // I 5 giochi del calendario: nomi, regole, premi e limiti (gli stessi di private.regole_gioco nel database).
 import { NUMERO_GIOCHI } from "./avvento.ts";
 import type { Gioco } from "./base.ts";
+import { calzini } from "./calzini.ts";
 import { campanelli } from "./campanelli.ts";
+import { intruso } from "./intruso.ts";
 import { neve } from "./neve.ts";
 import { palline } from "./palline.ts";
+import { panettone } from "./panettone.ts";
+import { puntale } from "./puntale.ts";
 import { regali } from "./regali.ts";
+import { renna } from "./renna.ts";
 import { PESO_REGALO, slitta } from "./slitta.ts";
 
 export type InfoGioco = {
@@ -82,6 +87,70 @@ export const GIOCHI: InfoGioco[] = [
   },
 ];
 
+// Blocco E (PIANO-GIOCHI.md sezione 10): i giochi nuovi, numerati 16-20 (giorni del calendario a 25 giorni). Per ora solo in sala prove:
+// entrano nel calendario vero (e in GIOCHI) col passo F8, insieme alla migrazione che rinumera i 5 di oggi in 21-25.
+export const GIOCHI_NUOVI: InfoGioco[] = [
+  {
+    n: 16,
+    nome: "Affetta il panettone",
+    indizio: "Per chi ha sempre freddo alle orecchie.",
+    storia:
+      "In cucina gli elfi lanciano in aria panettoni e pandori: striscia il dito per affettarli al volo, più ne prendi con un colpo solo e più punti fai. Non lasciarli ricadere interi... e il carbone non si affetta, si evita.",
+    premio: "paraorecchie",
+    nomePremio: "Paraorecchie di pelo",
+    durataMax: 50,
+    gioco: panettone,
+  },
+  {
+    n: 17,
+    nome: "La renna saltatrice",
+    indizio: "Qualcosa da mettere in testa, ma non un cappello.",
+    storia:
+      "Una renna si è persa e corre sui tetti per tornare alla slitta. Tocca lo schermo per farla saltare i comignoli e i vuoti tra le case: più va lontano, più punti fai, e le campanelle in cima ai salti valgono qualcosa in più. Corre sempre più veloce, e basta un comignolo per finire nella neve.",
+    premio: "corna",
+    nomePremio: "Cerchietto con le corna di renna",
+    durataMax: 600,
+    gioco: renna,
+    formatta: (p) => [`${p} m`, ""],
+  },
+  {
+    n: 18,
+    nome: "Calzini spaiati",
+    indizio: "Qualcosa che si accende quando meno te lo aspetti.",
+    storia:
+      "La lavatrice degli elfi ha mescolato tutti i calzini della Vigilia. Girane due alla volta e rimetti insieme le coppie: se non sono uguali tornano giù, ricordati dov'erano. Ogni cesto finito ne porta uno più grande, con calzini sempre più simili, e qualche secondo in più. Hai un minuto.",
+    premio: "lucine",
+    nomePremio: "Maglione con le lucine",
+    durataMax: 300,
+    gioco: calzini,
+  },
+  {
+    n: 19,
+    nome: "Trova l'intruso",
+    indizio: "Un colpo di freddo, ma solo in testa.",
+    storia:
+      "Sull'albero c'è una pallina che non è come le altre: un pelo più chiara, o un pelo più scura. Trovala e toccala. Ogni volta le palline aumentano e l'intrusa si mimetizza meglio. Hai un minuto, e ogni tocco sbagliato ti costa 3 secondi.",
+    premio: "brina",
+    nomePremio: "Capelli brina",
+    durataMax: 65,
+    gioco: intruso,
+  },
+  {
+    n: 20,
+    nome: "Il puntale",
+    indizio: "La tua toppa brillerà.",
+    storia:
+      "Manca solo la stella in cima all'albero, ma l'albero non sta fermo un attimo. Tieni premuto per caricare il lancio (la carica sale e poi riscende), poi lascia: la stella vola dritta in su e deve arrivare alla cima proprio quando le passa sopra. Se la lanci troppo in alto, ricadendo può ancora infilarsi sulla punta (ma vale meno). Più è centrata, più punti fa. Hai 10 lanci, e ogni albero ondeggia più del precedente.",
+    premio: "cornice_lucine",
+    nomePremio: "Cornice di lucine",
+    durataMax: 120,
+    gioco: puntale,
+  },
+];
+
+// Qualsiasi gioco dal suo numero nel database (1-5 di oggi, 16-20 nuovi)
+export const infoGioco = (n: number) => [...GIOCHI, ...GIOCHI_NUOVI].find((g) => g.n === n);
+
 export const TENTATIVI = 3;
 
 // Gli stessi controlli di private.regole_gioco (per i test con Node)
@@ -91,11 +160,17 @@ export const REGOLE_SERVER: Record<number, { durataMin: number; durataMax: numbe
   3: { durataMin: 2, durataMax: 600, scoreMax: 6000, puntiAlSecondo: 25 },
   4: { durataMin: 3, durataMax: 300, scoreMax: 3000000, puntiAlSecondo: 15000 }, // regali × 10000 + metri
   5: { durataMin: 5, durataMax: 65, scoreMax: 6000, puntiAlSecondo: 160 },
+  // blocco E (giochi 16-20): da scrivere in private.regole_gioco con la migrazione F8
+  16: { durataMin: 1, durataMax: 50, scoreMax: 4000, puntiAlSecondo: 80 },
+  17: { durataMin: 2, durataMax: 600, scoreMax: 15000, puntiAlSecondo: 30 },
+  18: { durataMin: 2, durataMax: 300, scoreMax: 15000, puntiAlSecondo: 150 },
+  19: { durataMin: 1, durataMax: 65, scoreMax: 5000, puntiAlSecondo: 100 },
+  20: { durataMin: 8, durataMax: 120, scoreMax: 2000, puntiAlSecondo: 200 },
 };
 
 // Il punteggio da mostrare: [grande, piccolo] (es. gioco 4 → ["🎁 3", "145 m"])
 export function testoPunti(n: number, punteggio: number): [string, string] {
-  return GIOCHI[n - 1]?.formatta?.(punteggio) ?? [String(punteggio), ""];
+  return infoGioco(n)?.formatta?.(punteggio) ?? [String(punteggio), ""];
 }
 
 // Il numero dei giochi è scritto anche in avvento.ts (per le pagine che non devono caricare i giochi): devono coincidere

@@ -15,10 +15,10 @@ export type Look = {
 };
 
 export const PELLI = ["#f3bf9b", "#e3a47c", "#cc8a5f", "#a9683f", "#7f4c2e", "#53311f"];
-// Gli ultimi colori sono premi: olografico (tutti i premi) e neon (gioco 1)
-export const COLORI_CAPELLI = ["#2b1d14", "#5a3520", "#9a5b2c", "#d9a441", "#e0662a", "#b8442b", "#7c7c7c", "url(#avatar-olografico)", "#ff2bd6"];
-// L'ultimo maglione (crema con GODO a punto croce) è il premio del gioco 3
-export const MAGLIONI = ["#e5481e", "#2c4a32", "#e9a81c", "#24304a", "#f4a9c4", "#7d3c5a", "#f6efdd"];
+// Gli ultimi colori sono premi: olografico (tutti i premi), neon (gioco 1), brina (gioco 19)
+export const COLORI_CAPELLI = ["#2b1d14", "#5a3520", "#9a5b2c", "#d9a441", "#e0662a", "#b8442b", "#7c7c7c", "url(#avatar-olografico)", "#ff2bd6", "url(#avatar-brina)"];
+// Gli ultimi maglioni sono premi: vermiglio con GODO bianco a punto croce (gioco 3), nero con le lucine (gioco 18)
+export const MAGLIONI = ["#e5481e", "#2c4a32", "#e9a81c", "#24304a", "#f4a9c4", "#7d3c5a", "#e5481e", "#1c1c1c"];
 // 12 e 13 sono premi: Super (Santa Chat) ed Esplosione (gioco 2). I tagli aggiunti dopo vanno IN CODA
 // (il numero è salvato nei personaggi: non si riordina mai), l'editor mostra comunque i premi per ultimi.
 export const NOMI_CAPELLI = ["Corti", "Caschetto", "Lunghi", "Chignon", "Ricci", "Pelato", "Cresta", "Afro", "Ciuffo", "Codini", "Treccia", "Spettinati", "Super", "Esplosione", "Riga in mezzo"];
@@ -29,12 +29,15 @@ export const CAPELLI_SUPER = 12;
 export const CAPELLI_PAZZO = 13;
 export const COLORE_OLOGRAFICO = 7;
 export const COLORE_NEON = 8;
+export const COLORE_BRINA = 9;
 export const MAGLIONE_GODO = 6;
+export const MAGLIONE_LUCINE = 7;
+export const CUCITURA_LUCINE = 5;
 
 // Premi che sono una scelta normale dell'editor (taglio, colore, maglione): compaiono solo se sbloccati
 export const PREMI_TAGLI: Record<number, string> = { [CAPELLI_SUPER]: "super", [CAPELLI_PAZZO]: "pazzo" };
-export const PREMI_COLORI: Record<number, string> = { [COLORE_OLOGRAFICO]: "olografico", [COLORE_NEON]: "neon" };
-export const PREMI_MAGLIONI: Record<number, string> = { [MAGLIONE_GODO]: "godo" };
+export const PREMI_COLORI: Record<number, string> = { [COLORE_OLOGRAFICO]: "olografico", [COLORE_NEON]: "neon", [COLORE_BRINA]: "brina" };
+export const PREMI_MAGLIONI: Record<number, string> = { [MAGLIONE_GODO]: "godo", [MAGLIONE_LUCINE]: "lucine" };
 
 export const ACCESSORI: { id: string; nome: string; comeSbloccarlo: string }[] = [
   { id: "stellina", nome: "Così ti ricordi i compleanni", comeSbloccarlo: "Completa il sondaggio totem." },
@@ -44,18 +47,44 @@ export const ACCESSORI: { id: string; nome: string; comeSbloccarlo: string }[] =
   { id: "occhiali_olo", nome: "Occhiali veloci olografici", comeSbloccarlo: "Ricevi tutti gli altri doni." },
   { id: "cowboy", nome: "Cappello da cowboy", comeSbloccarlo: "Vinci il gioco 5 del calendario." },
   { id: "natale", nome: "Cappello di Natale", comeSbloccarlo: "È un segreto." },
+  { id: "paraorecchie", nome: "Paraorecchie di pelo", comeSbloccarlo: "Vinci il gioco Affetta il panettone." },
+  { id: "corna", nome: "Cerchietto con le corna di renna", comeSbloccarlo: "Vinci il gioco La renna saltatrice." },
 ];
-// Un cappello alla volta.
-export const CAPPELLI = ["cowboy", "natale"];
+// Un cappello alla volta (il cerchietto con le corna conta come cappello).
+export const CAPPELLI = ["cowboy", "natale", "corna"];
+// Corna e paraorecchie: o uno o l'altro (Marzia, 23/11).
+export const TESTA = ["corna", "paraorecchie"];
+// Tutti i gruppi di doni che non si indossano insieme (un dono può stare in più gruppi)
 // Lupetto, collana e calendario non si indossano insieme: se ne sceglie uno.
 export const ESCLUSIVI = ["sciarpa", "fiocco", "stellina"];
 // I due paia di occhiali veloci: o uno o l'altro.
 export const OCCHIALI_VELOCI = ["occhiali", "occhiali_olo"];
+export const GRUPPI_ESCLUSIVI = [ESCLUSIVI, OCCHIALI_VELOCI, CAPPELLI, TESTA];
 
 // Cuciture intorno alla toppa del personaggio: 0 filza (per tutti) · 1 catenella = premio "cuciture"
 // (un post nelle Novità + 5 reazioni) · 2 tulipano, 3 felce, 4 punto croce = "cornici", premio del gioco 4 (PIANO-GIOCHI.md)
-export const NOMI_CUCITURE = ["Filza", "Catenella", "Tulipano", "Felce", "Punto croce"];
-export const premioCucitura = (i: number) => (i === 0 ? null : i === 1 ? "cuciture" : "cornici");
+// · 5 lucine = "cornice_lucine", premio del gioco Il puntale
+export const NOMI_CUCITURE = ["Filza", "Catenella", "Tulipano", "Felce", "Punto croce", "Lucine"];
+export const premioCucitura = (i: number) => (i === 0 ? null : i === 1 ? "cuciture" : i === CUCITURA_LUCINE ? "cornice_lucine" : "cornici");
+
+// Il personaggio che indossa un dono (pop-up "Hai ricevuto un dono!" e annuncio del vincitore dei giochi)
+export function lookConDono(look: Look, dono: string): Look {
+  const parti: Record<string, Partial<Look>> = {
+    super: { capelli: CAPELLI_SUPER },
+    pazzo: { capelli: CAPELLI_PAZZO },
+    olografico: { coloreCapelli: COLORE_OLOGRAFICO },
+    neon: { coloreCapelli: COLORE_NEON },
+    brina: { coloreCapelli: COLORE_BRINA },
+    godo: { maglione: MAGLIONE_GODO },
+    lucine: { maglione: MAGLIONE_LUCINE },
+    cuciture: { cucitura: 1 },
+    cornici: { cucitura: 2 },
+    cornice_lucine: { cucitura: CUCITURA_LUCINE },
+  };
+  if (parti[dono]) return { ...look, ...parti[dono] };
+  if (!ACCESSORI.some((a) => a.id === dono)) return look;
+  return { ...look, accessori: soloUnoEsclusivo([dono, ...look.accessori.filter((a) => a !== dono)]) };
+}
 
 export const LOOK_BASE: Look = { pelle: 1, capelli: 0, coloreCapelli: 1, barba: 0, occhiali: 0, maglione: 0, accessori: [] };
 
@@ -93,7 +122,7 @@ export function normalizzaLook(l: unknown, seme = ""): Look {
 // Tiene al massimo uno tra lupetto, collana e calendario
 function soloUnoEsclusivo(lista: string[]) {
   let tieni = lista;
-  for (const gruppo of [ESCLUSIVI, OCCHIALI_VELOCI, CAPPELLI]) {
+  for (const gruppo of GRUPPI_ESCLUSIVI) {
     const primo = tieni.find((a) => gruppo.includes(a));
     tieni = tieni.filter((a) => !gruppo.includes(a) || a === primo);
   }
@@ -349,7 +378,7 @@ function PuntoCroceGodo() {
       }),
     );
   });
-  return <path d={segni.join("")} stroke="#e5481e" strokeWidth=".75" strokeLinecap="round" />;
+  return <path d={segni.join("")} stroke="#fff" strokeWidth=".75" strokeLinecap="round" />;
 }
 
 // Cappello da cowboy (premio del gioco 5): cuoio, tesa curva, fascia a punto croce con stellina d'oro
@@ -366,6 +395,80 @@ function CappelloCowboy() {
       {/* tesa curva, alzata ai lati */}
       <path d="M14 26c4 3 9 5 14 5h44c5 0 10-2 14-5-1 6-8 10-17 10H31c-9 0-16-4-17-10z" fill="#9b6a3f" />
       <path d="M18 29c5 3 9 4 13 4h38c4 0 8-1 13-4" fill="none" stroke="#f3e8cf" strokeWidth=".8" strokeDasharray="1.6 1.4" opacity=".75" />
+    </g>
+  );
+}
+
+// Cerchietto con le corna di renna (premio del gioco La renna saltatrice): archetto rosso, corna di feltro
+// marrone con le punte chiare e due foglie di agrifoglio con le bacche.
+// L'archetto parte SEMPRE da metà delle orecchie (l'unico punto fisso uguale per tutti i tagli, anche futuri)
+// e segue la testa del personaggio pelato: così combacia con ogni acconciatura.
+function CerchiettoCorna() {
+  return (
+    <g>
+      <path d={ARCO_TESTA} fill="none" stroke="#c0392b" strokeWidth="2.6" strokeLinecap="round" />
+      {[1, -1].map((l) => (
+        <g key={l} transform={`translate(${50 - l * 10} 27.5) scale(${l} 1)`}>
+          <path d="M0 0c-1-6-1-11 2-16M1-7c-4-2-6-5-7-9M1.5-12c3-1 5-3 6-6" fill="none" stroke="#7a4a1d" strokeWidth="3.4" strokeLinecap="round" />
+          <path d="M0 0c-1-6-1-11 2-16" fill="none" stroke="#a8743f" strokeWidth="1.2" strokeLinecap="round" />
+        </g>
+      ))}
+      <path d="M63 30c3-3 7-3 9-1-3 0-5 2-6 4zM63 30c1-4 4-6 7-6-2 2-3 4-3 7z" fill="#2c4a32" />
+      <circle cx="63" cy="30.5" r="1.8" fill="#e5481e" />
+      <circle cx="65.5" cy="32" r="1.5" fill="#e5481e" />
+    </g>
+  );
+}
+
+// Paraorecchie di pelo (premio del gioco Affetta il panettone): archetto sopra la testa e due batuffoli di pelo
+// Arco che va da metà di un orecchio (30.5, 47) all'altro (69.5, 47) appoggiato sulla testa pelata (cima a 25):
+// lo usano cerchietto e paraorecchie, così stanno bene con tutti i tagli, anche cortissimi
+const ARCO_TESTA = "M30.5 47A19.5 22.5 0 0 1 69.5 47";
+function Paraorecchie() {
+  const ciuffo = (x: number) => (
+    <g key={x}>
+      <circle cx={x} cy="47" r="7" fill="#e5481e" />
+      {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => {
+        const a = (i / 8) * Math.PI * 2;
+        return <circle key={i} cx={x + Math.cos(a) * 5.2} cy={47 + Math.sin(a) * 5.2} r="2.6" fill="#e5481e" />;
+      })}
+      <circle cx={x - 2} cy="45" r="2" fill="#fff" opacity=".45" />
+    </g>
+  );
+  return (
+    <g>
+      <path d={ARCO_TESTA} fill="none" stroke="#24304a" strokeWidth="2" strokeLinecap="round" />
+      {ciuffo(29)}
+      {ciuffo(71)}
+    </g>
+  );
+}
+
+// Fila di lucine colorate (maglione premio del gioco Calzini spaiati): filo verde scuro e lampadine che si accendono a turno
+function FiloLucine() {
+  // il filo ondeggia di traverso lungo la maglia (niente arco), in alto: le lucine si vedono anche nelle toppe piccole
+  const y = (x: number) => 78.5 + Math.sin((x - 18) / 7) * 2.4;
+  const punti = [26, 34, 42, 50, 58, 66, 74].map((x) => [x, y(x)]);
+  const colori = ["#f6c94a", "#7fd3ff", "#ff7ad9", "#9dff8a"];
+  return (
+    <g>
+      <path d={`M20 ${y(20)}` + Array.from({ length: 31 }, (_, i) => 20 + i * 2).map((x) => `L${x} ${y(x)}`).join("")} fill="none" stroke="#6b6b6b" strokeWidth="1" />
+      {punti.map(([x, yy], i) => (
+        <g key={x}>
+          <rect x={x - 1} y={yy - 0.2} width="2" height="1.6" fill="#6b6b6b" />
+          <ellipse className="lucina" style={{ animationDelay: `${(i % 4) * 0.35}s` }} cx={x} cy={yy + 3.6} rx="2.1" ry="2.9" fill={colori[i % 4]} />
+        </g>
+      ))}
+    </g>
+  );
+}
+// Brina sui capelli (premio del gioco Trova l'intruso): cristalli bianchi che brillano
+function CristalliBrina() {
+  return (
+    <g className="brina" stroke="#fff" strokeWidth=".8" strokeLinecap="round">
+      {[[38, 25], [55, 21], [64, 30], [33, 35]].map(([x, y], i) => (
+        <path key={i} style={{ animationDelay: `${i * 0.5}s` }} d={`M${x - 2.2} ${y}h4.4M${x} ${y - 2.2}v4.4M${x - 1.5} ${y - 1.5}l3 3M${x + 1.5} ${y - 1.5}l-3 3`} />
+      ))}
     </g>
   );
 }
@@ -395,9 +498,11 @@ export function Avatar({ look, className, titolo }: { look: Look; className?: st
   const ha = (a: string) => look.accessori.includes(a);
   const olografico = look.coloreCapelli === COLORE_OLOGRAFICO;
   const neon = look.coloreCapelli === COLORE_NEON;
+  const brina = look.coloreCapelli === COLORE_BRINA;
   const classeCapelli = olografico ? "capelli-olografici" : undefined;
   const alone = neon ? "url(#alone-neon)" : undefined; // filtro SVG (Safari non applica i filtri CSS dentro gli SVG)
   const godo = look.maglione === MAGLIONE_GODO;
+  const lucine = look.maglione === MAGLIONE_LUCINE;
   const cowboy = ha("cowboy");
   const natale = !cowboy && ha("natale");
   // con il cappello i capelli si vedono solo sotto la tesa (e ai lati)
@@ -412,6 +517,16 @@ export function Avatar({ look, className, titolo }: { look: Look; className?: st
             <stop offset=".55" stopColor="#8a5cff" />
             <stop offset=".8" stopColor="#ffc92e" />
             <stop offset="1" stopColor="#1fd69a" />
+          </linearGradient>
+        </defs>
+      )}
+      {brina && (
+        <defs>
+          {/* azzurro ghiaccio deciso alla radice, bianco brina sulle punte: si stacca dalla toppa crema */}
+          <linearGradient id="avatar-brina" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#4f98c9" />
+            <stop offset=".55" stopColor="#8cc8ec" />
+            <stop offset="1" stopColor="#dff3ff" />
           </linearGradient>
         </defs>
       )}
@@ -449,12 +564,14 @@ export function Avatar({ look, className, titolo }: { look: Look; className?: st
       ) : (
         <>
           <path d="M14 100c0-18 14-30 36-30s36 12 36 30z" fill={maglia} />
-          {godo ? (
+          {lucine ? (
+            <FiloLucine />
+          ) : godo ? (
             <>
               <PuntoCroceGodo />
               {/* fila di rombi nordici */}
               {[22, 30, 38, 46, 54, 62, 70, 78].map((x) => (
-                <path key={x} d={`M${x} 92.5l3 3.5-3 3.5-3-3.5z`} fill="none" stroke="#2c4a32" strokeWidth=".9" />
+                <path key={x} d={`M${x} 92.5l3 3.5-3 3.5-3-3.5z`} fill="none" stroke="#fff" strokeOpacity=".85" strokeWidth=".9" />
               ))}
             </>
           ) : (
@@ -499,8 +616,11 @@ export function Avatar({ look, className, titolo }: { look: Look; className?: st
       <g className={classeCapelli} clipPath={taglio} filter={alone}>
         <Capelli stile={look.capelli} c={capelli} dietro={false} />
       </g>
+      {brina && look.capelli !== 5 && <CristalliBrina />}
+      {ha("paraorecchie") && <Paraorecchie />}
       {cowboy && <CappelloCowboy />}
       {natale && <CappelloNatale />}
+      {ha("corna") && <CerchiettoCorna />}
 
       {/* accessori */}
       {ha("sciarpa") && (
@@ -627,6 +747,20 @@ export function Cucitura({ tipo, dimensione }: { tipo: number; dimensione: numbe
       const [x, y] = p(a);
       return <path key={j} d={`M${x - m} ${y - m}l${2 * m} ${2 * m}M${x + m} ${y - m}l${-2 * m} ${2 * m}`} {...tratto} />;
     });
+  } else if (tipo === CUCITURA_LUCINE) {
+    // lucine: il filo della filza con tante lampadine colorate che si accendono a turno
+    const N = 14;
+    const colori = ["#f6c94a", "#e5481e", "#7fd3ff", "#ff7ad9"];
+    segni = (
+      <>
+        <circle cx="50" cy="50" r={R} {...tratto} />
+        {Array.from({ length: N }, (_, j) => {
+          const a = (j / N) * Math.PI * 2;
+          const [x, y] = p(a, R + 0.5);
+          return <ellipse key={j} className="lucina" style={{ animationDelay: `${(j % 4) * 0.35}s` }} cx={x} cy={y} rx={2.4 * k} ry={3.4 * k} fill={colori[j % 4]} transform={`rotate(${gradi(a) + 90} ${x} ${y})`} />;
+        })}
+      </>
+    );
   }
   return (
     <svg viewBox="0 0 100 100" className="pointer-events-none absolute inset-0 h-full w-full overflow-visible" aria-hidden>
