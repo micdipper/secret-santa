@@ -90,6 +90,8 @@ test("estrazione di prova: mostra chi regala a chi, in cerchio", async ({ page }
   });
   await page.goto("/prove/estrazione");
   await page.getByRole("button", { name: "Estrai", exact: true }).click();
+  // la richiesta parte dopo il tocco: aspetto che sia registrata prima di leggerla
+  await expect.poll(() => corpo?.p_n).toBeGreaterThan(0);
   // le righe del risultato sono <li>: la frase di istruzioni sopra contiene "regala a" ma non è una riga
   await expect(page.locator("li", { hasText: "regala a" })).toHaveCount(corpo!.p_n);
   await expect(page.getByRole("button", { name: "Estrai di nuovo" })).toBeVisible();
