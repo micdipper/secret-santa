@@ -192,7 +192,7 @@ Tre viste a scelta di chi guarda, tre tasti tondi piccoli con l'icona al centro 
 | 1 | Il barattolo delle palline | trascina e lascia cadere | ispirato ai giochi "merge": palline di Natale di 8 misure in un barattolo; due uguali che si toccano si fondono in una più grande (schiacciata, rimbalzo morbido, coriandoli, suono che sale di tono, catene col moltiplicatore); tempo fisso, fine anche se si supera l'orlo; fisica scritta da noi |
 | 2 | La tombola | tocco veloce | segna in fretta sulla cartella i numeri estratti |
 | 3 | Il vetro appannato | strofina col dito | gioco calmo: strofini il vetro appannato per scoprire e trovare gli oggetti richiesti; il "panno" è limitato, vince chi strofina poco e nel punto giusto; il vetro riappanna piano |
-| 4 | *da definire da Marzia* | | |
+| 4 | Biscotti allo zenzero | segui una linea | ripassa il contorno del biscotto con la glassa |
 | 5 | Dolcetti in fila | scambia due vicini | allinea 3 dolcetti uguali |
 | 6 | Le tre tazze | attenzione | segui il marshmallow sotto le tazze |
 | 7 | Il trenino | striscia per girare | il trenino raccoglie vagoni e si allunga |

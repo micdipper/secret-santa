@@ -46,6 +46,7 @@ const DEL_GIOCO: Record<string, { vinto: string[]; perso: string[] }> = {
   "Il barattolo delle palline": { vinto: ["le palline si sono fuse per te", "barattolo pieno, ego pure"], perso: ["{nome} ha fuso le palline e te", "il tuo barattolo è traboccato, come la tua rabbia"] },
   "La tombola": { vinto: ["tombola! e senza barare", "hai segnato più veloce del banco"], perso: ["{nome} ha fatto tombola sulla tua dignità", "i numeri li hai sentiti, ma da lontano"] },
   "Il vetro appannato": { vinto: ["hai visto tutto, chiaro e netto", "vetro pulito, coscienza sporca"], perso: ["{nome} ci vedeva meglio di te", "tu strofinavi, {nome} vinceva"] },
+  "Biscotti allo zenzero": { vinto: ["glassa perfetta, mano ferma", "contorno impeccabile, nessuna pietà"], perso: ["{nome} ha glassato bene, tu hai fatto un disastro", "la tua glassa è uscita dal biscotto, come la tua dignità"] },
   "Dolcetti in fila": { vinto: ["tre in fila: che gusto", "hai allineato tutto, tranne la pietà"], perso: ["{nome} ti ha lasciato a dolcetti secchi", "i tuoi dolcetti non si sono allineati nemmeno per sbaglio"] },
   "Le tre tazze": { vinto: ["il marshmallow non ti è sfuggito", "occhio di falco, tazza di ferro"], perso: ["{nome} ha trovato il marshmallow, tu la figuraccia", "hai scelto la tazza sbagliata, come nella vita"] },
   "Il trenino": { vinto: ["il tuo trenino non si ferma più", "capotreno per un giorno"], perso: ["il tuo trenino è deragliato, quello di {nome} no", "{nome} ti ha lasciato in stazione"] },
