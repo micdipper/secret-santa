@@ -7,9 +7,12 @@ import type { Gioco } from "./base.ts";
 import { barattolo } from "./barattolo.ts";
 import { biscotti } from "./biscotti.ts";
 import { calzini } from "./calzini.ts";
+import { conto } from "./conto.ts";
 import { dolcetti } from "./dolcetti.ts";
 import { campanelli } from "./campanelli.ts";
 import { ghiaccio } from "./ghiaccio.ts";
+import { francobollo } from "./francobollo.ts";
+import { gomitolo } from "./gomitolo.ts";
 import { intruso } from "./intruso.ts";
 import { luci } from "./luci.ts";
 import { neve } from "./neve.ts";
@@ -240,6 +243,39 @@ export const GIOCHI_NUOVI: InfoGioco[] = [
     gioco: parole,
   },
   {
+    n: 13,
+    nome: "Il gomitolo",
+    indizio: "Un dono in arrivo (da definire).",
+    storia:
+      "Il gomitolo della nonna è scappato in un labirinto di feltro e deve tornare nel suo cesto! Tieni il dito sullo schermo: il gomitolo ti segue come tirato da un filo, ma i muri lo fermano. Attento agli aghi: ti pungono e ti costano 3 secondi. Ogni labirinto finito ti regala qualche secondo, e il prossimo è più grande e più pieno di aghi.",
+    premio: "da_definire",
+    nomePremio: "Dono da definire",
+    durataMax: 200,
+    gioco: gomitolo,
+  },
+  {
+    n: 14,
+    nome: "Il francobollo",
+    indizio: "Un dono in arrivo (da definire).",
+    storia:
+      "Il francobollo di Natale più bello della collezione si è spezzato in tante tessere! Tocca le tessere accanto al buco per farle scorrere e rimettile in ordine, fino a ricomporre il disegno. Ogni francobollo è più grande del precedente. Hai due minuti: più sei veloce e meno mosse fai, più punti ricevi.",
+    premio: "da_definire",
+    nomePremio: "Dono da definire",
+    durataMax: 125,
+    gioco: francobollo,
+  },
+  {
+    n: 15,
+    nome: "Il conto dell'elfo",
+    indizio: "Un dono in arrivo (da definire).",
+    storia:
+      "Al mercatino di Natale l'elfo cassiere ha perso la calcolatrice! Aiutalo con i conti lampo: tocca la risposta giusta tra quattro prima che finisca il tempo. Le domande diventano sempre più difficili e il tempo sempre meno. Hai tre cuori: una risposta sbagliata, o il tempo scaduto, te ne toglie uno e ti costa dei punti. Più sei veloce, più punti fai.",
+    premio: "da_definire",
+    nomePremio: "Dono da definire",
+    durataMax: 95,
+    gioco: conto,
+  },
+  {
     n: 16,
     nome: "Affetta il panettone",
     indizio: "Per chi ha sempre freddo alle orecchie.",
@@ -321,6 +357,9 @@ export const REGOLE_SERVER: Record<number, { durataMin: number; durataMax: numbe
   10: { durataMin: 4, durataMax: 125, scoreMax: 4000, puntiAlSecondo: 90 },
   11: { durataMin: 3, durataMax: 85, scoreMax: 5000, puntiAlSecondo: 90 },
   12: { durataMin: 3, durataMax: 80, scoreMax: 2500, puntiAlSecondo: 80 },
+  13: { durataMin: 4, durataMax: 200, scoreMax: 5000, puntiAlSecondo: 120 },
+  14: { durataMin: 5, durataMax: 125, scoreMax: 3500, puntiAlSecondo: 90 },
+  15: { durataMin: 3, durataMax: 95, scoreMax: 3000, puntiAlSecondo: 90 },
   // blocco E (giochi 16-20): da scrivere in private.regole_gioco con la migrazione F8
   16: { durataMin: 1, durataMax: 50, scoreMax: 4000, puntiAlSecondo: 80 },
   17: { durataMin: 2, durataMax: 600, scoreMax: 15000, puntiAlSecondo: 30 },

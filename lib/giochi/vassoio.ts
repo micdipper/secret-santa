@@ -148,7 +148,6 @@ export const vassoio: Gioco<StatoVassoio> = {
     const px = g.xSchermo(s.x);
 
     // il limite oltre cui la pila cade: due righe tenui ai lati dell'inclinazione (si legge quanto manca)
-    const rischio = limita(Math.abs(s.th) / ANGOLO_MAX, 0, 1);
     // la pila
     ctx.save();
     ctx.translate(px, g.vassoio - 10);

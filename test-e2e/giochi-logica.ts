@@ -10,6 +10,9 @@ import { COLONNE as COL_T, DX as DX_T, DY as DY_T, RIGHE as RIG_T, type Dir, typ
 import { geometria as geoLuci, type StatoLuci } from "../lib/giochi/luci.ts";
 import { geometria as geoPacchi, latoGiusto, type StatoPacchi } from "../lib/giochi/pacchi.ts";
 import { geometria as geoParole, type StatoParole } from "../lib/giochi/parole.ts";
+import { geometria as geoGomitolo, strada as stradaGomitolo, type StatoGomitolo } from "../lib/giochi/gomitolo.ts";
+import { geometria as geoFranco, type StatoFrancobollo } from "../lib/giochi/francobollo.ts";
+import { geometria as geoConto, type StatoConto } from "../lib/giochi/conto.ts";
 import { H as H_G, W as W_G, geometria as geoGhiaccio, type StatoGhiaccio } from "../lib/giochi/ghiaccio.ts";
 import { GRAVITA as GRAV_V, geometria as geoVassoio, altezzaMedia, type StatoVassoio } from "../lib/giochi/vassoio.ts";
 import { geometria as geoTazze, type StatoTazze } from "../lib/giochi/tazze.ts";
@@ -722,6 +725,100 @@ function botParole(s: StatoParole, m: Mondo, caso: () => number, bravura: number
   return [{ tipo: "giu", id: 1, x: p.x, y: p.y + g.tile / 2 }];
 }
 
+// Gioco 13: il bot conosce la strada (BFS) e tiene il dito qualche casella più avanti del gomitolo, scostato dall'ago
+// quando la casella ne ha uno. Il medio ondeggia e tira più vicino (si incastra di più). Il caos tira a caso.
+const memGomitolo = new WeakMap<StatoGomitolo, { livello: number; strada: number[]; giu: boolean; x: number; y: number; prossimo: number }>();
+function botGomitolo(s: StatoGomitolo, m: Mondo, caso: () => number, bravura: number, scegli?: "caos"): Tocco[] {
+  const g = geoGomitolo(s.cols, s.righe, m);
+  let b = memGomitolo.get(s);
+  if (!b || b.livello !== s.livello) memGomitolo.set(s, (b = { livello: s.livello, strada: stradaGomitolo(s), giu: false, x: 0, y: 0, prossimo: 0 }));
+  let tx: number;
+  let ty: number;
+  if (scegli === "caos") {
+    if (s.t >= b.prossimo) {
+      b.x = caso() * s.cols;
+      b.y = caso() * s.righe;
+      b.prossimo = s.t + 0.5;
+    }
+    [tx, ty] = [b.x, b.y];
+  } else {
+    // la casella più vicina del percorso, poi qualche passo più avanti
+    let k = 0;
+    let dmin = 1e9;
+    b.strada.forEach((c, i) => {
+      const d = Math.hypot((c % s.cols) + 0.5 - s.p.x, Math.floor(c / s.cols) + 0.5 - s.p.y);
+      if (d < dmin) {
+        dmin = d;
+        k = i;
+      }
+    });
+    const avanti = b.strada[Math.min(b.strada.length - 1, k + 1)];
+    tx = (avanti % s.cols) + 0.5;
+    ty = Math.floor(avanti / s.cols) + 0.5;
+    // lontano dagli aghi della casella
+    for (const a of s.aghi) {
+      if (Math.floor(a.x) === Math.floor(tx) && Math.floor(a.y) === Math.floor(ty)) {
+        tx -= (a.x - tx) * 0.9;
+        ty -= (a.y - ty) * 0.9;
+      }
+    }
+    if (bravura < 1) {
+      tx += (caso() - 0.5) * 0.4;
+      ty += (caso() - 0.5) * 0.4;
+    }
+  }
+  const x = g.sx(tx);
+  const y = g.sy(ty);
+  if (!b.giu) {
+    b.giu = true;
+    return [{ tipo: "giu", id: 1, x, y }];
+  }
+  return [{ tipo: "muovi", id: 1, x, y }];
+}
+
+// Gioco 14: il bot rifà al contrario le mosse del mescolamento (cioè conosce la soluzione), una ogni tanto; il medio più
+// lento e con qualche mossa sprecata. Il caos tocca a caso.
+const memFranco = new WeakMap<StatoFrancobollo, { livello: number; k: number; prossimo: number }>();
+function botFranco(s: StatoFrancobollo, m: Mondo, caso: () => number, bravura: number, scegli?: "caos"): Tocco[] {
+  const g = geoFranco(s.cols, s.righe, m);
+  let b = memFranco.get(s);
+  if (!b || b.livello !== s.livello) memFranco.set(s, (b = { livello: s.livello, k: 0, prossimo: s.t + (bravura === 1 ? 2.5 + s.livello : 5 + 2 * s.livello) }));
+  if (s.risolto_t >= 0 || s.t < b.prossimo) return [];
+  let casella: number;
+  if (scegli === "caos") {
+    casella = Math.floor(caso() * s.cols * s.righe);
+    b.prossimo = s.t + 0.3;
+  } else {
+    if (b.k >= s.soluzione.length) return [];
+    casella = s.posto.indexOf(s.soluzione[b.k]);
+    b.k++;
+    b.prossimo = s.t + (bravura === 1 ? 0.4 : 0.9) + caso() * 0.2;
+  }
+  const p = g.centro(casella);
+  return [{ tipo: "giu", id: 1, x: p.x, y: p.y }];
+}
+
+// Gioco 15: il bot "calcola" (conosce la risposta) dopo un tempo di reazione che cresce con la difficoltà, e sbaglia con una
+// probabilità che sale; il caos tocca a caso.
+const memConto = new WeakMap<StatoConto, { n: number; quando: number; scelta: number }>();
+function botConto(s: StatoConto, m: Mondo, caso: () => number, bravura: number, scegli?: "caos"): Tocco[] {
+  const g = geoConto(m);
+  if (s.esito) return [];
+  let b = memConto.get(s);
+  if (!b || b.n !== s.fatte) {
+    const d = s.fatte / 3;
+    const sbaglia = scegli === "caos" ? 1 : bravura === 1 ? 0.03 + 0.012 * d : 0.1 + 0.03 * d;
+    const giusta = caso() > sbaglia;
+    const lungo = s.domanda.testo.length > 16 ? 1.2 : 0;
+    const reazione = scegli === "caos" ? 0.3 : (bravura === 1 ? 0.9 : 2.0) + lungo + 0.12 * d * (bravura === 1 ? 1 : 1.6) + caso() * 0.5;
+    b = { n: s.fatte, quando: s.t + reazione, scelta: giusta ? s.domanda.giusta : Math.floor(caso() * 4) };
+    memConto.set(s, b);
+  }
+  if (s.t < b.quando) return [];
+  const r = g.bottone(b.scelta);
+  return [{ tipo: "giu", id: 1, x: r.x + r.w / 2, y: r.y + r.h / 2 }];
+}
+
 // Un bot per ogni gioco, col NUMERO DEL GIOCO = giorno del calendario (21-25 = i 5 già sul sito)
 const BOT: Record<number, Bot> = {
   1: botBarattolo,
@@ -736,6 +833,9 @@ const BOT: Record<number, Bot> = {
   10: botLuci,
   11: botPacchi,
   12: botParole,
+  13: botGomitolo,
+  14: botFranco,
+  15: botConto,
   21: botPalline, 22: botCampanelli, 23: botRegali, 24: botSlitta, 25: botNeve,
   16: botPanettone, 17: botRenna, 18: botCalzini, 19: botIntruso, 20: botPuntale,
 };
@@ -869,6 +969,9 @@ function provaCaos(n: number, bot: Bot, riferimento: number, massimo: (media: nu
   provaCaos(10, ((s: StatoLuci, m: Mondo, caso: () => number, bravura: number) => botLuci(s, m, caso, bravura, "caos")) as Bot, 0, (m) => m < 0.2 * media(10), "fili tirati a caso");
   provaCaos(11, ((s: StatoPacchi, m: Mondo, caso: () => number, bravura: number) => botPacchi(s, m, caso, bravura, "caos")) as Bot, 0, (m) => m < 0.4 * media(11), "strisciate a caso");
   provaCaos(12, ((s: StatoParole, m: Mondo, caso: () => number, bravura: number) => botParole(s, m, caso, bravura, "caos")) as Bot, 0, (m) => m < 0.25 * media(12), "lettere toccate a caso");
+  provaCaos(13, ((s: StatoGomitolo, m: Mondo, caso: () => number, bravura: number) => botGomitolo(s, m, caso, bravura, "caos")) as Bot, 0, (m) => m < 0.25 * media(13), "dito a caso nel labirinto");
+  provaCaos(14, ((s: StatoFrancobollo, m: Mondo, caso: () => number, bravura: number) => botFranco(s, m, caso, bravura, "caos")) as Bot, 0, (m) => m < 0.2 * media(14), "tessere toccate a caso");
+  provaCaos(15, ((s: StatoConto, m: Mondo, caso: () => number, bravura: number) => botConto(s, m, caso, bravura, "caos")) as Bot, 0, (m) => m < 0.3 * media(15), "risposte a caso");
   provaCaos(4, caosBiscotti, 0, (m) => m < 60, "pasticcia sul biscotto");
 }
 
