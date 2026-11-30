@@ -2,18 +2,22 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Avatar, LOOK_BASE, normalizzaLook, type Look } from "@/components/avatar";
+import { ToppaAvatar, LOOK_BASE, type Look } from "@/components/avatar";
+import { AvvisoDataVicina, dataTroppoVicina } from "@/components/avviso-data";
 import { EditorPersonaggio } from "@/components/editor-personaggio";
 import { CampoPassword } from "@/components/scelte";
 import { Campo, Errore, Feltro, Icone, Tasto, TastoTondo, TestataInterna, TitoloRiquadro } from "@/components/ui";
-import { nuovaEmailFinta, passwordValida } from "@/lib/accesso";
+import { erroreNuovaPassword, nuovaEmailFinta } from "@/lib/accesso";
+import { indirizzoCodice } from "@/lib/codice-recupero";
+import { giorniMancanti } from "@/lib/date";
+import { salvaAccessoCorrente } from "@/lib/portachiavi";
+import { AVVISO_POSTI_SOTTO, SITO_PIENO_ACCESSI, SITO_PIENO_GRUPPI, SITO_QUASI_PIENO, gruppoAlCompleto, leggiPosti, type Posti } from "@/lib/posti";
 import { clientSoloBrowser } from "@/lib/supabase/client";
 
 export default function NuovoGruppo() {
   const router = useRouter();
   const supabase = clientSoloBrowser();
 
-  const [collegato, setCollegato] = useState(false);
   const [nome, setNome] = useState("");
   const [data, setData] = useState("");
   const [budget, setBudget] = useState(30);
@@ -24,23 +28,14 @@ export default function NuovoGruppo() {
   const [password, setPassword] = useState("");
   const [errore, setErrore] = useState("");
   const [invio, setInvio] = useState(false);
+  // ogni gruppo è a sé: personaggio nuovo, nessun premio, password nuova
   const [look, setLook] = useState<Look>(LOOK_BASE);
-  const [sbloccati, setSbloccati] = useState<string[]>([]);
+  const [avvisoData, setAvvisoData] = useState(false);
+  const [giaEstratto, setGiaEstratto] = useState(false);
+  const [posti, setPosti] = useState<Posti | null>(null); // posti liberi sul sito (ogni nome scritto ne occupa uno)
 
   useEffect(() => {
-    (async () => {
-      const { data } = await supabase.auth.getSession();
-      const uid = data.session?.user.id;
-      setCollegato(!!uid);
-      if (!uid) return;
-      // Ho già un personaggio: parto da quello
-      const [{ data: p }, { data: acc }] = await Promise.all([
-        supabase.from("profiles").select("look").eq("user_id", uid).maybeSingle(),
-        supabase.rpc("my_unlocked_accessories"),
-      ]);
-      if (p) setLook(normalizzaLook(p.look, uid));
-      setSbloccati((acc as string[] | null) ?? []);
-    })();
+    leggiPosti(supabase).then(setPosti);
   }, [supabase]);
 
   function aggiungiNome() {
@@ -51,26 +46,45 @@ export default function NuovoGruppo() {
       setErrore(`"${n}" è già nella lista.`);
       return;
     }
+    // il gruppo nuovo occupa un posto per ogni nome, organizzatore compreso
+    const dopo = altri.length + 2;
+    if (posti && dopo > posti.persone_per_gruppo) return setErrore(gruppoAlCompleto(posti.persone_per_gruppo));
+    if (posti && dopo > posti.posti_liberi) return setErrore(SITO_QUASI_PIENO);
     setAltri([...altri, n]);
     setNuovoNome("");
     setErrore("");
   }
 
-  async function crea(ev: React.FormEvent) {
-    ev.preventDefault();
+  async function crea(ev?: React.FormEvent, senzaGiochi = false) {
+    ev?.preventDefault();
     setErrore("");
     if (!nome.trim()) return setErrore("Dai un nome al gruppo.");
     if (!mioNome.trim()) return setErrore("Scrivi il tuo nome.");
     if (altri.length < 2) return setErrore("Servono almeno altre 2 persone oltre a te.");
-    if (!collegato && !passwordValida(password)) return setErrore("La password deve avere almeno 8 caratteri.");
+    const problemaPassword = erroreNuovaPassword(password);
+    if (problemaPassword) return setErrore(problemaPassword);
+    if (data && giorniMancanti(data)! < 0) return setErrore("Il giorno dello scambio è già passato: scegline un altro.");
+    // data a meno di 6 giorni: prima si avvisa che i minigiochi non partirebbero
+    if (dataTroppoVicina(data) && !senzaGiochi) return setAvvisoData(true);
 
     setInvio(true);
-    if (!collegato) {
-      const { error } = await supabase.auth.signUp({ email: nuovaEmailFinta(), password });
-      if (error) {
-        setInvio(false);
-        return setErrore("Non riesco a creare il tuo accesso. Riprova tra un momento.");
-      }
+    // prima di creare l'accesso: c'è posto? (altrimenti resterebbe un accesso senza gruppo)
+    const ora = await leggiPosti(supabase);
+    setPosti(ora);
+    if (ora?.accessi_pieni) {
+      setInvio(false);
+      return setErrore(SITO_PIENO_ACCESSI);
+    }
+    if (ora && ora.posti_liberi < altri.length + 1) {
+      setInvio(false);
+      return setErrore(ora.posti_liberi < 3 ? SITO_PIENO_GRUPPI : `Il sito è quasi al completo: restano ${ora.posti_liberi} posti. Togli qualche persona per creare il gruppo.`);
+    }
+    // ogni gruppo ha un accesso suo: quello di adesso (di un altro gruppo) resta nel portachiavi del telefono
+    await salvaAccessoCorrente(supabase);
+    const { error: errAccesso } = await supabase.auth.signUp({ email: nuovaEmailFinta(), password });
+    if (errAccesso) {
+      setInvio(false);
+      return setErrore("Non riesco a creare il tuo accesso. Riprova tra un momento.");
     }
     const { data: risultato, error } = await supabase.rpc("create_group", {
       p_name: nome,
@@ -86,12 +100,15 @@ export default function NuovoGruppo() {
       return setErrore(
         error?.message?.includes("group_members_group_name_uidx")
           ? "Ci sono due nomi uguali nella lista: rendili diversi (es. con l'iniziale del cognome)."
-          : "Non sono riuscito a creare il gruppo. Riprova.",
+          : error?.message?.includes("al completo")
+            ? `${error.message}. Togli qualche persona e riprova.`
+            : "Non sono riuscito a creare il gruppo. Riprova.",
       );
     }
     await supabase.rpc("save_avatar", { p_look: look });
-    // prima il sondaggio, poi il link d'invito
-    router.push(`/gruppo/${risultato[0].group_id}/sondaggio?nuovo=1`);
+    if (giaEstratto) await supabase.rpc("imposta_estrazione_fatta", { p_group_id: risultato[0].group_id, p_attiva: true });
+    // prima il codice di recupero (obbligatorio), poi il sondaggio e solo dopo il link d'invito
+    router.push(indirizzoCodice(risultato[0].group_id, `/gruppo/${risultato[0].group_id}/sondaggio?nuovo=1`));
   }
 
   return (
@@ -103,7 +120,14 @@ export default function NuovoGruppo() {
           <TitoloRiquadro>Il gruppo</TitoloRiquadro>
           <div className="mt-5 flex flex-col gap-5">
             <Campo id="nome" etichetta="Come si chiama?" placeholder="Natale tra amici" value={nome} onChange={(e) => setNome(e.target.value)} maxLength={80} />
-            <Campo id="data" type="date" etichetta="Giorno dello scambio" value={data} onChange={(e) => setData(e.target.value)} />
+            <Campo
+              id="data"
+              type="date"
+              etichetta="Giorno dello scambio"
+              value={data}
+              onChange={(e) => setData(e.target.value)}
+              aiuto="Puoi sceglierlo anche dopo. Con almeno 6 giorni di anticipo partono i minigiochi dell'avvento."
+            />
             <div className="flex flex-col gap-2">
               <span className="font-medium">Budget a persona</span>
               <div className="flex items-center justify-between gap-3">
@@ -127,14 +151,19 @@ export default function NuovoGruppo() {
             </div>
             {/* resta in vista mentre scorri le scelte */}
             <div className="sticky top-[calc(env(safe-area-inset-top)+8px)] z-10 flex justify-center">
-              <span className="toppa size-32 overflow-hidden shadow-[0_8px_16px_-8px_rgba(0,0,0,.5)]">
-                <Avatar look={look} className="relative top-[8%] h-full w-full" titolo="Il tuo personaggio" />
-              </span>
+              <span className="rounded-full shadow-[0_8px_16px_-8px_rgba(0,0,0,.5)]">
+              <ToppaAvatar look={look} dimensione={128} nome="Il tuo personaggio" />
+            </span>
             </div>
-            <EditorPersonaggio look={look} sbloccati={sbloccati} onCambia={(campi) => setLook({ ...look, ...campi })} />
-            {!collegato && (
-              <CampoPassword id="password" nuova etichetta="Scegli una password" valore={password} onCambia={setPassword} aiuto="Almeno 8 caratteri. Ti servirà per rientrare da un altro telefono: non dirla a nessuno." />
-            )}
+            <EditorPersonaggio look={look} sbloccati={[]} onCambia={(campi) => setLook({ ...look, ...campi })} />
+            <CampoPassword
+              id="password"
+              nuova
+              etichetta="Scegli una password"
+              valore={password}
+              onCambia={setPassword}
+              aiuto="Almeno 8 caratteri, solo per questo gruppo. Ti servirà per rientrare da un altro telefono: non dirla a nessuno."
+            />
           </div>
         </Feltro>
 
@@ -173,6 +202,28 @@ export default function NuovoGruppo() {
           <p className="mt-3 text-sm text-inchiostro/70">
             {altri.length === 0 ? "Nessuno ancora." : `${altri.length + 1} persone, te compreso. Il − accanto a un nome lo toglie.`}
           </p>
+          {posti && posti.posti_liberi - (altri.length + 1) <= AVVISO_POSTI_SOTTO && (
+            <p className="mt-2 text-sm font-semibold text-vermiglio">
+              Sul sito {posti.posti_liberi - (altri.length + 1) === 1 ? "resta 1 posto" : `restano ${Math.max(0, posti.posti_liberi - (altri.length + 1))} posti`} per altre persone.
+            </p>
+          )}
+          <button
+            type="button"
+            role="switch"
+            aria-checked={giaEstratto}
+            onClick={() => setGiaEstratto(!giaEstratto)}
+            className="cucitura cliccabile stoffa-chiara relative mt-5 flex min-h-14 w-full items-center gap-4 rounded-[20px] px-5 py-3 text-left [--raggio:20px]"
+          >
+            <span className={`relative h-7 w-12 flex-none rounded-full transition-colors ${giaEstratto ? "bg-vermiglio" : "bg-abete/25"}`}>
+              <span className={`absolute top-1 size-5 rounded-full bg-white shadow transition-[left] ${giaEstratto ? "left-6" : "left-1"}`} />
+            </span>
+            <span className="flex flex-col">
+              <span className="font-titolo text-lg leading-tight text-abete">Abbiamo già fatto l&apos;estrazione</span>
+              <span className="text-sm text-inchiostro/70">
+                {giaEstratto ? "Ognuno, entrando, indicherà a chi fa il regalo. Lo saprà solo il sito." : "Altrimenti la fa il sito, quando ci sono tutti."}
+              </span>
+            </span>
+          </button>
         </Feltro>
 
         <Errore>{errore}</Errore>
@@ -180,6 +231,19 @@ export default function NuovoGruppo() {
           {invio ? "Un momento…" : "Crea il gruppo"}
         </Tasto>
       </form>
+
+      <AvvisoDataVicina
+        aperto={avvisoData}
+        data={data || null}
+        onAltraData={() => {
+          setAvvisoData(false);
+          document.getElementById("data")?.focus();
+        }}
+        onContinua={() => {
+          setAvvisoData(false);
+          crea(undefined, true);
+        }}
+      />
     </main>
   );
 }

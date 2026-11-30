@@ -1,4 +1,7 @@
 import Link from "next/link";
+import { Countdown, KnitBand, RubberStamp, Scribble, Segno } from "@/components/carta";
+import { CATALOGO } from "@/components/toppe";
+import { PROFILI, TOTEM_PREDEFINITI } from "@/lib/totem";
 import { BustaSigillata, CuoreFolk, Pallina, Rametto, StellaNordica, Stellina, Uccellino } from "@/components/ornamenti";
 import { PallinaCheDondola } from "@/components/pallina-che-dondola";
 import { Profondita } from "@/components/profondita";
@@ -41,8 +44,70 @@ function Separatore({ titolo }: { titolo: string }) {
 export default function Stile() {
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col overflow-x-hidden px-5 pb-16">
+      {/* Mashup col design system "Secret Santa": gli oggetti di carta accanto al feltro */}
+      <section id="mashup" className="pt-24">
+        <KnitBand />
+        <h2 className="mt-8 font-titolo text-[32px] leading-none">Amici di Natale</h2>
+        <div className="mt-6">
+          <Countdown data="2026-12-20" />
+        </div>
+        <Feltro className="mt-10">
+          <RubberStamp giro="Estrazione fatta ✦ top secret ✦" parola="Fatto" className="timbro-entra absolute -top-8 -right-3 !size-24" />
+          <TitoloRiquadro className="pr-20">
+            La tua <Scribble tipo="cerchio">busta</Scribble> è pronta
+          </TitoloRiquadro>
+          <p className="mt-2 pr-16">Scopri a chi farai il regalo. Lo vedrai solo tu.</p>
+          <Tasto className="mt-5">Apri la busta</Tasto>
+        </Feltro>
+        <h2 className="mt-8 font-titolo text-2xl">
+          Novità <Segno tipo="asterisco" className="!bg-senape" />
+        </h2>
+        <div className="mt-6">
+          <KnitBand piccola />
+        </div>
+      </section>
       <TestataInterna indietro="/prove" etichettaIndietro="Torna alla sala prove" contesto="Sala prove" titolo="Galleria dello stile" />
       {/* Galleria dei personaggi: tutti i tagli, le barbe e i premi */}
+      {/* le toppe dei 5 totem (col nome che compare trascinandole) */}
+      <section id="toppe-totem" className="flex flex-col gap-6 pt-6">
+        {PROFILI.map((p) => (
+          <Feltro key={p}>
+            <TitoloRiquadro>{TOTEM_PREDEFINITI[p].nome}</TitoloRiquadro>
+            <div className="mt-4 grid grid-cols-2 gap-4">
+              {CATALOGO.filter((t) => t.totem === p && !t.ritirata && t.tipo === "simbolo").map((t) => (
+                <div key={t.id} className="flex flex-col items-center gap-1 text-center text-xs">
+                  <span className="block w-full">{t.disegno()}</span>
+                  {t.nome}
+                </div>
+              ))}
+            </div>
+            <div className="mt-4 flex flex-wrap justify-center gap-2">
+              {CATALOGO.filter((t) => t.totem === p && !t.ritirata && t.tipo === "parola").map((t) => (
+                <span key={t.id} className="block" style={{ width: (t.larghezza ?? 46) * 2.6, aspectRatio: String(t.rapporto) }}>
+                  {t.disegno()}
+                </span>
+              ))}
+            </div>
+          </Feltro>
+        ))}
+      </section>
+
+      {/* il cassetto: le toppe di tutti (non dei totem), per tipo */}
+      <section id="toppe-cassetto" className="flex flex-col gap-6 pt-6">
+        {(["simbolo", "parola", "palette"] as const).map((tipo) => (
+          <Feltro key={tipo}>
+            <TitoloRiquadro>{tipo === "simbolo" ? "Simboli" : tipo === "parola" ? "Parole" : "Texture"}</TitoloRiquadro>
+            <div className="mt-4 flex flex-wrap justify-center gap-3">
+              {CATALOGO.filter((t) => !t.totem && !t.ritirata && t.tipo === tipo).map((t) => (
+                <span key={t.id} className="block" style={{ width: tipo === "parola" ? (t.larghezza ?? 46) * 2.6 : 88, aspectRatio: String(t.rapporto ?? 1) }}>
+                  {t.disegno()}
+                </span>
+              ))}
+            </div>
+          </Feltro>
+        ))}
+      </section>
+
       <section id="personaggi" className="grid grid-cols-3 gap-3 pt-6">
         {NOMI_CAPELLI.map((n, i) => (
           <figure key={n} className="toppa aspect-square w-full overflow-hidden">
@@ -70,6 +135,10 @@ export default function Stile() {
           ...ACCESSORI.map((a, i) => ({ nome: a.nome, look: { pelle: [1, 3, 0, 4, 2][i % 5], capelli: [0, 2, 7, 9, 4][i % 5], coloreCapelli: [1, 3, 0, 5, 2][i % 5], barba: 0, occhiali: 0, maglione: [3, 1, 4, 0, 2][i % 5], accessori: [a.id] } })),
           { nome: "Taglio Super", look: { pelle: 2, capelli: 12, coloreCapelli: 0, barba: 0, occhiali: 0, maglione: 3, accessori: [] } },
           { nome: "Capelli olografici", look: { pelle: 5, capelli: 4, coloreCapelli: 7, barba: 0, occhiali: 0, maglione: 1, accessori: [] } },
+          { nome: "Capelli neon", look: { pelle: 0, capelli: 2, coloreCapelli: 8, barba: 0, occhiali: 0, maglione: 1, accessori: [] } },
+          { nome: "Taglio Esplosione", look: { pelle: 3, capelli: 13, coloreCapelli: 4, barba: 0, occhiali: 0, maglione: 0, accessori: [] } },
+          { nome: "Maglione GODO", look: { pelle: 1, capelli: 8, coloreCapelli: 1, barba: 0, occhiali: 0, maglione: 6, accessori: [] } },
+          { nome: "Esplosione neon e cowboy", look: { pelle: 2, capelli: 13, coloreCapelli: 8, barba: 0, occhiali: 0, maglione: 6, accessori: ["cowboy"] } },
           { nome: "Super, olografico e lupetto", look: { pelle: 1, capelli: 12, coloreCapelli: 7, barba: 0, occhiali: 1, maglione: 3, accessori: ["sciarpa"] } },
         ].map((p) => (
           <figure key={p.nome} className="flex flex-col items-center gap-2">

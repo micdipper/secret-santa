@@ -126,6 +126,11 @@ export function TestataInterna({
   );
 }
 
+// Freccia verde davanti al testo di un tasto che porta a un'altra pagina.
+export function FrecciaAvanti() {
+  return <span className="relative mr-2 text-abete [&_svg]:size-6 [&_svg]:fill-none [&_svg]:stroke-current [&_svg]:stroke-[2.4]">{Icone.avanti}</span>;
+}
+
 // Campo di testo cucito con l'etichetta sempre visibile (da usare dentro un Feltro).
 export function Campo({
   etichetta,
@@ -193,12 +198,6 @@ export const Icone = {
       <path d="M4 20L20 4" />
     </svg>
   ),
-  sopra: (
-    <svg viewBox="0 0 24 24" aria-hidden>
-      <rect x="4" y="10" width="11" height="10" rx="2" />
-      <path d="M9 10V6a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-3" />
-    </svg>
-  ),
   cestino: (
     <svg viewBox="0 0 24 24" aria-hidden>
       <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" />
@@ -221,11 +220,73 @@ export const Icone = {
       <path d="M5 12l5 5 9-10" />
     </svg>
   ),
+  chiudi: (
+    <svg viewBox="0 0 24 24" aria-hidden>
+      <path d="M6 6l12 12M18 6L6 18" />
+    </svg>
+  ),
+  secchiello: (
+    <svg viewBox="0 0 24 24" aria-hidden>
+      <path d="M5 10l7-7 8 8-7 7z" />
+      <path d="M5 10h15" />
+      <path d="M20 15c0 0 2 2.6 2 4a2 2 0 0 1-4 0c0-1.4 2-4 2-4z" />
+    </svg>
+  ),
+  invia: (
+    <svg viewBox="0 0 24 24" aria-hidden>
+      <path d="M4 12l16-8-6 16-3-6z" />
+      <path d="M11 14l9-10" />
+    </svg>
+  ),
+  fumetto: (
+    <svg viewBox="0 0 24 24" aria-hidden>
+      <path d="M5 5h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-8l-5 4v-4H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z" />
+    </svg>
+  ),
   ago: (
     <svg viewBox="0 0 24 24" aria-hidden>
       <path d="M5 19L18 6" />
       <ellipse cx="19" cy="5" rx="1.6" ry="2.6" transform="rotate(45 19 5)" />
       <path d="M5 19c-2 1-2-2 1-3 4-1 6 2 9 1" />
+    </svg>
+  ),
+  calendario: (
+    <svg viewBox="0 0 24 24" aria-hidden>
+      <rect x="4" y="5.5" width="16" height="14.5" rx="3" />
+      <path d="M4 10h16M9 3.5v4M15 3.5v4" />
+      <path d="M12 12.5l.9 1.8 2 .3-1.45 1.4.35 2-1.8-.95-1.8.95.35-2-1.45-1.4 2-.3z" />
+    </svg>
+  ),
+  // condividi "classico": su iPhone il quadrato con la freccia, su Android i tre pallini collegati
+  condividiIos: (
+    <svg viewBox="0 0 24 24" aria-hidden>
+      <path d="M12 3v12M8 7l4-4 4 4" />
+      <path d="M8 10H6.5A1.5 1.5 0 0 0 5 11.5v8A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5v-8a1.5 1.5 0 0 0-1.5-1.5H16" />
+    </svg>
+  ),
+  condividiAndroid: (
+    <svg viewBox="0 0 24 24" aria-hidden>
+      <circle cx="18" cy="5.5" r="2.5" />
+      <circle cx="6" cy="12" r="2.5" />
+      <circle cx="18" cy="18.5" r="2.5" />
+      <path d="M8.2 10.8l7.6-4.1M8.2 13.2l7.6 4.1" />
+    </svg>
+  ),
+  rimescola: (
+    <svg viewBox="0 0 24 24" aria-hidden>
+      <path d="M3 7h3.5c2 0 3.2 1 4.3 2.6l2.4 3.8C14.3 15 15.5 17 17.5 17H21M18 14l3 3-3 3" />
+      <path d="M3 17h3.5c1.3 0 2.2-.5 3-1.3M14.2 8.3C15 7.5 16 7 17.5 7H21M18 4l3 3-3 3" />
+    </svg>
+  ),
+  scarica: (
+    <svg viewBox="0 0 24 24" aria-hidden>
+      <path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19.5h14" />
+    </svg>
+  ),
+  lucchetto: (
+    <svg viewBox="0 0 24 24" aria-hidden>
+      <rect x="5" y="11" width="14" height="9.5" rx="2.5" />
+      <path d="M8.5 11V8a3.5 3.5 0 0 1 7 0v3" />
     </svg>
   ),
 };
@@ -239,3 +300,4 @@ export function Errore({ children }: { children: ReactNode }) {
     </p>
   );
 }
+

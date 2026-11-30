@@ -1,12 +1,21 @@
 import { describe, expect, it } from "vitest";
-import { LUNGHEZZA_MINIMA_PASSWORD, nuovaEmailFinta, passwordValida } from "@/lib/accesso";
+import { BYTE_MASSIMI_PASSWORD, LUNGHEZZA_MINIMA_PASSWORD, erroreNuovaPassword, nuovaEmailFinta } from "@/lib/accesso";
 
-describe("passwordValida", () => {
-  it("accetta 8 caratteri esatti", () => expect(passwordValida("12345678")).toBe(true));
-  it("accetta password più lunghe, con simboli e spazi", () => expect(passwordValida("a b!c d?e f")).toBe(true));
-  it("rifiuta 7 caratteri", () => expect(passwordValida("1234567")).toBe(false));
-  it("rifiuta la stringa vuota", () => expect(passwordValida("")).toBe(false));
-  it("il minimo è 8, come da brief", () => expect(LUNGHEZZA_MINIMA_PASSWORD).toBe(8));
+describe("erroreNuovaPassword (vuoto = la password va bene)", () => {
+  it("accetta 8 caratteri esatti", () => expect(erroreNuovaPassword("12345678")).toBe(""));
+  it("accetta password più lunghe, con simboli e spazi", () => expect(erroreNuovaPassword("a b!c d?e f")).toBe(""));
+  it("rifiuta 7 caratteri con un messaggio chiaro", () => expect(erroreNuovaPassword("1234567")).toBe("La password deve avere almeno 8 caratteri."));
+  it("rifiuta la stringa vuota", () => expect(erroreNuovaPassword("")).toContain("almeno 8"));
+  it("accetta esattamente 72 byte", () => expect(erroreNuovaPassword("x".repeat(72))).toBe(""));
+  it("rifiuta più di 72 byte", () => expect(erroreNuovaPassword("x".repeat(73))).toContain("troppo lunga"));
+  it("il limite è sui byte, non sui caratteri: 25 emoji (100 byte) sono troppe", () => {
+    expect(erroreNuovaPassword("🎄".repeat(25))).toContain("troppo lunga");
+    expect(erroreNuovaPassword("🎄".repeat(18))).toBe(""); // 72 byte
+  });
+  it("i limiti sono quelli del brief e del sistema di accesso", () => {
+    expect(LUNGHEZZA_MINIMA_PASSWORD).toBe(8);
+    expect(BYTE_MASSIMI_PASSWORD).toBe(72);
+  });
 });
 
 describe("nuovaEmailFinta", () => {

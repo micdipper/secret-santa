@@ -43,3 +43,22 @@ test("le pagine protette non si rompono senza accesso (gruppo inesistente)", asy
   expect(r!.status()).toBeLessThan(500);
   expect(errori).toEqual([]);
 });
+
+// Segue l'elenco vero della sala prove: ogni prova che verrà aggiunta in futuro viene controllata da sola.
+test("ogni prova linkata dalla sala prove si apre senza errori di codice e senza scorrimento orizzontale", async ({ page }) => {
+  await page.goto("/prove");
+  const indirizzi = await page.locator("main a[href^='/']").evaluateAll((a) => [...new Set(a.map((x) => (x as HTMLAnchorElement).getAttribute("href")!))]);
+  expect(indirizzi.length).toBeGreaterThanOrEqual(6);
+  for (const url of indirizzi) {
+    const errori: string[] = [];
+    const ascolta = (e: Error) => errori.push(e.message);
+    page.on("pageerror", ascolta);
+    const r = await page.goto(url);
+    expect(r!.status(), url).toBeLessThan(400);
+    await page.waitForTimeout(400);
+    const w = await page.evaluate(() => ({ doc: document.documentElement.scrollWidth, finestra: window.innerWidth }));
+    expect(w.doc, `${url} esce dallo schermo`).toBeLessThanOrEqual(w.finestra);
+    expect(errori, url).toEqual([]);
+    page.off("pageerror", ascolta);
+  }
+});

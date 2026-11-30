@@ -97,7 +97,7 @@ describe("save_avatar e premi sbloccati", () => {
     inBacheca(m, "toppa", { tipo: "simbolo", toppa: "tazza" });
     inBacheca(m, "toppa", { tipo: "parola", toppa: "comodo" });
     inBacheca(m, "toppa", { tipo: "palette", toppa: "pois" });
-    for (let i = 0; i < 4; i++) inBacheca(m, "toppa", { tipo: "simbolo", toppa: "luna" });
+    for (const t of ["luna", "stella", "cuore", "regalo"]) inBacheca(m, "toppa", { tipo: "simbolo", toppa: t });
     expect(sbloccati(u)).toBe(""); // 9 cose: non basta
     inBacheca(m, "toppa", { tipo: "simbolo", toppa: "neve" });
     expect(sbloccati(u)).toBe("fiocco");
@@ -109,7 +109,7 @@ describe("save_avatar e premi sbloccati", () => {
     inBacheca(m, "ricamo", { celle: "1:2:3" });
     inBacheca(m, "toppa", { tipo: "parola", toppa: "comodo" });
     inBacheca(m, "toppa", { tipo: "palette", toppa: "pois" });
-    for (let i = 0; i < 8; i++) inBacheca(m, "toppa", { tipo: "simbolo", toppa: "luna" });
+    for (const t of ["luna", "stella", "cuore", "regalo", "neve", "foglia", "fuoco", "gomitolo"]) inBacheca(m, "toppa", { tipo: "simbolo", toppa: t });
     expect(sbloccati(u)).toBe("");
   });
   it("un ricamo vuoto non conta come ricamo", () => {
@@ -126,13 +126,21 @@ describe("save_avatar e premi sbloccati", () => {
     expect(sbloccati(g.utenti[2])).toBe("");
     expect(salvaLook(g.utenti[2], { capelli: 1, accessori: ["occhiali"] }).ok).toBe(false);
   });
-  // Il taglio "Super" si sblocca solo con la Santa Chat, non ancora costruita: finché non esiste è irraggiungibile.
-  // Quando arriva la chat, questo test va aggiornato insieme alla funzione private.unlocked_accessories.
-  it("taglio Super (12) e capelli olografici (colore 7) restano bloccati finché non esiste la chat", () => {
+  it("il taglio Super (12) si sblocca solo scrivendo col proprio Babbo Natale (o al proprio Babbo)", () => {
     const g = gruppoConMembri(3);
+    come(g.organizzatore, `select public.run_draw('${g.gruppo}')`);
     const u = g.utenti[1];
     expect(salvaLook(u, { capelli: "12" }).err).toContain("taglio non è ancora sbloccato");
-    expect(salvaLook(u, { capelli: 1, coloreCapelli: "7" }).err).toContain("colore non è ancora sbloccato");
+    const mio = idMembroDi(g.gruppo, u);
+    const destinatario = admin(`select receiver_member_id from public.assignments where giver_member_id='${mio}'`);
+    // il Babbo (chi regala) scrive alla persona pescata
+    admin(`insert into public.santa_messages (group_id, receiver_member_id, dal_babbo, testo) values ('${g.gruppo}', '${destinatario}', true, 'ciao')`);
+    expect(sbloccati(u)).toContain("super");
+    expect(salvaLook(u, { capelli: "12" }).ok).toBe(true);
+  });
+  it("i capelli olografici (colore 7) richiedono tutti i regali: da soli restano bloccati", () => {
+    const g = gruppoConMembri(3);
+    expect(salvaLook(g.utenti[1], { capelli: 1, coloreCapelli: "7" }).err).toContain("colore non è ancora sbloccato");
   });
   it("i personaggi si vedono tra compagni di gruppo, non dagli estranei", () => {
     const g = gruppoConMembri(3);

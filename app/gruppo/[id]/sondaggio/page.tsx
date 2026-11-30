@@ -3,7 +3,10 @@
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { FrancobolloTotem } from "@/components/totem";
+import { VibeTotem } from "@/components/toppe";
 import { Errore, Feltro, Icone, Tasto, TastoTondo, TestataInterna, TitoloRiquadro } from "@/components/ui";
+import { messaggioFoto } from "@/lib/foto";
+import { CACHE_CONTROL } from "@/lib/foto-url";
 import { clientSoloBrowser } from "@/lib/supabase/client";
 import {
   DOMANDE_PREDEFINITE,
@@ -15,6 +18,7 @@ import {
   type Domanda,
   type Parametro,
   type Profilo,
+  type Punti,
 } from "@/lib/totem";
 
 type Totem = { nome: string; descrizione: string; immagine: string | null };
@@ -42,6 +46,7 @@ function Sondaggio() {
   const [bloccate, setBloccate] = useState(false); // qualcuno ha già risposto
   const [errore, setErrore] = useState("");
   const [salvo, setSalvo] = useState(false);
+  const [mioMembro, setMioMembro] = useState<string | null>(null); // cartella delle foto dei totem nello Storage
 
   useEffect(() => {
     (async () => {
@@ -50,13 +55,23 @@ function Sondaggio() {
       const { data: g } = await supabase.from("groups").select("name, organizer_id, quiz_salvato_at").eq("id", id).maybeSingle();
       if (!g || g.organizer_id !== uid) return router.replace(`/gruppo/${id}`);
       setNomeGruppo(g.name);
+      const { data: io } = await supabase.from("group_members").select("id").eq("group_id", id).eq("user_id", uid!).maybeSingle();
+      setMioMembro(io?.id ?? null);
       if (g.quiz_salvato_at) {
         const [{ data: q }, { data: t }, { count }] = await Promise.all([
-          supabase.rpc("get_quiz_editor", { p_group_id: id }),
+          supabase.from("quiz_questions").select("id, parametro, ordine, testo, quiz_answers(testo, punti)").eq("group_id", id).order("ordine"),
           supabase.from("quiz_totems").select("profilo, nome, descrizione, immagine").eq("group_id", id),
           supabase.from("quiz_results").select("user_id", { count: "exact", head: true }).eq("group_id", id),
         ]);
-        if ((q as Domanda[] | null)?.length) setDomande(q as Domanda[]);
+        if (q?.length) {
+          setDomande(
+            q.map((d) => ({
+              parametro: d.parametro as Parametro,
+              testo: d.testo,
+              risposte: Object.fromEntries((d.quiz_answers as { testo: string; punti: number }[]).map((a) => [String(a.punti), a.testo])) as Record<Punti, string>,
+            })),
+          );
+        }
         if (t?.length) {
           setTotem((prima) => {
             const nuovo = { ...prima };
@@ -172,7 +187,7 @@ function Sondaggio() {
                       role="radio"
                       aria-checked={d.parametro === p}
                       onClick={() => cambiaDomanda(i, { parametro: p })}
-                      className={`cucitura cliccabile relative flex h-14 items-center justify-center rounded-[28px] font-titolo text-lg ${d.parametro === p ? "stoffa-vermiglio" : "stoffa-chiara"}`}
+                      className={`cucitura cliccabile relative flex h-14 items-center justify-center [--raggio:28px] rounded-[28px] font-titolo text-lg ${d.parametro === p ? "stoffa-vermiglio" : "stoffa-chiara"}`}
                     >
                       {p === "impegno" ? "Impegno" : "Esigenza"}
                     </button>
@@ -244,6 +259,11 @@ function Sondaggio() {
                   <FrancobolloTotem profilo={p} immagine={totem[p].immagine} className="w-16 flex-none" />
                   <p className="text-sm text-inchiostro/70">{SPIEGA_PROFILO[p]}</p>
                 </div>
+                {/* la vibe del totem: le sue toppe (le vedrà nel cassetto solo chi riceve questo totem) */}
+                <div className="rounded-[20px] bg-crema/70 p-3">
+                  <p className="mb-3 text-sm text-inchiostro/70">Le sue toppe: le troverà nel cassetto solo chi riceve questo totem.</p>
+                  <VibeTotem profilo={p} />
+                </div>
                 {/* foto dalla galleria al posto del disegno (ritagliata a francobollo) */}
                 <label className="tasto cucitura cliccabile stoffa-chiara cursor-pointer">
                   <span>{totem[p].immagine ? "Cambia la foto" : "Usa una tua foto"}</span>
@@ -255,12 +275,18 @@ function Sondaggio() {
                       const f = e.target.files?.[0];
                       e.target.value = "";
                       if (!f) return;
+                      let blob: Blob;
                       try {
-                        const immagine = await fotoPerFrancobollo(f);
-                        setTotem((t) => ({ ...t, [p]: { ...t[p], immagine } }));
-                      } catch {
-                        setErrore("Non riesco a leggere questa foto. Prova con un'altra.");
+                        blob = await fotoPerFrancobollo(f);
+                      } catch (e) {
+                        return setErrore(messaggioFoto(e));
                       }
+                      // la foto va nello Storage (cartella dell'organizzatore): il telefono la tiene in memoria
+                      const immagine = `${id}/${mioMembro}/${crypto.randomUUID()}.jpg`;
+                      const { error } = await supabase.storage.from("moodboard").upload(immagine, blob, { contentType: "image/jpeg", cacheControl: CACHE_CONTROL });
+                      if (error) return setErrore("Non riesco a caricare la foto. Riprova.");
+                      setErrore("");
+                      setTotem((t) => ({ ...t, [p]: { ...t[p], immagine } }));
                     }}
                   />
                 </label>

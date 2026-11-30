@@ -127,40 +127,27 @@ describe("get_quiz: cosa vede chi risponde", () => {
 });
 
 describe("il parametro delle domande non arriva mai a chi risponde", () => {
-  it("un membro non può leggere la colonna parametro di quiz_questions (nemmeno con select *)", () => {
+  it("un membro non vede nessuna riga di quiz_questions (le domande le riceve solo da get_quiz)", () => {
     const g = conQuiz();
-    expect(come(g.utenti[1], `select parametro from public.quiz_questions`).ok).toBe(false);
-    expect(come(g.utenti[1], `select * from public.quiz_questions`).ok).toBe(false);
-    expect(come(g.utenti[1], `select parametro from public.quiz_questions where group_id='${g.gruppo}' and parametro = 'impegno'`).ok).toBe(false);
+    expect(come(g.utenti[1], `select count(*) from public.quiz_questions`).out).toBe("0");
+    expect(come(g.utenti[1], `select parametro from public.quiz_questions`).out).toBe("");
+    expect(come(g.utenti[1], `select * from public.quiz_questions where parametro = 'impegno'`).out).toBe("");
   });
-  it("lo stesso vale per l'organizzatore dal browser (ha la funzione get_quiz_editor)", () => {
+  it("un estraneo e un visitatore non vedono niente", () => {
     const g = conQuiz();
-    expect(come(g.organizzatore, `select parametro from public.quiz_questions`).ok).toBe(false);
+    expect(come(nuovoUtente(), `select count(*) from public.quiz_questions`).out).toBe("0");
+    expect(come(null, `select count(*) from public.quiz_questions`).ok).toBe(false);
   });
-  it("un membro continua a leggere id, ordine e testo delle domande", () => {
+  it("solo l'organizzatore legge le domande, con il parametro (gli serve per modificarle)", () => {
     const g = conQuiz();
-    expect(come(g.utenti[1], `select count(*) from public.quiz_questions where group_id='${g.gruppo}'`).out).toBe("6");
-    expect(come(g.utenti[1], `select id, ordine, testo from public.quiz_questions limit 1`).ok).toBe(true);
+    expect(come(g.organizzatore, `select string_agg(parametro, ',' order by ordine) from public.quiz_questions`).out).toBe("impegno,esigenza,impegno,esigenza,impegno,esigenza");
   });
-  it("get_quiz_editor dà all'organizzatore domande complete, nell'ordine, con parametro e 4 risposte", () => {
+  it("get_quiz (usata da chi risponde) non restituisce né parametro né punti", () => {
     const g = conQuiz();
-    const r = come(g.organizzatore, `select public.get_quiz_editor('${g.gruppo}')`);
-    expect(r.ok).toBe(true);
-    const domande = JSON.parse(r.out) as { parametro: string; testo: string; risposte: Record<string, string> }[];
-    expect(domande).toEqual(DOMANDE_PREDEFINITE.map((d) => ({ parametro: d.parametro, testo: d.testo, risposte: d.risposte })));
-  });
-  it("get_quiz_editor è vietata a membri, estranei e visitatori", () => {
-    const g = conQuiz();
-    expect(come(g.utenti[1], `select public.get_quiz_editor('${g.gruppo}')`).err).toContain("Solo l'organizzatore");
-    expect(come(nuovoUtente(), `select public.get_quiz_editor('${g.gruppo}')`).ok).toBe(false);
-    expect(come(null, `select public.get_quiz_editor('${g.gruppo}')`).ok).toBe(false);
-  });
-  it("get_quiz_editor di un gruppo senza sondaggio restituisce una lista vuota", () => {
-    const g = gruppoConMembri(3);
-    expect(come(g.organizzatore, `select public.get_quiz_editor('${g.gruppo}')`).out).toBe("[]");
-  });
-  it("get_quiz (usata da chi risponde) non contiene la parola parametro", () => {
-    expect(admin(`select pg_get_function_result('public.get_quiz(uuid)'::regprocedure)`)).not.toMatch(/parametro/);
+    expect(admin(`select pg_get_function_result('public.get_quiz(uuid)'::regprocedure)`)).not.toMatch(/parametro|punti/);
+    const r = come(g.utenti[1], `select * from public.get_quiz('${g.gruppo}')`);
+    expect(r.out.split("\n")).toHaveLength(24);
+    expect(r.out).not.toMatch(/impegno|esigenza/);
   });
 });
 

@@ -10,9 +10,9 @@ describe("archivio foto della bacheca (storage)", () => {
   const mOrg = idMembroDi(g.gruppo, org);
   const mAmico = idMembroDi(g.gruppo, amico);
 
-  it("l'archivio è privato e accetta solo immagini fino a 5 MB", () => {
+  it("l'archivio è privato e accetta solo JPEG fino a 70 KB (limiti foto del 21/11)", () => {
     expect(admin(`select public::text || '|' || file_size_limit || '|' || array_to_string(allowed_mime_types, ',') from storage.buckets where id='moodboard'`))
-      .toBe("false|5242880|image/jpeg,image/png,image/webp,image/gif,image/heic");
+      .toBe("false|71680|image/jpeg");
   });
   it("ognuno carica nella propria cartella <gruppo>/<membro>/", () => {
     expect(carica(org, `${g.gruppo}/${mOrg}/foto1.jpg`).ok).toBe(true);

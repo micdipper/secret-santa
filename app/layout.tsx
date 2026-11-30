@@ -4,6 +4,7 @@ import { Bricolage_Grotesque } from "next/font/google";
 import "./globals.css";
 import { AscoltaTocchi } from "@/components/audio";
 import { AvvisoPremi } from "@/components/avviso-premi";
+import { NovitaSito } from "@/components/novita-sito";
 
 // Titoli: Basteleur Bold (Velvetyne, licenza SIL OFL in app/fonts/Basteleur-OFL.txt)
 const basteleur = localFont({
@@ -36,7 +37,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-dvh flex flex-col">
         <AscoltaTocchi />
         <AvvisoPremi />
-        {children}
+        <NovitaSito />
+        {/* il contenuto delle pagine sta sopra la grana (body::before) */}
+        <div className="relative z-[1] flex flex-1 flex-col">{children}</div>
       </body>
     </html>
   );

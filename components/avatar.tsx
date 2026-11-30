@@ -1,4 +1,5 @@
 // Avatar originale a mezzobusto, stile feltro, disegnato da noi in SVG.
+import type { ReactNode } from "react";
 import { BadgeTotem } from "@/components/totem";
 import type { Profilo } from "@/lib/totem";
 
@@ -10,31 +11,51 @@ export type Look = {
   occhiali: number;
   maglione: number;
   accessori: string[];
+  cucitura?: number; // cucitura intorno alla toppa (0 = filza, le altre si sbloccano col premio "cuciture")
 };
 
 export const PELLI = ["#f3bf9b", "#e3a47c", "#cc8a5f", "#a9683f", "#7f4c2e", "#53311f"];
-// L'ultimo colore (olografico) è un premio da sbloccare
-export const COLORI_CAPELLI = ["#2b1d14", "#5a3520", "#9a5b2c", "#d9a441", "#e0662a", "#b8442b", "#7c7c7c", "url(#avatar-olografico)"];
-export const MAGLIONI = ["#e5481e", "#2c4a32", "#e9a81c", "#24304a", "#f4a9c4", "#7d3c5a"];
-// L'ultimo taglio (Super) è un premio da sbloccare
-export const NOMI_CAPELLI = ["Corti", "Caschetto", "Lunghi", "Chignon", "Ricci", "Rasati", "Cresta", "Afro", "Ciuffo", "Codini", "Treccia", "Spettinati", "Super"];
+// Gli ultimi colori sono premi: olografico (tutti i premi) e neon (gioco 1)
+export const COLORI_CAPELLI = ["#2b1d14", "#5a3520", "#9a5b2c", "#d9a441", "#e0662a", "#b8442b", "#7c7c7c", "url(#avatar-olografico)", "#ff2bd6"];
+// L'ultimo maglione (crema con GODO a punto croce) è il premio del gioco 3
+export const MAGLIONI = ["#e5481e", "#2c4a32", "#e9a81c", "#24304a", "#f4a9c4", "#7d3c5a", "#f6efdd"];
+// 12 e 13 sono premi: Super (Santa Chat) ed Esplosione (gioco 2). I tagli aggiunti dopo vanno IN CODA
+// (il numero è salvato nei personaggi: non si riordina mai), l'editor mostra comunque i premi per ultimi.
+export const NOMI_CAPELLI = ["Corti", "Caschetto", "Lunghi", "Chignon", "Ricci", "Pelato", "Cresta", "Afro", "Ciuffo", "Codini", "Treccia", "Spettinati", "Super", "Esplosione", "Riga in mezzo"];
 export const NOMI_BARBA = ["Niente", "Barba corta", "Barba folta", "Baffoni", "Pizzetto"];
 export const NOMI_OCCHIALI = ["Niente", "Tondi", "Grandi"];
 
 export const CAPELLI_SUPER = 12;
+export const CAPELLI_PAZZO = 13;
 export const COLORE_OLOGRAFICO = 7;
+export const COLORE_NEON = 8;
+export const MAGLIONE_GODO = 6;
+
+// Premi che sono una scelta normale dell'editor (taglio, colore, maglione): compaiono solo se sbloccati
+export const PREMI_TAGLI: Record<number, string> = { [CAPELLI_SUPER]: "super", [CAPELLI_PAZZO]: "pazzo" };
+export const PREMI_COLORI: Record<number, string> = { [COLORE_OLOGRAFICO]: "olografico", [COLORE_NEON]: "neon" };
+export const PREMI_MAGLIONI: Record<number, string> = { [MAGLIONE_GODO]: "godo" };
 
 export const ACCESSORI: { id: string; nome: string; comeSbloccarlo: string }[] = [
   { id: "stellina", nome: "Così ti ricordi i compleanni", comeSbloccarlo: "Completa il sondaggio totem." },
   { id: "fiocco", nome: "È un bracciale o una collana?", comeSbloccarlo: "Almeno 10 cose sulla bacheca, tra cui una foto, un ricamo, un simbolo, una parola e una texture." },
-  { id: "sciarpa", nome: "Lupetto grigio da portare indietro", comeSbloccarlo: "Almeno una copia di ogni toppa del cassetto, più una foto e un ricamo." },
+  { id: "sciarpa", nome: "Lupetto grigio da portare indietro", comeSbloccarlo: "Tutte le 8 toppe del tuo totem sulla bacheca, più il tuo simbolo o la tua parola." },
   { id: "occhiali", nome: "Occhiali veloci", comeSbloccarlo: "Apri la tua busta." },
-  { id: "occhiali_olo", nome: "Occhiali veloci olografici", comeSbloccarlo: "Vinci tutti gli altri premi." },
+  { id: "occhiali_olo", nome: "Occhiali veloci olografici", comeSbloccarlo: "Ricevi tutti gli altri doni." },
+  { id: "cowboy", nome: "Cappello da cowboy", comeSbloccarlo: "Vinci il gioco 5 del calendario." },
+  { id: "natale", nome: "Cappello di Natale", comeSbloccarlo: "È un segreto." },
 ];
+// Un cappello alla volta.
+export const CAPPELLI = ["cowboy", "natale"];
 // Lupetto, collana e calendario non si indossano insieme: se ne sceglie uno.
 export const ESCLUSIVI = ["sciarpa", "fiocco", "stellina"];
 // I due paia di occhiali veloci: o uno o l'altro.
 export const OCCHIALI_VELOCI = ["occhiali", "occhiali_olo"];
+
+// Cuciture intorno alla toppa del personaggio: 0 filza (per tutti) · 1 catenella = premio "cuciture"
+// (un post nelle Novità + 5 reazioni) · 2 tulipano, 3 felce, 4 punto croce = "cornici", premio del gioco 4 (PIANO-GIOCHI.md)
+export const NOMI_CUCITURE = ["Filza", "Catenella", "Tulipano", "Felce", "Punto croce"];
+export const premioCucitura = (i: number) => (i === 0 ? null : i === 1 ? "cuciture" : "cornici");
 
 export const LOOK_BASE: Look = { pelle: 1, capelli: 0, coloreCapelli: 1, barba: 0, occhiali: 0, maglione: 0, accessori: [] };
 
@@ -48,7 +69,7 @@ export function lookIniziale(seme: string): Look {
     coloreCapelli: (h >>> 7) % COLORE_OLOGRAFICO,
     barba: 0,
     occhiali: 0,
-    maglione: (h >>> 11) % MAGLIONI.length,
+    maglione: (h >>> 11) % MAGLIONE_GODO, // mai un maglione premio
     accessori: [],
   };
 }
@@ -65,13 +86,14 @@ export function normalizzaLook(l: unknown, seme = ""): Look {
     occhiali: n(x.occhiali, NOMI_OCCHIALI.length, 0),
     maglione: n(x.maglione, MAGLIONI.length, base.maglione),
     accessori: soloUnoEsclusivo(Array.isArray(x.accessori) ? x.accessori.filter((a) => typeof a === "string") : []),
+    cucitura: n(x.cucitura, NOMI_CUCITURE.length, 0),
   };
 }
 
 // Tiene al massimo uno tra lupetto, collana e calendario
 function soloUnoEsclusivo(lista: string[]) {
   let tieni = lista;
-  for (const gruppo of [ESCLUSIVI, OCCHIALI_VELOCI]) {
+  for (const gruppo of [ESCLUSIVI, OCCHIALI_VELOCI, CAPPELLI]) {
     const primo = tieni.find((a) => gruppo.includes(a));
     tieni = tieni.filter((a) => !gruppo.includes(a) || a === primo);
   }
@@ -158,8 +180,8 @@ function Capelli({ stile, c, dietro }: { stile: number; c: string; dietro: boole
           ))}
         </g>
       );
-    case 5: // rasati
-      return dietro ? null : <path d="M31 40c1-12 9-19 19-19s18 7 19 19c-6-4-12-6-19-6s-13 2-19 6z" fill={c} opacity=".55" />;
+    case 5: // pelato (era "rasati"): niente capelli, solo un riflesso di luce sulla testa
+      return dietro ? null : <ellipse cx="42" cy="27" rx="6" ry="3" transform="rotate(-25 42 27)" fill="#fff" opacity=".35" />;
     case 6: // cresta
       return dietro ? null : (
         <g fill={c}>
@@ -202,6 +224,38 @@ function Capelli({ stile, c, dietro }: { stile: number; c: string; dietro: boole
     case 11: // spettinati
       return dietro ? null : (
         <path d="M30 42l-3-12 8 2-1-11 8 5 4-10 5 9 6-8 2 10 8-5-2 10 8-1-3 11c-5-8-12-11-20-11s-15 3-20 11z" fill={c} />
+      );
+    case 13: // Esplosione (premio del gioco 2): mullet spettinato, frangetta corta e dritta, punte in alto, ciocche lisce lunghe ai lati
+      return dietro ? (
+        <g>
+          {/* punte spettinate che spuntano dietro la testa (ondeggiano appena) */}
+          <path className="esplosione" d="M29 36L20 27l10 1-4-12 10 7 1-14 7 11 5-14 4 14 7-12 1 14 9-8-3 12 10-2-8 10z" fill={c} />
+          {/* massa dietro le spalle */}
+          <path d="M28 42c0-14 10-22 22-22s22 8 22 22v20H28z" fill={c} />
+        </g>
+      ) : (
+        <g fill={c}>
+          {/* calotta con la frangetta corta, dritta e sfilata */}
+          <path d="M29 41c0-14 9-22 21-22s21 8 21 22l-2-4-3 1.4-2.6-1.8-2.6 1.6-2.8-1.7-2.8 1.6-2.8-1.6-2.8 1.6-2.8-1.6-2.8 1.7-2.6-1.6-2.6 1.8L31 37z" />
+          {/* radici più scure */}
+          <path d="M33 30c4-6 10-9 17-9s13 3 17 9c-5-3-11-4-17-4s-12 1-17 4z" fill="#000" opacity=".18" />
+          {/* ciocche lunghe e lisce ai lati del viso, punte sfilate */}
+          <path d="M29 38c-3 6-4 16-4 28l-1 30 3-4 2 5 2-6 2 4 1-28c0-10 1-19 2-26z" />
+          <path d="M71 38c3 6 4 16 4 28l1 30-3-4-2 5-2-6-2 4-1-28c0-10-1-19-2-26z" />
+        </g>
+      );
+    case 14: // riga in mezzo, a tendina: corta e mossa, volume sopra, ciocche fino alle tempie che si aprono sopra le orecchie
+      return dietro ? (
+        <path d="M28 42c-1-13 9-24 22-24s23 11 22 24l-1 6H29z" fill={c} />
+      ) : (
+        <g>
+          <path
+            d="M50 25C45 23 39 26 36 32C34 36 34 40 35 44C32 45 29 47 25.5 46.5C27.5 44.5 27.5 42 27 40C24 34 25 25 31 20C36 15 43 14 50 16C57 14 64 15 69 20C75 25 76 34 73 40C72.5 42 72.5 44.5 74.5 46.5C71 47 68 45 65 44C66 40 66 36 64 32C61 26 55 23 50 25Z"
+            fill={c}
+          />
+          {/* la riga e le onde (filo più scuro) */}
+          <path d="M50 17c-.6 3-.6 5.5 0 8M44 18c-5 2-9 7-10 13M56 18c5 2 9 7 10 13M37 22c-4 4-6 9-6 15M63 22c4 4 6 9 6 15" fill="none" stroke="#000" strokeOpacity=".2" strokeWidth="1.1" strokeLinecap="round" />
+        </g>
       );
     default: // super (premio): punte enormi a ventaglio
       return dietro ? (
@@ -276,6 +330,63 @@ function Calendario() {
   );
 }
 
+// "GODO" a punto croce: lettere 3×5, una crocetta per quadretto
+const LETTERE: Record<string, string[]> = {
+  G: [".##", "#..", "#.#", "#.#", ".##"],
+  O: [".#.", "#.#", "#.#", "#.#", ".#."],
+  D: ["##.", "#.#", "#.#", "#.#", "##."],
+};
+function PuntoCroceGodo() {
+  const q = 1.5; // lato del quadretto
+  const segni: string[] = [];
+  "GODO".split("").forEach((l, i) => {
+    LETTERE[l].forEach((riga, r) =>
+      riga.split("").forEach((c, k) => {
+        if (c !== "#") return;
+        const x = 50 - (4 * 4 * q - q) / 2 + i * 4 * q + k * q;
+        const y = 82 + r * q;
+        segni.push(`M${x} ${y}l${q} ${q}M${x + q} ${y}l${-q} ${q}`);
+      }),
+    );
+  });
+  return <path d={segni.join("")} stroke="#e5481e" strokeWidth=".75" strokeLinecap="round" />;
+}
+
+// Cappello da cowboy (premio del gioco 5): cuoio, tesa curva, fascia a punto croce con stellina d'oro
+function CappelloCowboy() {
+  return (
+    <g transform="rotate(-8 50 30)">
+      {/* cupola con l'ammaccatura in cima */}
+      <path d="M33 31c-1-9 1-17 5-21 3-2 6 0 8 2 2-2 6-2 8 0 2-2 5-4 8-2 4 4 6 12 5 21z" fill="#8a5a33" />
+      <path d="M38 12c2 6 2 13 1 19M62 12c-2 6-2 13-1 19" stroke="#6e4426" strokeWidth="1" fill="none" />
+      {/* fascia a punto croce */}
+      <path d="M33.5 25.5h33v5h-33z" fill="#2c4a32" />
+      <path d="M36 27l2 2m0-2l-2 2M40 27l2 2m0-2l-2 2M58 27l2 2m0-2l-2 2M62 27l2 2m0-2l-2 2" stroke="#f3e8cf" strokeWidth=".7" />
+      <path d="M50 24.6l1 2.1 2.3.3-1.7 1.6.4 2.3-2-1.1-2 1.1.4-2.3-1.7-1.6 2.3-.3z" fill="#e9a81c" stroke="#b97c0c" strokeWidth=".4" />
+      {/* tesa curva, alzata ai lati */}
+      <path d="M14 26c4 3 9 5 14 5h44c5 0 10-2 14-5-1 6-8 10-17 10H31c-9 0-16-4-17-10z" fill="#9b6a3f" />
+      <path d="M18 29c5 3 9 4 13 4h38c4 0 8-1 13-4" fill="none" stroke="#f3e8cf" strokeWidth=".8" strokeDasharray="1.6 1.4" opacity=".75" />
+    </g>
+  );
+}
+
+// Cappello di Natale (premio dell'easter egg "Secret secret Santa"): feltro rosso che ricade di lato,
+// bordo di pelliccia bianca a pallini e pompon
+export function CappelloNatale() {
+  return (
+    <g transform="rotate(-6 50 30)">
+      <path d="M31 30c0-12 7-21 19-22 9-1 17 3 22 9 4 5 7 11 12 13-2 3-6 3-9 0-3-4-5-8-8-10 1 4 1 7 0 10z" fill="#d9381e" />
+      <path d="M44 12c6-2 13 0 18 5" fill="none" stroke="#a82a14" strokeWidth="1.2" strokeLinecap="round" opacity=".7" />
+      <path d="M29 27c7-3 14-4 21-4s14 1 21 4c1 3 1 6 0 8-7-3-14-4-21-4s-14 1-21 4c-1-2-1-5 0-8z" fill="#f7f1e3" />
+      <g fill="#ddd2bc">
+        <circle cx="35" cy="29" r="1" /><circle cx="42" cy="27.5" r="1" /><circle cx="50" cy="27" r="1" /><circle cx="58" cy="27.5" r="1" /><circle cx="65" cy="29" r="1" />
+      </g>
+      <circle cx="80" cy="31" r="5" fill="#f7f1e3" />
+      <circle cx="79" cy="30" r="1.6" fill="#fff" opacity=".8" />
+    </g>
+  );
+}
+
 export function Avatar({ look, className, titolo }: { look: Look; className?: string; titolo?: string }) {
   const pelle = PELLI[look.pelle];
   const capelli = COLORI_CAPELLI[look.coloreCapelli];
@@ -283,6 +394,14 @@ export function Avatar({ look, className, titolo }: { look: Look; className?: st
   const filo = look.maglione === 2 || look.maglione === 4 ? "#2c4a32" : "#f3e8cf";
   const ha = (a: string) => look.accessori.includes(a);
   const olografico = look.coloreCapelli === COLORE_OLOGRAFICO;
+  const neon = look.coloreCapelli === COLORE_NEON;
+  const classeCapelli = olografico ? "capelli-olografici" : undefined;
+  const alone = neon ? "url(#alone-neon)" : undefined; // filtro SVG (Safari non applica i filtri CSS dentro gli SVG)
+  const godo = look.maglione === MAGLIONE_GODO;
+  const cowboy = ha("cowboy");
+  const natale = !cowboy && ha("natale");
+  // con il cappello i capelli si vedono solo sotto la tesa (e ai lati)
+  const taglio = cowboy || natale ? "url(#sotto-cappello)" : undefined;
   return (
     <svg viewBox="0 0 100 100" className={className} role={titolo ? "img" : undefined} aria-label={titolo} aria-hidden={titolo ? undefined : true}>
       {olografico && (
@@ -296,9 +415,27 @@ export function Avatar({ look, className, titolo }: { look: Look; className?: st
           </linearGradient>
         </defs>
       )}
+      {neon && (
+        <defs>
+          <filter id="alone-neon" x="-20%" y="-20%" width="140%" height="140%">
+            <feGaussianBlur in="SourceGraphic" stdDeviation="1.4" result="sfocato" />
+            <feMerge>
+              <feMergeNode in="sfocato" />
+              <feMergeNode in="SourceGraphic" />
+            </feMerge>
+          </filter>
+        </defs>
+      )}
+      {(cowboy || natale) && (
+        <defs>
+          <clipPath id="sotto-cappello">
+            <path d="M0 100V0h12v34L88 23V0h12v100z" />
+          </clipPath>
+        </defs>
+      )}
       {ha("stellina") && <Calendario />}
       {/* capelli dietro */}
-      <g className={olografico ? "capelli-olografici" : undefined}>
+      <g className={classeCapelli} clipPath={taglio} filter={alone}>
         <Capelli stile={look.capelli} c={capelli} dietro />
       </g>
       {/* spalle e maglione (o il lupetto grigio, se indossato) */}
@@ -312,10 +449,22 @@ export function Avatar({ look, className, titolo }: { look: Look; className?: st
       ) : (
         <>
           <path d="M14 100c0-18 14-30 36-30s36 12 36 30z" fill={maglia} />
-      <path d="M18 92c8-4 20-6 32-6s24 2 32 6" fill="none" stroke={filo} strokeWidth="2" strokeDasharray="3 3" strokeLinecap="round" opacity=".9" />
-      {[26, 38, 50, 62, 74].map((x) => (
-        <path key={x} d={`M${x - 3} 96l3-4 3 4-3 4z`} fill={filo} opacity=".9" />
-      ))}
+          {godo ? (
+            <>
+              <PuntoCroceGodo />
+              {/* fila di rombi nordici */}
+              {[22, 30, 38, 46, 54, 62, 70, 78].map((x) => (
+                <path key={x} d={`M${x} 92.5l3 3.5-3 3.5-3-3.5z`} fill="none" stroke="#2c4a32" strokeWidth=".9" />
+              ))}
+            </>
+          ) : (
+            <>
+              <path d="M18 92c8-4 20-6 32-6s24 2 32 6" fill="none" stroke={filo} strokeWidth="2" strokeDasharray="3 3" strokeLinecap="round" opacity=".9" />
+              {[26, 38, 50, 62, 74].map((x) => (
+                <path key={x} d={`M${x - 3} 96l3-4 3 4-3 4z`} fill={filo} opacity=".9" />
+              ))}
+            </>
+          )}
         </>
       )}
       {/* collo */}
@@ -333,7 +482,7 @@ export function Avatar({ look, className, titolo }: { look: Look; className?: st
         <circle cx="69.5" cy="47" r="3.5" />
         <circle cx="50" cy="45" r="20" />
       </g>
-      <g className={olografico ? "capelli-olografici" : undefined}>
+      <g className={classeCapelli} filter={alone}>
         <Barba tipo={look.barba} c={capelli} />
       </g>
       {/* viso */}
@@ -347,9 +496,11 @@ export function Avatar({ look, className, titolo }: { look: Look; className?: st
       )}
       {ha("occhiali") || ha("occhiali_olo") ? <OcchialiVeloci olografici={ha("occhiali_olo")} /> : <Occhiali tipo={look.occhiali} />}
       {/* capelli davanti */}
-      <g className={olografico ? "capelli-olografici" : undefined}>
+      <g className={classeCapelli} clipPath={taglio} filter={alone}>
         <Capelli stile={look.capelli} c={capelli} dietro={false} />
       </g>
+      {cowboy && <CappelloCowboy />}
+      {natale && <CappelloNatale />}
 
       {/* accessori */}
       {ha("sciarpa") && (
@@ -391,7 +542,8 @@ export function ToppaAvatar({
   totem?: { profilo: Profilo; nome: string; immagine?: string | null } | null; // il badge del totem accanto al personaggio
 }) {
   const toppa = (
-    <span className={`toppa overflow-hidden ${cliccabile ? "cliccabile stoffa-chiara" : ""}`} style={{ width: dimensione, height: dimensione }}>
+    <span className={`toppa overflow-hidden ${look?.cucitura ? "toppa-senza-cucitura" : ""} ${cliccabile ? "cliccabile stoffa-chiara" : ""}`} style={{ width: dimensione, height: dimensione }}>
+      {look?.cucitura ? <Cucitura tipo={look.cucitura} dimensione={dimensione} /> : null}
       {look ? (
         <Avatar look={look} titolo={nome} className="relative top-[8%] h-full w-full" />
       ) : (
@@ -406,7 +558,8 @@ export function ToppaAvatar({
   return (
     <span className="relative inline-flex flex-none">
       {toppa}
-      <BadgeTotem profilo={totem.profilo} nome={totem.nome} immagine={totem.immagine} dimensione={Math.round(dimensione * 0.42)} className="pointer-events-none absolute -right-1 -bottom-1" />
+      {/* in alto a destra, un po' fuori dalla toppa: così il francobollo non copre il look */}
+      <BadgeTotem profilo={totem.profilo} nome={totem.nome} immagine={totem.immagine} dimensione={Math.round(dimensione * 0.42)} className="pointer-events-none absolute -top-[6%] -right-[14%]" />
     </span>
   );
 }
@@ -415,4 +568,69 @@ export function ToppaAvatar({
 export function lookDi(profili: { user_id: string; look: unknown }[] | null, userId: string | null): Look | null {
   if (!userId) return null;
   return normalizzaLook(profili?.find((p) => p.user_id === userId)?.look, userId);
+}
+
+// Le cuciture "di lusso" intorno alla toppa: catenella, tulipano, felce, punto croce.
+// Stesse regole della filza (.toppa::before in globals.css): verde abete al 55%, filo di 1,5 px veri
+// a ogni dimensione, linea centrale sullo stesso cerchio (bordo − 4 px − metà filo). Stanno SOTTO il busto.
+export const FILO_CUCITURA = "rgb(44 74 50 / 0.55)";
+export function Cucitura({ tipo, dimensione }: { tipo: number; dimensione: number }) {
+  // stessa distanza dal bordo della cucitura normale (.toppa::before in globals.css): max(4px, 7%)
+  const R = ((dimensione / 2 - Math.max(4, dimensione * 0.07) - 0.75) * 100) / dimensione; // in unità del viewBox (100)
+  const k = R / 43; // i motivi erano disegnati per il raggio 43: restano proporzionati
+  const filo = FILO_CUCITURA;
+  const tratto = { stroke: filo, strokeWidth: 1.5, vectorEffect: "non-scaling-stroke" as const, fill: "none", strokeLinecap: "round" as const };
+  const p = (a: number, r = R) => [50 + r * Math.cos(a), 50 + r * Math.sin(a)] as const;
+  const gradi = (a: number) => (a * 180) / Math.PI;
+  let segni: ReactNode = null;
+  if (tipo === 1) {
+    // catenella: anelli a goccia uno dentro l'altro
+    const N = 18;
+    segni = Array.from({ length: N }, (_, j) => {
+      const a = (j / N) * Math.PI * 2;
+      const [x, y] = p(a);
+      return <ellipse key={j} cx={x} cy={y} rx={5.2 * k} ry={2.6 * k} transform={`rotate(${gradi(a) + 90} ${x} ${y})`} {...tratto} />;
+    });
+  } else if (tipo === 2) {
+    // tulipano: una coppa (punto lanciato) con un punto dritto che la attraversa
+    const N = 12;
+    segni = Array.from({ length: N }, (_, j) => {
+      const a = (j / N) * Math.PI * 2;
+      const [x, y] = p(a);
+      return (
+        <g key={j} transform={`rotate(${gradi(a) + 90} ${x} ${y}) translate(${x} ${y}) scale(${k}) translate(${-x} ${-y})`}>
+          <path d={`M${x - 3.2} ${y - 3.4}c0 4 1.4 6 3.2 6s3.2-2 3.2-6`} {...tratto} />
+          <path d={`M${x} ${y - 4.4}v8.4`} {...tratto} />
+          <path d={`M${x - 2.4} ${y + 4.6}h4.8`} {...tratto} />
+        </g>
+      );
+    });
+  } else if (tipo === 3) {
+    // felce: una linea centrale e, a intervalli, due punti che partono dallo stesso foro
+    const N = 16;
+    segni = (
+      <>
+        <circle cx="50" cy="50" r={R} {...tratto} strokeDasharray="5 3" />
+        {Array.from({ length: N }, (_, j) => {
+          const a = (j / N) * Math.PI * 2;
+          const [x, y] = p(a);
+          return <path key={j} d={`M${x} ${y}l${-3.6 * k} ${3.6 * k}M${x} ${y}l${3.6 * k} ${3.6 * k}`} transform={`rotate(${gradi(a) + 90} ${x} ${y})`} {...tratto} />;
+        })}
+      </>
+    );
+  } else if (tipo === 4) {
+    // punto croce: tante piccole x
+    const N = 22;
+    const m = 2.2 * k;
+    segni = Array.from({ length: N }, (_, j) => {
+      const a = (j / N) * Math.PI * 2;
+      const [x, y] = p(a);
+      return <path key={j} d={`M${x - m} ${y - m}l${2 * m} ${2 * m}M${x + m} ${y - m}l${-2 * m} ${2 * m}`} {...tratto} />;
+    });
+  }
+  return (
+    <svg viewBox="0 0 100 100" className="pointer-events-none absolute inset-0 h-full w-full overflow-visible" aria-hidden>
+      {segni}
+    </svg>
+  );
 }
