@@ -22,6 +22,7 @@ Aggiornato al 28/11/2026 (recupero dell'accesso, qui sotto). Prima, al 22/11/202
   - **7 Il trenino**: gioco del serpente a strisciate (11×16, movimento morbido), sempre più veloce, vagone dorato a tempo, un mucchio di neve ogni 3 vagoni; suggerimento "striscia per girare" finché non si striscia. Caos ~2 contro ~600.
   - **8 Il vassoio dell'elfo**: pila di biscotti = pendolo rovesciato sul vassoio che segue il dito (barra a scorrimento in basso, come il barattolo); un biscotto in più ogni 4,5 s e vento; si perde quando la pila cade; punti al secondo crescenti con i biscotti. Caos ~1 contro ~360 (bot che regola ~16-19 s).
   - ⚠ Da provare col dito vero: velocità e difficoltà di tazze (scambi) e vassoio (reattività); trenino parte a 0,22 s/casella. Doni ancora "da definire" (F6).
+  - **Ritocchi (30/11)**: *trenino*: 6 mucchi di neve già all'inizio e uno ogni 2 vagoni (prima ogni 3); i vagoni sono **gli stessi regali** che si prendono (scatola con croce, 5 colori + dorato), il vagone ha il colore del regalo preso. *Vassoio*: scritta "trascina piano" salita (barra e vassoio più in alto); molto più facile: gravità 1,1 (era 1,6), vento ~3 volte più debole, colpetto del biscotto dimezzato, attrito più alto, limite d'inclinazione 0,7 rad (era 0,5), un biscotto ogni 6 s: il bot medio regge ~50 s (prima ~19).
   Prossimo: F4 (giochi 9-12: Rompi il ghiaccio, Luci sull'albero, Pacchi sul nastro, Parole ricamate).
 
 ## 🔶 Recupero dell'accesso (richiesta di Marzia del 28/11) — migrazione APPLICATA il 28/11, PR micdipper/secret-santa#14

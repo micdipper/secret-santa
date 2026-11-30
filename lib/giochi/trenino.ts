@@ -15,7 +15,17 @@ const PUNTI_VAGONE = 10;
 const PUNTI_ORO = 30;
 const OGNI_ORO = 5; // ogni quanti vagoni arriva quello dorato
 const DURATA_ORO = 7; // s
-const OGNI_NEVE = 3; // ogni quanti vagoni compare un mucchio di neve
+const OGNI_NEVE = 2; // ogni quanti vagoni compare un mucchio di neve
+const NEVE_INIZIALE = 6; // mucchi di neve già sul campo all'inizio
+export const COLORI_REGALO: [string, string][] = [
+  ["#3f8f5a", "#e5481e"], // verde, croce vermiglia
+  ["#4f86c0", "#f6c94a"], // blu, croce oro
+  ["#e5481e", "#fbf6ea"], // vermiglio, croce crema
+  ["#9a5a9a", "#f6c94a"], // prugna, croce oro
+  ["#ee8fb0", "#fbf6ea"], // rosa, croce crema
+];
+export const COLORE_ORO = 5; // il regalo dorato ha il suo colore (croce vermiglia)
+const ORO_COLORI: [string, string] = ["#f6c94a", "#e5481e"];
 const TETTO = 100; // s: fine comunque
 
 export type Dir = 0 | 1 | 2 | 3; // su, destra, giù, sinistra
@@ -33,6 +43,9 @@ export type StatoTrenino = {
   cresce: number;
   acc: number; // tempo dall'ultimo passo
   vagone: Cella;
+  colore: number; // colore del regalo da prendere
+  colori: number[]; // colore di ogni vagone (indice = posto nel corpo; il posto 0 è la locomotiva)
+  inCoda: number[]; // regali presi che devono ancora diventare vagoni (in ordine)
   oro: { c: number; r: number; scade: number } | null;
   sassi: Cella[];
   presi: number;
@@ -82,6 +95,9 @@ export const trenino: Gioco<StatoTrenino> = {
       cresce: 0,
       acc: 0,
       vagone: [5, 5],
+      colore: 0,
+      colori: [0, 1, 2],
+      inCoda: [],
       oro: null,
       sassi: [],
       presi: 0,
@@ -95,6 +111,12 @@ export const trenino: Gioco<StatoTrenino> = {
       eventi: [],
     };
     s.vagone = cellaLibera(s, 4) ?? [5, 5];
+    s.colore = Math.floor(s.caso() * COLORI_REGALO.length);
+    // qualche mucchio di neve già sul campo, lontano dal trenino e senza chiudere la strada
+    for (let i = 0; i < NEVE_INIZIALE; i++) {
+      const n = cellaLibera(s, 5);
+      if (n && !(Math.abs(n[0] - 5) <= 1)) s.sassi.push(n);
+    }
     return s;
   },
 
@@ -163,12 +185,12 @@ export const trenino: Gioco<StatoTrenino> = {
     // i vagoni da prendere
     const pulsa = riduci ? 0 : Math.sin(s.t * 6) * 0.05;
     const pv = g.centro(s.vagone[0], s.vagone[1]);
-    regalo(ctx, pv.x, pv.y, g.lato * (0.34 + pulsa), "#3f8f5a", "#e5481e");
+    regalo(ctx, pv.x, pv.y, g.lato * (0.4 + pulsa), ...COLORI_REGALO[s.colore]);
     if (s.oro) {
       const po = g.centro(s.oro.c, s.oro.r);
       const resto = limita((s.oro.scade - s.t) / DURATA_ORO, 0, 1);
       ctx.globalAlpha = resto < 0.3 && !riduci ? 0.5 + 0.5 * Math.sin(s.t * 14) : 1;
-      regalo(ctx, po.x, po.y, g.lato * (0.38 + pulsa), "#f6c94a", "#e5481e");
+      regalo(ctx, po.x, po.y, g.lato * (0.4 + pulsa), "#f6c94a", "#e5481e");
       ctx.globalAlpha = 1;
     }
     // il trenino: ogni pezzo scivola dalla casella di prima a quella di adesso
@@ -184,7 +206,10 @@ export const trenino: Gioco<StatoTrenino> = {
     for (let i = s.corpo.length - 1; i >= 0; i--) {
       const p = pos(i);
       if (i === 0) locomotiva(ctx, p.x, p.y, g.lato, s.dir);
-      else vagone(ctx, p.x, p.y, g.lato, i);
+      else {
+        const c = s.colori[i] === COLORE_ORO ? ORO_COLORI : COLORI_REGALO[s.colori[i] % COLORI_REGALO.length];
+        regalo(ctx, p.x, p.y, g.lato * 0.4, c[0], c[1]); // lo stesso oggetto del regalo preso
+      }
     }
     // suggerimento finché non si è mai strisciato
     if (!s.mosso) {
@@ -239,15 +264,20 @@ function avanza(s: StatoTrenino, g: ReturnType<typeof geometria>) {
     return;
   }
   s.corpo = [[c, r], ...(cresce ? s.corpo : s.corpo.slice(0, -1))];
-  if (cresce) s.cresce--;
+  if (cresce) {
+    s.cresce--;
+    s.colori.push(s.inCoda.shift() ?? 0); // il nuovo vagone è proprio il regalo preso: stesso colore
+  }
   s.passi++;
   s.conti.lunghezza = Math.max(s.conti.lunghezza, s.corpo.length);
   const p = g.centro(c, r);
   if (c === s.vagone[0] && r === s.vagone[1]) {
     s.cresce++;
+    s.inCoda.push(s.colore);
     s.presi++;
     s.conti.vagoni++;
     s.vagone = cellaLibera(s, 3) ?? s.vagone;
+    s.colore = Math.floor(s.caso() * COLORI_REGALO.length);
     s.eventi.push({ tipo: "vagone", x: p.x, y: p.y, testo: `+${PUNTI_VAGONE}`, livello: Math.min(s.presi, 12) });
     if (s.presi % OGNI_NEVE === 0) {
       const n = cellaLibera(s, 5);
@@ -262,6 +292,7 @@ function avanza(s: StatoTrenino, g: ReturnType<typeof geometria>) {
     }
   } else if (s.oro && c === s.oro.c && r === s.oro.r) {
     s.cresce++;
+    s.inCoda.push(COLORE_ORO);
     s.conti.ori++;
     s.oro = null;
     s.eventi.push({ tipo: "oro", x: p.x, y: p.y, testo: `+${PUNTI_ORO}` });
@@ -280,19 +311,6 @@ function regalo(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, 
   ctx.fillStyle = nastro;
   ctx.fillRect(x - r * 0.18, y - r, r * 0.36, r * 2);
   ctx.fillRect(x - r, y - r * 0.18, r * 2, r * 0.36);
-}
-
-function vagone(ctx: CanvasRenderingContext2D, x: number, y: number, lato: number, i: number) {
-  const r = lato * 0.4;
-  ctx.fillStyle = i % 2 ? "#3f8f5a" : "#4f86c0";
-  ctx.strokeStyle = "rgba(30,56,38,.7)";
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.roundRect(x - r, y - r, r * 2, r * 2, r * 0.35);
-  ctx.fill();
-  ctx.stroke();
-  ctx.fillStyle = "rgba(251,246,234,.85)";
-  ctx.fillRect(x - r * 0.7, y - r * 0.15, r * 1.4, r * 0.3);
 }
 
 function locomotiva(ctx: CanvasRenderingContext2D, x: number, y: number, lato: number, dir: Dir) {

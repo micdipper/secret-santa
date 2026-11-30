@@ -174,7 +174,7 @@ export const GIOCHI_NUOVI: InfoGioco[] = [
     nome: "Il trenino",
     indizio: "Un dono in arrivo (da definire).",
     storia:
-      "Il trenino di Natale corre da solo sulla neve e non si ferma mai: striscia il dito verso su, giù, destra o sinistra per fargli girare. Raccogli i vagoni-regalo per allungarlo (quello dorato scade presto ma vale il triplo), ma attento: più vagoni prendi, più va veloce, e compaiono mucchi di neve. Se sbatte contro il bordo, contro i mucchi o contro se stesso, il viaggio finisce.",
+      "Il trenino di Natale corre da solo sulla neve e non si ferma mai: striscia il dito verso su, giù, destra o sinistra per fargli girare. Raccogli i vagoni-regalo per allungarlo (quello dorato scade presto ma vale il triplo), ma attento: più vagoni prendi, più va veloce, e compaiono mucchi di neve. Se sbatte contro il bordo, contro i mucchi (ce ne sono già parecchi, e ne arrivano altri) o contro se stesso, il viaggio finisce. Ogni regalo che prendi diventa un vagone dello stesso colore.",
     premio: "da_definire",
     nomePremio: "Dono da definire",
     durataMax: 105,
@@ -268,7 +268,7 @@ export const REGOLE_SERVER: Record<number, { durataMin: number; durataMax: numbe
   5: { durataMin: 3, durataMax: 65, scoreMax: 14000, puntiAlSecondo: 300 },
   6: { durataMin: 5, durataMax: 135, scoreMax: 2500, puntiAlSecondo: 120 },
   7: { durataMin: 2, durataMax: 105, scoreMax: 1500, puntiAlSecondo: 30 },
-  8: { durataMin: 3, durataMax: 105, scoreMax: 3000, puntiAlSecondo: 60 },
+  8: { durataMin: 3, durataMax: 105, scoreMax: 5000, puntiAlSecondo: 70 },
   // blocco E (giochi 16-20): da scrivere in private.regole_gioco con la migrazione F8
   16: { durataMin: 1, durataMax: 50, scoreMax: 4000, puntiAlSecondo: 80 },
   17: { durataMin: 2, durataMax: 600, scoreMax: 15000, puntiAlSecondo: 30 },

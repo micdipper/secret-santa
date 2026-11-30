@@ -7,17 +7,17 @@ import { casuale, limita, stile, type Evento, type Gioco, type Mondo, type Tocco
 
 // ----- costanti (taratura) -----
 const BISCOTTI_INIZIALI = 3;
-const OGNI_BISCOTTO = 4.5; // s tra un biscotto e l'altro
+const OGNI_BISCOTTO = 6; // s tra un biscotto e l'altro
 const BISCOTTI_MAX = 16;
 const SPESSORE = 0.05; // altezza di un biscotto (in larghezze)
 const LARGHEZZA_BISCOTTO = 0.2;
-export const GRAVITA = 1.6; // intensità dell'instabilità (g in larghezze al secondo quadrato)
-const ANGOLO_MAX = 0.5; // rad: oltre questo la pila cade
-const ATTRITO = 0.35; // smorzamento dell'oscillazione
+export const GRAVITA = 1.1; // intensità dell'instabilità (g in larghezze al secondo quadrato)
+const ANGOLO_MAX = 0.7; // rad: oltre questo la pila cade
+const ATTRITO = 0.6; // smorzamento dell'oscillazione
 const MOLLA = 20; // quanto il vassoio segue il dito (rad/s): morbido, senza rimbalzi
 const LIMITE_X = 0.4; // il vassoio sta tra −0,4 e +0,4
-const VENTO = [0.35, 0.09]; // rad/s²: [base, in più per biscotto]
-const COLPO_BISCOTTO = 0.5; // rad/s: scossa quando ne cade uno nuovo (diviso per sqrt(n))
+const VENTO = [0.12, 0.025]; // rad/s²: [base, in più per biscotto]
+const COLPO_BISCOTTO = 0.22; // rad/s: scossa quando ne cade uno nuovo (diviso per sqrt(n))
 const PUNTI_BISCOTTO = 50;
 const TETTO = 100; // s: fine comunque
 
@@ -46,7 +46,7 @@ export const altezzaMedia = (n: number) => (SPESSORE * n) / 2 + 0.12; // altezza
 // Dove sta il vassoio sullo schermo (anche per il bot)
 export function geometria(m: Mondo) {
   const larghezza = m.w - 24;
-  const guida = m.h - m.sotto - 36; // la barra su cui si trascina
+  const guida = m.h - m.sotto - 78; // la barra su cui si trascina
   const vassoio = guida - 70; // y del vassoio
   return { larghezza, cx: m.w / 2, guida, vassoio, xSchermo: (u: number) => m.w / 2 + u * larghezza, uDa: (x: number) => (x - m.w / 2) / larghezza };
 }
@@ -228,7 +228,7 @@ export const vassoio: Gioco<StatoVassoio> = {
     if (s.dito === null && s.t < 6) {
       ctx.fillStyle = "rgba(251,246,234,.8)";
       ctx.font = `700 15px ${stile.fontTitoli}`;
-      ctx.fillText("trascina piano: il vassoio segue il dito", m.w / 2, g.guida + 32);
+      ctx.fillText("trascina piano: il vassoio segue il dito", m.w / 2, g.guida + 44);
     }
   },
 
