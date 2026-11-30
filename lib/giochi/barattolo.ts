@@ -25,8 +25,10 @@ const CRESCE = 0.2; // s: la pallina nata da una fusione si allarga piano
 const FINESTRA_CATENA = 1.3; // s entro cui una fusione conta come "di fila" (e solo se nata dallo stesso lancio: un nuovo lancio azzera la catena)
 const ALTO_COMANDO = 104; // px sotto il barattolo: la guida a scorrimento per le dita
 const MOLT_MAX = 3;
-const ALLARME_MAX = 1.6; // s sopra la linea e si perde
-const PESI_LANCIO = [1, 2, 2, 3, 3, 3]; // si lanciano le prime 6 misure, quasi tutte medie e grandi
+const GRAZIA_LANCIO = 2; // s che ha una pallina appena lanciata per incontrare la sua gemella prima che la linea conti
+const GRAZIA_NASCITA = 0.8; // s che ha una pallina appena nata da una fusione (se cresce oltre la linea)
+const FASCIA_PERICOLO = 110; // unità sotto la linea in cui la linea si fa rossa e lampeggia
+const PESI_LANCIO = [3, 3, 2, 2, 2, 1, 1]; // si lanciano le prime 7 misure, le piccole un po' più spesso
 
 export type Palla = { id: number; liv: number; x: number; y: number; vx: number; vy: number; nata: number; lanciata: number; fusa: boolean };
 export type StatoBarattolo = {
@@ -41,7 +43,7 @@ export type StatoBarattolo = {
   tiene: number | null; // id del dito che la tiene
   catena: number;
   ultima_fusione: number;
-  allarme: number; // s passati con palline sopra la linea
+  allarme: number; // 0-1: quanto una pallina è vicina alla linea (serve al disegno)
   punti: number;
   conti: { lanci: number; fusioni: number; massima: number; catenaMax: number };
   fine: boolean;
@@ -237,10 +239,20 @@ export const barattolo: Gioco<StatoBarattolo> = {
       fondi(s, passoFisica(s, dt / SOTTOPASSI), g);
     }
 
-    // palline sopra la linea (ferme e non appena lanciate)
-    const sopra = s.palle.some((b) => b.y - RAGGI[b.liv] < LINEA && Math.hypot(b.vx, b.vy) < 80 && s.t - b.lanciata > 0.9 && s.t - b.nata > 0.4);
-    s.allarme = sopra ? s.allarme + dt : Math.max(0, s.allarme - dt * 2);
-    if (s.allarme >= ALLARME_MAX || s.t >= DURATA) {
+    // la linea: appena una pallina "in regola" la tocca, si perde subito
+    let vicino = 0;
+    let oltre = false;
+    for (const b of s.palle) {
+      if (s.t - b.lanciata < GRAZIA_LANCIO || s.t - b.nata < GRAZIA_NASCITA) continue;
+      const cima = b.y - RAGGI[b.liv];
+      if (cima < LINEA) oltre = true;
+      vicino = Math.max(vicino, limita(1 - (cima - LINEA) / FASCIA_PERICOLO, 0, 1));
+    }
+    s.allarme = vicino;
+    if (oltre) {
+      s.fine = true;
+      s.eventi.push({ tipo: "trabocca" });
+    } else if (s.t >= DURATA) {
       s.fine = true;
       s.eventi.push({ tipo: "fine" });
     }
@@ -285,7 +297,7 @@ export const barattolo: Gioco<StatoBarattolo> = {
     ctx.stroke();
 
     // la linea da non superare: diventa rossa e lampeggia piano quando si è in pericolo
-    const pericolo = limita(s.allarme / ALLARME_MAX, 0, 1);
+    const pericolo = s.allarme;
     ctx.setLineDash([22, 16]);
     ctx.lineWidth = 6;
     ctx.globalAlpha = 0.55 + (riduci ? 0 : 0.35 * pericolo * (0.5 + 0.5 * Math.sin(s.t * 9)));
@@ -382,6 +394,9 @@ export const barattolo: Gioco<StatoBarattolo> = {
       fx.scoppio(e.x!, e.y!, ["#f6c94a", "#fbf6ea", "#e5481e"], 6 + (e.livello ?? 0) * 3, { velocita: 160, gravita: 380, dimensione: 3 });
       fx.testo(e.x!, e.y! - 26, e.testo!, "#f6c94a", 22);
       fx.suono("colpo", e.livello ?? 0);
+    } else if (e.tipo === "trabocca") {
+      fx.trema(10);
+      fx.suono("sbaglio");
     } else if (e.tipo === "fine") fx.suono("fineGioco");
   },
 };

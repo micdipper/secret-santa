@@ -11,14 +11,14 @@ const GIRI = 8;
 const VITE = 3;
 const OGGETTI = [6, 6, 7, 7, 8, 8, 8, 8]; // quanti oggetti nascosti per ogni giro
 const PANNO = 100;
-const SPESA_VETRO = 0.35; // il panno basta per pulire questa parte del vetro (se si strofina sempre su celle nuove)
+const SPESA_VETRO = [0.3, 0.28, 0.26, 0.24, 0.22, 0.2, 0.18, 0.16]; // per giro: il panno basta per pulire questa parte del vetro (se si strofina sempre su celle nuove); cala ogni giro
 const RAGGIO = 0.085; // raggio del panno, in larghezze della finestra
 const FORZA = 0.25; // quanto appanna in meno un passaggio
-const RIAPPANNA = 0.14; // al secondo
+const RIAPPANNA = [0.16, 0.2, 0.24, 0.28, 0.32, 0.36, 0.4, 0.44]; // per giro, al secondo: il vetro riappanna sempre più in fretta
 const VISIBILE = 0.25; // sotto questo appannamento l'oggetto si vede e si può toccare
 const SBAGLIO_PANNO = 25;
 const PUNTI = 40; // + il panno che resta (0-100) + 3 per ogni secondo avanzato (così i pareggi sono rari)
-const TEMPO_GIRO = [20, 19, 18, 17, 16, 15, 14, 13]; // s per trovare l'oggetto: il tempo scade = giro perso
+const TEMPO_GIRO = [10, 9.3, 8.6, 8, 7.4, 6.9, 6.4, 6]; // s per trovare l'oggetto: il tempo scade = giro perso
 const PUNTI_SECONDO = 5;
 const PAUSA = 1.2; // s tra un giro e l'altro
 const TOCCO_MAX = 0.35; // s e
@@ -116,7 +116,7 @@ function stampa(s: StatoVetro, g: ReturnType<typeof geometria>, px: number, py: 
     }
   }
   if (tolto > 0) {
-    s.panno = Math.max(0, s.panno - (tolto * PANNO) / (GW * GH * SPESA_VETRO));
+    s.panno = Math.max(0, s.panno - (tolto * PANNO) / (GW * GH * SPESA_VETRO[Math.min(s.giro, SPESA_VETRO.length - 1)]));
     s.versione++;
   }
 }
@@ -193,7 +193,7 @@ export const vetro: Gioco<StatoVetro> = {
     if (s.fase !== "gioco") return;
 
     // il vetro riappanna piano
-    for (let k = 0; k < s.nebbia.length; k++) if (s.nebbia[k] < 1) s.nebbia[k] = Math.min(1, s.nebbia[k] + RIAPPANNA * dt);
+    for (let k = 0; k < s.nebbia.length; k++) if (s.nebbia[k] < 1) s.nebbia[k] = Math.min(1, s.nebbia[k] + RIAPPANNA[Math.min(s.giro, RIAPPANNA.length - 1)] * dt);
     s.versione++;
 
     if ((s.panno <= 0 && !s.dito) || tempoGiro(s) <= 0) {

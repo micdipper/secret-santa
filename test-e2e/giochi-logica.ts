@@ -535,7 +535,7 @@ function provaCaos(n: number, bot: Bot, riferimento: number, massimo: (media: nu
     for (let i = 0; i < 60; i++) { mano_giu = false; somma += partita(n, (i * 2654435761) >>> 0, MONDI[i % MONDI.length], 0.4).punteggio; }
     return somma / 60;
   };
-  provaCaos(1, caosBarattolo, Math.round(media(1)), (m) => m < media(1) * 0.95, "lanci a raffica a caso: meno di chi mira");
+  provaCaos(1, caosBarattolo, Math.round(media(1)), (m) => m < media(1) * 0.65, "lanci a raffica a caso: molto meno di chi mira");
   provaCaos(3, caosVetro, 0, (m) => m < 60, "strofina a caso senza toccare");
   provaCaos(4, caosBiscotti, 0, (m) => m < 60, "pasticcia sul biscotto");
 }

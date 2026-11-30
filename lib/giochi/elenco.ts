@@ -104,7 +104,7 @@ export const GIOCHI_NUOVI: InfoGioco[] = [
     nome: "Il barattolo delle palline",
     indizio: "Un dono in arrivo (da definire).",
     storia:
-      "Gli elfi hanno riempito un barattolo di palline di Natale, ma non c'è posto per tutte. Trascina per scegliere dove, lascia per farla cadere: due palline uguali che si toccano si fondono in una più grande, e se le fondi di fila i punti si moltiplicano. Se le palline restano sopra la linea per troppo tempo, il barattolo trabocca. Hai un minuto e mezzo (le palline si lanciano una ogni tanto: scegli bene dove).",
+      "Gli elfi hanno riempito un barattolo di palline di Natale, ma non c'è posto per tutte. Trascina per scegliere dove, lascia per farla cadere: due palline uguali che si toccano si fondono in una più grande, e se le fondi di fila i punti si moltiplicano. Se una pallina arriva alla linea tratteggiata, il barattolo trabocca e la partita finisce (alla pallina appena lanciata concedo un attimo per trovare la sua gemella). Hai un minuto e mezzo (le palline si lanciano una ogni tanto: scegli bene dove).",
     premio: "da_definire",
     nomePremio: "Dono da definire",
     durataMax: 95,

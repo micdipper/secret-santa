@@ -174,11 +174,11 @@ function tocca(s: StatoBiscotti, g: ReturnType<typeof geometria>, x: number, y: 
 }
 
 // Punti del biscotto per la glassa fatta finora: crescono sempre più in fretta man mano che ci si avvicina alla fine
-// (c al cubo: a metà contorno 12%, a tre quarti 42%, al 90% 73%), e contano la precisione
+// (c alla 2,5: a metà contorno 18%, a tre quarti 49%, al 90% 77%), e contano la precisione (q alla 1,5)
 function puntiGlassa(s: StatoBiscotti) {
   const c = Math.floor(s.p) / N;
   const q = s.su / (s.su + s.fuori * PESO_FUORI || 1);
-  return Math.round(PUNTI * MOLT[s.i] * c * c * c * q * q);
+  return Math.round(PUNTI * MOLT[s.i] * c ** 2.5 * q ** 1.5);
 }
 
 function chiudi(s: StatoBiscotti, completo: boolean, m: Mondo, rovinato = false) {
