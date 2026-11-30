@@ -1,10 +1,28 @@
 #!/usr/bin/env bash
 # Avvia un Postgres locale usa-e-getta (porta 54329), ci carica Supabase finto + tutte le migrazioni.
-# Uso: tests/db/avvia-db.sh   (stampa solo l'ultima riga "pronto")
+# Funziona su Linux e su Mac (Homebrew). Uso: tests/db/avvia-db.sh   (stampa "pronto" alla fine)
+#   tests/db/avvia-db.sh --bin      → stampa la cartella dei programmi di Postgres (usata dai test per trovare psql)
+#   tests/db/avvia-db.sh --esiste   → esce con 0 se su questo computer c'è Postgres, altrimenti con 1
 set -euo pipefail
 RADICE="$(cd "$(dirname "$0")/../.." && pwd)"
-PGBIN="$(ls -d /usr/lib/postgresql/*/bin | sort -V | tail -1)"
-DATI=/tmp/secret-santa-testdb
+
+# dove sta Postgres: PGBIN (se impostato), Linux (apt), Mac (Homebrew), oppure nel PATH
+trova_postgres() {
+  if [ -n "${PGBIN:-}" ] && [ -x "$PGBIN/initdb" ]; then echo "$PGBIN"; return 0; fi
+  local d
+  for d in $(ls -d /usr/lib/postgresql/*/bin 2>/dev/null | sort -V | tail -1) \
+           "$(brew --prefix postgresql@16 2>/dev/null)/bin" /opt/homebrew/opt/postgresql@*/bin /usr/local/opt/postgresql@*/bin \
+           "$(dirname "$(command -v initdb 2>/dev/null || echo /nonexistent/x)")"; do
+    if [ -x "$d/initdb" ]; then echo "$d"; return 0; fi
+  done
+  return 1
+}
+if [ "${1:-}" = "--esiste" ]; then trova_postgres >/dev/null; exit $?; fi
+if [ "${1:-}" = "--bin" ]; then trova_postgres; exit $?; fi   # stampa la cartella dei programmi di Postgres
+PGBIN="$(trova_postgres)" || { echo "Postgres non trovato (Linux: apt install postgresql · Mac: brew install postgresql@16)" >&2; exit 1; }
+export PATH="$PGBIN:$PATH"
+DATI="${TMPDIR:-/tmp}/secret-santa-testdb"
+SOCKET=/tmp   # cartella corta: i socket hanno un limite di lunghezza del percorso
 PORTA=54329
 COME=()
 if [ "$(id -u)" = "0" ]; then COME=(runuser -u postgres --); fi
@@ -14,9 +32,9 @@ if "${COME[@]}" "$PGBIN/pg_ctl" -D "$DATI" status >/dev/null 2>&1; then
 fi
 rm -rf "$DATI"; mkdir -p "$DATI"; chown postgres "$DATI" 2>/dev/null || true
 "${COME[@]}" "$PGBIN/initdb" -D "$DATI" -U postgres --auth=trust >/dev/null
-"${COME[@]}" "$PGBIN/pg_ctl" -D "$DATI" -o "-p $PORTA -k /tmp -c listen_addresses=''" -l "$DATI/log" -w start >/dev/null
+"${COME[@]}" "$PGBIN/pg_ctl" -D "$DATI" -o "-p $PORTA -k $SOCKET -c listen_addresses=''" -l "$DATI/log" -w start >/dev/null
 
-PSQL=(psql -h /tmp -p "$PORTA" -U postgres -v ON_ERROR_STOP=1 -q)
+PSQL=(psql -h "$SOCKET" -p "$PORTA" -U postgres -v ON_ERROR_STOP=1 -q)
 "${PSQL[@]}" -c "create database prova" 
 PSQL+=(-d prova)
 "${PSQL[@]}" -f "$RADICE/tests/db/supabase-finto.sql"

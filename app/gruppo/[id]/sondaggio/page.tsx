@@ -15,7 +15,6 @@ import {
   type Domanda,
   type Parametro,
   type Profilo,
-  type Punti,
 } from "@/lib/totem";
 
 type Totem = { nome: string; descrizione: string; immagine: string | null };
@@ -53,19 +52,11 @@ function Sondaggio() {
       setNomeGruppo(g.name);
       if (g.quiz_salvato_at) {
         const [{ data: q }, { data: t }, { count }] = await Promise.all([
-          supabase.from("quiz_questions").select("id, parametro, ordine, testo, quiz_answers(testo, punti)").eq("group_id", id).order("ordine"),
+          supabase.rpc("get_quiz_editor", { p_group_id: id }),
           supabase.from("quiz_totems").select("profilo, nome, descrizione, immagine").eq("group_id", id),
           supabase.from("quiz_results").select("user_id", { count: "exact", head: true }).eq("group_id", id),
         ]);
-        if (q?.length) {
-          setDomande(
-            q.map((d) => ({
-              parametro: d.parametro as Parametro,
-              testo: d.testo,
-              risposte: Object.fromEntries((d.quiz_answers as { testo: string; punti: number }[]).map((a) => [String(a.punti), a.testo])) as Record<Punti, string>,
-            })),
-          );
-        }
+        if ((q as Domanda[] | null)?.length) setDomande(q as Domanda[]);
         if (t?.length) {
           setTotem((prima) => {
             const nuovo = { ...prima };

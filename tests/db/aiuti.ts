@@ -1,11 +1,15 @@
 import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 
+// cartella dei programmi di Postgres (su Mac con Homebrew non è nel PATH)
+const BIN = execFileSync("bash", ["tests/db/avvia-db.sh", "--bin"], { encoding: "utf8" }).trim();
+const ENV = { ...process.env, PATH: `${BIN}:${process.env.PATH}` };
+
 const PSQL = ["-h", "/tmp", "-p", "54329", "-U", "postgres", "-d", "prova", "-At", "-v", "ON_ERROR_STOP=1", "-q"];
 
 function psql(sql: string): { ok: boolean; out: string; err: string } {
   try {
-    const out = execFileSync("psql", [...PSQL, "-c", sql], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
+    const out = execFileSync("psql", [...PSQL, "-c", sql], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], env: ENV });
     return { ok: true, out: out.trim(), err: "" };
   } catch (e) {
     const x = e as { stderr?: string };

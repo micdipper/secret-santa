@@ -6,5 +6,5 @@ echo "▶ pre-push: tutti i test"
 npm run lint --silent
 npm run typecheck --silent
 npm run test:unit --silent
-if ls /usr/lib/postgresql/*/bin/initdb >/dev/null 2>&1; then npm run test:db --silent; else echo "⚠ Postgres non trovato: test del database saltati qui (li farà la CI)"; fi
+if bash tests/db/avvia-db.sh --esiste; then npm run test:db --silent; else echo "⚠ Postgres non trovato: test del database saltati qui (li farà la CI)"; fi
 npm run test:e2e --silent
