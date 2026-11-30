@@ -45,9 +45,9 @@ jobs:
         run: npx playwright install --with-deps chromium
 
       # Gli hook, come sul computer di chi lavora: se falliscono qui, falliscono anche lì.
-      - name: Hook pre-commit (lint, tipi, test unitari)
+      - name: "Hook pre-commit: lint, tipi, test unitari"
         run: bash .githooks/pre-commit
-      - name: Hook pre-push (tutto: lint, tipi, unitari, database, end-to-end)
+      - name: "Hook pre-push: tutto (lint, tipi, unitari, database, end-to-end)"
         run: bash .githooks/pre-push
 
       - name: Report dei test end-to-end (solo se falliscono)
