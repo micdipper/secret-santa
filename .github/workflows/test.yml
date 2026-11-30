@@ -16,7 +16,7 @@ jobs:
   prove:
     name: prove (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 30
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
@@ -49,6 +49,11 @@ jobs:
         run: bash .githooks/pre-commit
       - name: "Hook pre-push: tutto (lint, tipi, unitari, database, end-to-end)"
         run: bash .githooks/pre-push
+
+      # Gli stessi test end-to-end, ma con ogni risposta del database finto rallentata di 300 ms: trova le attese sbagliate
+      # (un test che "va" solo se tutto è velocissimo) prima che le trovi un telefono lento. Costa circa 4 minuti.
+      - name: "Test end-to-end con risposte rallentate (macchina lenta)"
+        run: npm run test:e2e:lento
 
       - name: Report dei test end-to-end (solo se falliscono)
         if: failure()
