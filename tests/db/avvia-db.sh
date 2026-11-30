@@ -46,4 +46,7 @@ PSQL=(psql -h "$SOCKET" -p "$PORTA" -U postgres -v ON_ERROR_STOP=1 -q)
 PSQL+=(-d prova)
 "${PSQL[@]}" -f "$RADICE/tests/db/supabase-finto.sql"
 for f in "$RADICE"/supabase/migrations/*.sql; do "${PSQL[@]}" -f "$f" >/dev/null; done
+# I tetti del sito (1000 posti, 1200 accessi) valgono anche qui: i test creano centinaia di gruppi e finirebbero "al completo".
+# Nel database di prova si alzano; i test dei tetti li abbassano da soli per un momento (conImpostazione in tests/db/aiuti.ts).
+"${PSQL[@]}" -c "update private.impostazioni set valore = 1000000 where chiave in ('posti_sito', 'accessi_sito')"
 echo "pronto"

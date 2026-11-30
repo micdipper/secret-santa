@@ -44,7 +44,7 @@ export function gruppoConMembri(n: number, { tutti = true }: { tutti?: boolean }
   const nomi = Array.from({ length: n - 1 }, (_, i) => `Amico ${i + 1}`);
   const r = come(
     organizzatore,
-    `select group_id || '|' || invite_code from public.create_group('Gruppo prova', 20, '2026-12-25', null, 'Organizzatrice', 'a', array[${nomi.map((x) => `'${x}'`).join(",")}]::text[])`,
+    `select group_id || '|' || invite_code from public.create_group('Gruppo prova', 20, null, null, 'Organizzatrice', 'a', array[${nomi.map((x) => `'${x}'`).join(",")}]::text[])`,
   );
   if (!r.ok) throw new Error(r.err);
   const [gruppo, invito] = r.out.split("|");
@@ -98,3 +98,10 @@ export const giorno = (n: number) => admin(`select ((now() at time zone 'Europe/
 
 /** Come il servizio del sito (ruolo `service_role`, la chiave segreta che sta solo su Vercel): serve per il lavoro notturno. */
 export const comeServizio = (sql: string) => psql(`set role service_role; ${sql}`);
+
+/** Come `come`, ma con l'orologio dei giochi spostato a `ora` (funziona solo per il ruolo di test, come previsto dal sito: private.adesso()). */
+export const comeAlle = (ora: string, utente: string | null, sql: string) => come(utente, `set giochi.ora_finta = '${ora}'; ${sql}`);
+
+/** Orario di Roma (default mezzogiorno) di un giorno, come testo con fuso: calcolato dal database, quindi giusto anche col cambio d'ora. */
+export const orario = (data: string, ora = "12:00:00") => admin(`select ((date '${data}' + time '${ora}') at time zone 'Europe/Rome')::text`);
+export const piuSecondi = (istante: string, secondi: number) => admin(`select ('${istante}'::timestamptz + interval '${secondi} seconds')::text`);
