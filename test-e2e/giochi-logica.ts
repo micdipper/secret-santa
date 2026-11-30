@@ -6,6 +6,7 @@ import { PASSO, casuale, type Mondo, type Tocco } from "../lib/giochi/base.ts";
 import { doveCade, geometria as geoBarattolo, xValida, type StatoBarattolo } from "../lib/giochi/barattolo.ts";
 import { buono as buonoTombola, geometria as geoTombola, type StatoTombola } from "../lib/giochi/tombola.ts";
 import { appannato, geometria as geoVetro, type StatoVetro } from "../lib/giochi/vetro.ts";
+import { geometria as geoBiscotti, type StatoBiscotti } from "../lib/giochi/biscotti.ts";
 import { geometria as geoCalzini, type StatoCalzini } from "../lib/giochi/calzini.ts";
 import { geometria, type StatoCampanelli } from "../lib/giochi/campanelli.ts";
 import { geometria as geoIntruso, type StatoIntruso } from "../lib/giochi/intruso.ts";
@@ -364,11 +365,42 @@ function botVetro(s: StatoVetro, m: Mondo, caso: () => number, bravura: number):
   return [];
 }
 
+// Gioco 4: il dito parte dal pallino e segue il contorno a una certa velocità. Il fortissimo sta sulla linea; il medio
+// ondeggia e ogni tanto esce, e a volte è troppo lento per finire in tempo.
+const memBiscotti = new WeakMap<StatoBiscotti, { i: number; x: number; y: number; giu: boolean; fase: number }>();
+function botBiscotti(s: StatoBiscotti, m: Mondo, caso: () => number, bravura: number): Tocco[] {
+  if (s.fase !== "gioco") return [];
+  const g = geoBiscotti(m);
+  let b = memBiscotti.get(s);
+  if (!b || b.i !== s.i) {
+    const p0 = g.pos(s.punti_linea[0]);
+    b = { i: s.i, x: p0.x, y: p0.y, giu: false, fase: caso() * 6.28 };
+    memBiscotti.set(s, b);
+  }
+  if (!b.giu) {
+    b.giu = true;
+    return [{ tipo: "giu", id: 1, x: b.x, y: b.y }];
+  }
+  const velocita = (bravura === 1 ? 520 : 260) / 60; // px a fotogramma
+  // punta qualche punto più avanti di dove è arrivata la glassa
+  const j = Math.min(360, s.p + 6);
+  const t = g.pos(s.punti_linea[j]);
+  const ondeggia = bravura === 1 ? 0.1 : 1.8;
+  b.fase += 0.07;
+  const bersaglio = { x: t.x + Math.sin(b.fase * 3.1) * g.tol * ondeggia, y: t.y + Math.cos(b.fase * 2.3) * g.tol * ondeggia };
+  const d = Math.hypot(bersaglio.x - b.x, bersaglio.y - b.y);
+  const k = Math.min(1, velocita / (d || 1));
+  b.x += (bersaglio.x - b.x) * k;
+  b.y += (bersaglio.y - b.y) * k;
+  return [{ tipo: "muovi", id: 1, x: b.x, y: b.y }];
+}
+
 // Un bot per ogni gioco, col NUMERO DEL GIOCO = giorno del calendario (21-25 = i 5 già sul sito)
 const BOT: Record<number, Bot> = {
   1: botBarattolo,
   2: botTombola,
   3: botVetro,
+  4: botBiscotti,
   21: botPalline, 22: botCampanelli, 23: botRegali, 24: botSlitta, 25: botNeve,
   16: botPanettone, 17: botRenna, 18: botCalzini, 19: botIntruso, 20: botPuntale,
 };

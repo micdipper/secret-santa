@@ -5,6 +5,7 @@
 import { NUMERO_GIOCHI } from "./avvento.ts";
 import type { Gioco } from "./base.ts";
 import { barattolo } from "./barattolo.ts";
+import { biscotti } from "./biscotti.ts";
 import { calzini } from "./calzini.ts";
 import { campanelli } from "./campanelli.ts";
 import { intruso } from "./intruso.ts";
@@ -132,6 +133,17 @@ export const GIOCHI_NUOVI: InfoGioco[] = [
     gioco: vetro,
   },
   {
+    n: 4,
+    nome: "Biscotti allo zenzero",
+    indizio: "Un dono in arrivo (da definire).",
+    storia:
+      "Gli elfi hanno sfornato quattro biscotti e ora vanno glassati. Parti dal pallino rosso e segui il contorno col dito, senza uscire dalla linea: più sei preciso e più punti fai, e se finisci prima dello scadere c'è un bonus. Ogni biscotto è più difficile del precedente.",
+    premio: "da_definire",
+    nomePremio: "Dono da definire",
+    durataMax: 125,
+    gioco: biscotti,
+  },
+  {
     n: 16,
     nome: "Affetta il panettone",
     indizio: "Per chi ha sempre freddo alle orecchie.",
@@ -204,6 +216,7 @@ export const REGOLE_SERVER: Record<number, { durataMin: number; durataMax: numbe
   1: { durataMin: 3, durataMax: 95, scoreMax: 60000, puntiAlSecondo: 700 }, // il bot fortissimo arriva a ~41000 e 460 punti/s
   2: { durataMin: 3, durataMax: 65, scoreMax: 3000, puntiAlSecondo: 80 },
   3: { durataMin: 3, durataMax: 185, scoreMax: 1200, puntiAlSecondo: 140 },
+  4: { durataMin: 3, durataMax: 125, scoreMax: 2600, puntiAlSecondo: 300 },
   // blocco E (giochi 16-20): da scrivere in private.regole_gioco con la migrazione F8
   16: { durataMin: 1, durataMax: 50, scoreMax: 4000, puntiAlSecondo: 80 },
   17: { durataMin: 2, durataMax: 600, scoreMax: 15000, puntiAlSecondo: 30 },
