@@ -12,24 +12,8 @@ const POT_Y = 318; // bordo del vaso
 const ALTEZZA_PIANO = 58;
 const PASSO = 38; // quanto si sovrappongono i piani
 
-export type Taglia = { nome: string; palline: number; luci: number; tinsel: number; piani: number };
-// Gli slot seguono le annaffiate ricevute (10 annaffiate = 1 slot pallina), non le persone del gruppo.
-export const TAGLIE = {
-  minuscolo: { nome: "Minuscolo", palline: 6, luci: 2, tinsel: 2, piani: 3 },
-  piccolo: { nome: "Piccolo", palline: 10, luci: 2, tinsel: 2, piani: 4 },
-  medio: { nome: "Medio", palline: 20, luci: 2, tinsel: 2, piani: 5 },
-  grande: { nome: "Grande", palline: 40, luci: 4, tinsel: 4, piani: 7 },
-} satisfies Record<string, Taglia>;
-
-export const COLORI_PALLINE = { vermiglio: "#e5481e", senape: "#e9a81c", rosa: "#f4a9c4", crema: "#f3e8cf", azzurro: "#7fb8d8" } as const;
-export const COLORI_LUCI = { verde: "#5fd16a", rosso: "#ff4b3a", oro: "#ffcf4a", bianco: "#fffbe8" } as const;
-export const COLORI_TINSEL = { rosso: "#e5481e", verde: "#7bd36a", argento: "#d7dde3", oro: "#f0c24a" } as const;
-export type ColorePallina = keyof typeof COLORI_PALLINE;
-export type ColoreLuce = keyof typeof COLORI_LUCI;
-export type ColoreTinsel = keyof typeof COLORI_TINSEL;
-export type FormaPallina = "tonda" | "goccia" | "stella" | "cuore" | "campana";
-export type Pallina = { forma: FormaPallina; colore: ColorePallina | "olo" | "luminosa" };
-export const FORME: FormaPallina[] = ["tonda", "goccia", "stella", "cuore", "campana"];
+export * from "@/lib/albero";
+import { COLORI_LUCI, COLORI_PALLINE, COLORI_TINSEL, type ColoreLuce, type ColoreTinsel, type Pallina, type Taglia } from "@/lib/albero";
 
 // Da mettere UNA volta nella pagina: gradienti e aloni usati da tutti i disegni.
 export function DefsAlbero() {
@@ -141,10 +125,9 @@ function Cappuccio({ x, y, r }: { x: number; y: number; r: number }) {
   );
 }
 
-// Una pallina. (x, y) è il centro; r il raggio. `cucita` aggiunge il filo tratteggiato (solo se grande).
-export function PallinaSvg({ x, y, r, p, cucita = false, spenta = false }: { x: number; y: number; r: number; p: Pallina; cucita?: boolean; spenta?: boolean }) {
+// Una pallina. (x, y) è il centro; r il raggio.
+export function PallinaSvg({ x, y, r, p, spenta = false }: { x: number; y: number; r: number; p: Pallina; spenta?: boolean }) {
   const fill = p.colore === "olo" ? "url(#alb-olo)" : p.colore === "luminosa" ? "#ffe27a" : COLORI_PALLINE[p.colore];
-  const scuro = p.colore === "crema" || p.colore === "luminosa" || p.colore === "olo" ? "#7a5b1d" : "#000";
   const forma = (() => {
     switch (p.forma) {
       case "goccia":
@@ -170,7 +153,6 @@ export function PallinaSvg({ x, y, r, p, cucita = false, spenta = false }: { x: 
       {p.colore === "luminosa" && <circle cx={x} cy={y} r={r * 3.2} fill="url(#alb-alone)" />}
       {forma}
       <ellipse cx={x - r * 0.35} cy={y - r * 0.3} rx={r * 0.28} ry={r * 0.45} transform={`rotate(30 ${x - r * 0.35} ${y - r * 0.3})`} fill="#fff" opacity=".55" />
-      <circle cx={x} cy={y} r={r * 0.62} fill="none" stroke={scuro} strokeOpacity={cucita ? 0.35 : 0} strokeWidth="1" strokeDasharray="3 3" />
       <Cappuccio x={x} y={y} r={r} />
     </g>
   );
@@ -414,8 +396,8 @@ export function ScatoloneAperto({ className, extra = true }: { className?: strin
       <rect x="36" y="46" width="228" height="158" rx="3" fill="#7a6339" />
       <path d="M150 46 V204 M36 125 H264" stroke={KRAFT} strokeWidth="6" strokeLinecap="round" />
       {/* palline */}
-      <PallinaSvg x={74} y={92} r={16} p={{ forma: "tonda", colore: "vermiglio" }} cucita />
-      <PallinaSvg x={116} y={84} r={16} p={{ forma: "stella", colore: "senape" }} cucita />
+      <PallinaSvg x={74} y={92} r={16} p={{ forma: "tonda", colore: "vermiglio" }} />
+      <PallinaSvg x={116} y={84} r={16} p={{ forma: "stella", colore: "senape" }} />
       {/* luce */}
       <g>
         <path d="M172 98 q28 22 62 -2" fill="none" stroke="#1c241d" strokeWidth="1.600" />
