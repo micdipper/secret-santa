@@ -46,6 +46,7 @@ test("le pagine protette non si rompono senza accesso (gruppo inesistente)", asy
 
 // Segue l'elenco vero della sala prove: ogni prova che verrà aggiunta in futuro viene controllata da sola.
 test("ogni prova linkata dalla sala prove si apre senza errori di codice e senza scorrimento orizzontale", async ({ page }) => {
+  test.setTimeout(180_000); // visita tutte le prove una dopo l'altra: più ne aggiungiamo, più ci vuole
   await page.goto("/prove");
   const indirizzi = await page.locator("main a[href^='/']").evaluateAll((a) => [...new Set(a.map((x) => (x as HTMLAnchorElement).getAttribute("href")!))]);
   expect(indirizzi.length).toBeGreaterThanOrEqual(6);

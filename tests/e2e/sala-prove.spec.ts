@@ -90,8 +90,8 @@ test("estrazione di prova: mostra chi regala a chi, in cerchio", async ({ page }
   });
   await page.goto("/prove/estrazione");
   await page.getByRole("button", { name: "Estrai", exact: true }).click();
-  await expect(page.getByText("regala a").first()).toBeVisible();
-  expect(await page.getByText("regala a").count()).toBe(corpo!.p_n);
+  // le righe del risultato sono <li>: la frase di istruzioni sopra contiene "regala a" ma non è una riga
+  await expect(page.locator("li", { hasText: "regala a" })).toHaveCount(corpo!.p_n);
   await expect(page.getByRole("button", { name: "Estrai di nuovo" })).toBeVisible();
 });
 
