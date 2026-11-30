@@ -63,3 +63,19 @@ test("ogni prova linkata dalla sala prove si apre senza errori di codice e senza
     page.off("pageerror", ascolta);
   }
 });
+
+// Le Novità di prova mostrano orari ("4 min fa", "ieri", una data): il testo dipende dall'ora e dal fuso di chi guarda.
+// Il server non può scriverlo uguale al telefono, quindi l'elenco compare solo dopo il caricamento (errore React #418 trovato sul Mac).
+for (const fuso of ["UTC", "Pacific/Auckland", "America/Los_Angeles", "Europe/Rome"]) {
+  test(`/prove/novita non dà errori di codice con il telefono nel fuso ${fuso}`, async ({ browser }) => {
+    const ctx = await browser.newContext({ timezoneId: fuso, viewport: { width: 375, height: 800 } });
+    const page = await ctx.newPage();
+    const errori: string[] = [];
+    page.on("pageerror", (e) => errori.push(e.message));
+    await page.goto("http://localhost:3100/prove/novita");
+    await expect(page.getByText("Pandoro forever")).toBeVisible();
+    await page.waitForTimeout(500);
+    expect(errori).toEqual([]);
+    await ctx.close();
+  });
+}

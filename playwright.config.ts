@@ -16,7 +16,7 @@ export default defineConfig({
   webServer: {
     command: "npm run build && NODE_USE_ENV_PROXY=1 npx next start -p 3100",
     url: "http://localhost:3100",
-    reuseExistingServer: !process.env.CI,
+    reuseExistingServer: false, // sempre un sito appena costruito: mai provare per sbaglio una versione vecchia rimasta accesa
     timeout: 300_000,
   },
 });
