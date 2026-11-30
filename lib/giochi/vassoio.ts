@@ -12,13 +12,18 @@ const BISCOTTI_MAX = 16;
 const SPESSORE = 0.05; // altezza di un biscotto (in larghezze)
 const LARGHEZZA_BISCOTTO = 0.2;
 export const GRAVITA = 0.3; // intensità dell'instabilità (g in larghezze al secondo quadrato)
-const ANGOLO_MAX = 0.85; // rad: oltre questo la pila cade
+const ANGOLO_MAX = 1.0; // rad: oltre questo la pila cade
 const ATTRITO = 0.8; // smorzamento dell'oscillazione
 const MOLLA = 20; // quanto il vassoio segue il dito (rad/s): morbido, senza rimbalzi
-const LIMITE_X = 0.4; // il vassoio sta tra −0,4 e +0,4
+const LIMITE_X = 0.5; // il vassoio può andare da bordo a bordo
 const VENTO = [0.12, 0.025]; // rad/s²: [base, in più per biscotto]
 const COLPO_BISCOTTO = 0.12; // rad/s: scossa quando ne cade uno nuovo (diviso per sqrt(n))
 const PUNTI_BISCOTTO = 50;
+// Rete di salvataggio: quando la pila pende molto (oltre SOGLIA_AIUTO) cade molto più piano e si smorza di più,
+// così c'è il tempo di rimettere il vassoio sotto di lei
+const SOGLIA_AIUTO = 0.28; // rad
+const AIUTO_MAX = 0.8; // quanto si riduce la caduta al massimo (0-1)
+const ATTRITO_AIUTO = 2.2; // smorzamento extra a fondo scala
 const TETTO = 100; // s: fine comunque
 
 export type StatoVassoio = {
@@ -99,7 +104,8 @@ export const vassoio: Gioco<StatoVassoio> = {
     // la pila: pendolo rovesciato sul vassoio che accelera, più il vento
     const L = altezzaMedia(s.n);
     const vento = (VENTO[0] + VENTO[1] * s.n) * (Math.sin(s.t * 2.1 + s.fase_vento[0]) * 0.5 + Math.sin(s.t * 3.7 + s.fase_vento[1]) * 0.35 + Math.sin(s.t * 1.5 + s.fase_vento[2]) * 0.4);
-    const acc = (GRAVITA / L) * Math.sin(s.th) - (accVassoio / L) * Math.cos(s.th) - ATTRITO * s.om + vento;
+    const aiuto = limita((Math.abs(s.th) - SOGLIA_AIUTO) / (ANGOLO_MAX - SOGLIA_AIUTO), 0, 1);
+    const acc = (GRAVITA / L) * Math.sin(s.th) * (1 - AIUTO_MAX * aiuto) - (accVassoio / L) * Math.cos(s.th) - (ATTRITO + ATTRITO_AIUTO * aiuto) * s.om + vento;
     s.om += acc * dt;
     s.th += s.om * dt;
 
@@ -187,8 +193,8 @@ export const vassoio: Gioco<StatoVassoio> = {
     ctx.fill();
 
     // allarme: la pila è quasi al limite
-    if (rischio > 0.6 && !riduci) {
-      ctx.fillStyle = `rgba(229,72,30,${(rischio - 0.6) * 0.8})`;
+    if (Math.abs(s.th) > 0.22 && !riduci) {
+      ctx.fillStyle = `rgba(229,72,30,${limita((Math.abs(s.th) - 0.22) * 3, 0, 1)})`;
       ctx.font = `700 22px ${stile.fontTitoli}`;
       ctx.textAlign = "center";
       ctx.fillText(s.th > 0 ? "→ vai a destra!" : "← vai a sinistra!", m.w / 2, g.vassoio - 40 - s.n * SPESSORE * W);

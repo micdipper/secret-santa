@@ -567,7 +567,7 @@ function botVassoio(s: StatoVassoio, m: Mondo, caso: () => number, bravura: numb
     const aCmd = K1 * th + K2 * om + 0.2 * s.x + 0.8 * s.v;
     u = s.x + (aCmd + 2 * 20 * s.v) / (20 * 20) + (bravura === 1 ? 0 : (caso() - 0.5) * 0.004);
   }
-  const x = g.xSchermo(Math.max(-0.4, Math.min(0.4, u)));
+  const x = g.xSchermo(Math.max(-0.5, Math.min(0.5, u)));
   if (!b.giu) {
     b.giu = true;
     return [{ tipo: "giu", id: 1, x, y: g.guida }];
