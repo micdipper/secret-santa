@@ -9,19 +9,21 @@ const GW = 20; // celle di appannato in larghezza
 const GH = 32; // ... e in altezza
 const GIRI = 8;
 const VITE = 3;
-const OGGETTI = [4, 4, 5, 5, 6, 6, 7, 7]; // quanti oggetti nascosti per ogni giro
+const OGGETTI = [5, 5, 6, 6, 7, 7, 8, 8]; // quanti oggetti nascosti per ogni giro
 const PANNO = 100;
-const SPESA_VETRO = 0.4; // il panno basta per pulire questa parte del vetro (se si strofina sempre su celle nuove)
+const SPESA_VETRO = 0.5; // il panno basta per pulire questa parte del vetro (se si strofina sempre su celle nuove)
 const RAGGIO = 0.085; // raggio del panno, in larghezze della finestra
-const FORZA = 0.3; // quanto appanna in meno un passaggio
-const RIAPPANNA = 0.045; // al secondo
-const VISIBILE = 0.5; // sotto questo appannamento l'oggetto si vede e si può toccare
-const SBAGLIO_PANNO = 15;
-const PUNTI = 40; // + il panno che resta (0-100)
+const FORZA = 0.25; // quanto appanna in meno un passaggio
+const RIAPPANNA = 0.07; // al secondo
+const VISIBILE = 0.3; // sotto questo appannamento l'oggetto si vede e si può toccare
+const SBAGLIO_PANNO = 25;
+const PUNTI = 40; // + il panno che resta (0-100) + 3 per ogni secondo avanzato (così i pareggi sono rari)
+const TEMPO_GIRO = [26, 24, 23, 22, 21, 20, 19, 18]; // s per trovare l'oggetto: il tempo scade = giro perso
+const PUNTI_SECONDO = 3;
 const PAUSA = 1.2; // s tra un giro e l'altro
 const TOCCO_MAX = 0.35; // s e
 const TOCCO_SPOSTA = 12; // px: un tocco, non una strofinata
-const TETTO = 180; // s: fine comunque
+const TETTO = 200; // s: fine comunque
 
 export const NOMI = ["la stella", "la campana", "la calza", "il bastoncino", "il regalo", "l'albero", "il pupazzo", "il cuore"];
 
@@ -91,6 +93,8 @@ function nuovoGiro(s: StatoVetro) {
 
 // Quanto è appannato il vetro in un punto (u, v)
 export const appannato = (s: StatoVetro, u: number, v: number) => s.nebbia[Math.min(GH - 1, Math.floor(v * GH)) * GW + Math.min(GW - 1, Math.floor(u * GW))];
+
+const tempoGiro = (s: StatoVetro) => Math.max(0, TEMPO_GIRO[Math.min(s.giro, TEMPO_GIRO.length - 1)] - (s.t - s.nato));
 
 // Un passaggio del panno in (px, py): toglie appannato e consuma panno
 function stampa(s: StatoVetro, g: ReturnType<typeof geometria>, px: number, py: number) {
@@ -192,7 +196,7 @@ export const vetro: Gioco<StatoVetro> = {
     for (let k = 0; k < s.nebbia.length; k++) if (s.nebbia[k] < 1) s.nebbia[k] = Math.min(1, s.nebbia[k] + RIAPPANNA * dt);
     s.versione++;
 
-    if (s.panno <= 0 && !s.dito) {
+    if ((s.panno <= 0 && !s.dito) || tempoGiro(s) <= 0) {
       // panno finito: giro perso
       s.vite--;
       s.conti.falliti++;
@@ -205,7 +209,7 @@ export const vetro: Gioco<StatoVetro> = {
   },
 
   finito: (s) => s.fine,
-  hud: (s) => ({ punteggio: s.punti, vite: s.vite, viteMax: VITE, etichetta: `${Math.min(GIRI, s.giro + 1)}/${GIRI}` }),
+  hud: (s) => ({ punteggio: s.punti, tempo: s.fase === "gioco" ? tempoGiro(s) : 0, vite: s.vite, viteMax: VITE, etichetta: `${Math.min(GIRI, s.giro + 1)}/${GIRI}` }),
   eventi: (s) => s.eventi,
   stats: (s) => ({ ...s.conti }),
 
@@ -307,7 +311,7 @@ function scegli(s: StatoVetro, g: ReturnType<typeof geometria>, x: number, y: nu
   const o = s.oggetti[k];
   const p = g.pos(o);
   if (k === s.bersaglio) {
-    const punti = PUNTI + Math.round(s.panno);
+    const punti = PUNTI + Math.round(s.panno) + Math.round(tempoGiro(s) * PUNTI_SECONDO);
     s.punti += punti;
     s.conti.trovati++;
     s.riuscito = true;

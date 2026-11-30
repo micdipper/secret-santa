@@ -3,28 +3,29 @@
 // Due palline uguali che si toccano si fondono in una più grande (più fusioni di fila = moltiplicatore).
 // Finisce a tempo, o se le palline restano sopra la linea per 2 secondi. Fisica scritta da noi, a passo fisso.
 // La logica lavora in "unità del barattolo" (larghezza 1000): non dipende dalle misure dello schermo.
-import { casuale, limita, type Evento, type Gioco, type Mondo, type Tocco } from "./base.ts";
+import { casuale, limita, stile, type Evento, type Gioco, type Mondo, type Tocco } from "./base.ts";
 
 // ----- costanti (taratura) -----
 const DURATA = 90; // s
-const L = 1000; // larghezza interna del barattolo (unità)
+const L = 800; // larghezza interna del barattolo (unità): stretto, così la mira conta
 const ALTO = 1250; // altezza (unità), dall'aria sopra al fondo
 const LINEA = 200; // la linea da non superare
 const Y_LANCIO = 100; // dove sta la pallina in mano
-const RAGGI = [34, 46, 60, 77, 97, 120, 148, 182];
-const PUNTI_FUSIONE = [0, 10, 25, 50, 100, 200, 400, 800]; // per la pallina che nasce (indice = misura)
-const PUNTI_FINALE = 2000; // due palline più grandi che si fondono: spariscono
+export const RAGGI = [64, 85, 108, 133, 161, 191, 223, 257];
+const PUNTI_FUSIONE = [0, 10, 25, 50, 100, 200, 400, 800]; // per la pallina che nasce (indice = misura); la più grande non si fonde più: resta nel barattolo
 const GRAVITA = 3600;
 const VEL_MAX = 2200;
 const SOTTOPASSI = 3;
 const ITERAZIONI = 4;
 const RIMBALZO = 0.08; // quasi niente: le palline si posano, non saltellano
 const ATTRITO_PIANO = 0.985;
-const ATTESA_LANCIO = 0.45; // s tra un lancio e la pallina successiva in mano
+const ATTESA_LANCIO = 1.5; // s tra un lancio e la pallina successiva in mano
+const IMMUNE = 0.45; // s dopo una fusione in cui la nuova pallina non può fondersi ancora (niente reazioni a catena automatiche)
 const CRESCE = 0.2; // s: la pallina nata da una fusione si allarga piano
-const FINESTRA_CATENA = 1.3; // s entro cui una fusione conta come "di fila"
-const MOLT_MAX = 4;
-const ALLARME_MAX = 2; // s sopra la linea e si perde
+const FINESTRA_CATENA = 1.3; // s entro cui una fusione conta come "di fila" (e solo se nata dallo stesso lancio: un nuovo lancio azzera la catena)
+const ALTO_COMANDO = 104; // px sotto il barattolo: la guida a scorrimento per le dita
+const MOLT_MAX = 3;
+const ALLARME_MAX = 1.6; // s sopra la linea e si perde
 const PESI_LANCIO = [4, 3, 2, 1]; // si lanciano solo le prime 4 misure
 
 export type Palla = { id: number; liv: number; x: number; y: number; vx: number; vy: number; nata: number; lanciata: number; fusa: boolean };
@@ -49,8 +50,11 @@ export type StatoBarattolo = {
 
 // Dove sta il barattolo sullo schermo (anche per il bot)
 export function geometria(m: Mondo) {
-  const scala = Math.min((m.w - 32) / L, (m.h - m.sopra - m.sotto - 12) / ALTO);
-  return { scala, x0: (m.w - L * scala) / 2, y0: m.sopra + 6 };
+  const scala = Math.min((m.w - 32) / L, (m.h - m.sopra - m.sotto - 12 - ALTO_COMANDO) / ALTO);
+  const x0 = (m.w - L * scala) / 2;
+  const y0 = m.sopra + 6;
+  // la guida a scorrimento: una barra sotto il barattolo, larga quanto lui
+  return { scala, x0, y0, guida: { y: y0 + ALTO * scala + ALTO_COMANDO / 2, x0, x1: x0 + L * scala } };
 }
 
 const pesca = (s: StatoBarattolo) => {
@@ -117,7 +121,7 @@ function passoFisica(s: StatoBarattolo, dt: number) {
           b.vy += (imp * ny) / mb;
         }
         // due uguali che si toccano: si fondono (a fine passo)
-        if (a.liv === b.liv && !a.fusa && !b.fusa && d < somma + 1.5) {
+        if (a.liv === b.liv && a.liv < RAGGI.length - 1 && !a.fusa && !b.fusa && d < somma + 0.5 && s.t - a.nata > IMMUNE && s.t - b.nata > IMMUNE) {
           a.fusa = b.fusa = true;
           fusione.push([a, b]);
         }
@@ -162,12 +166,6 @@ function fondi(s: StatoBarattolo, fusione: [Palla, Palla][], g: ReturnType<typeo
     const molt = Math.min(MOLT_MAX, s.catena);
     s.conti.fusioni++;
     s.conti.catenaMax = Math.max(s.conti.catenaMax, s.catena);
-    if (a.liv === RAGGI.length - 1) {
-      const p = PUNTI_FINALE * molt;
-      s.punti += p;
-      s.eventi.push({ tipo: "finale", x: g.x0 + x * g.scala, y: g.y0 + y * g.scala, testo: `+${p}`, livello: a.liv });
-      continue;
-    }
     const liv = a.liv + 1;
     s.conti.massima = Math.max(s.conti.massima, liv);
     const p = PUNTI_FUSIONE[liv] * molt;
@@ -226,6 +224,7 @@ export const barattolo: Gioco<StatoBarattolo> = {
         if (s.mano >= 0) {
           s.palle.push({ id: s.prossimoId++, liv: s.mano, x: s.x, y: Y_LANCIO, vx: 0, vy: 0, nata: s.t, lanciata: s.t, fusa: false });
           s.conti.lanci++;
+          s.catena = 0;
           s.eventi.push({ tipo: "lancio" });
           s.mano = -1;
           s.pronta_da = s.t + ATTESA_LANCIO;
@@ -331,6 +330,50 @@ export const barattolo: Gioco<StatoBarattolo> = {
       pallina(ctx, b.liv, b.x + b.vx * anticipo * (1 / 60), b.y + b.vy * anticipo * (1 / 60), r * sc, 1);
     }
     ctx.restore();
+
+    // la guida a scorrimento: tieni il dito qui sotto, la pallina ti segue; lascia per farla cadere
+    const gd = geometria(m).guida;
+    ctx.lineCap = "round";
+    ctx.lineWidth = 44;
+    ctx.strokeStyle = "rgba(251,246,234,.16)";
+    ctx.beginPath();
+    ctx.moveTo(gd.x0 + 22, gd.y);
+    ctx.lineTo(gd.x1 - 22, gd.y);
+    ctx.stroke();
+    ctx.lineWidth = 3;
+    ctx.setLineDash([4, 10]);
+    ctx.strokeStyle = "rgba(251,246,234,.5)";
+    ctx.beginPath();
+    ctx.moveTo(gd.x0 + 30, gd.y);
+    ctx.lineTo(gd.x1 - 30, gd.y);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    // frecce ai lati (spariscono mentre si tiene la pallina)
+    ctx.fillStyle = "rgba(251,246,234,.6)";
+    ctx.font = `700 22px ${stile.fontTitoli}`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    if (s.tiene === null) {
+      ctx.fillText("‹", gd.x0 + 22, gd.y - 2);
+      ctx.fillText("›", gd.x1 - 22, gd.y - 2);
+    }
+    // il pomello in rilievo (è l'unica cosa da toccare): spessore sotto, e dentro la pallina in mano
+    const kx = limita(geometria(m).x0 + s.x * geometria(m).scala, gd.x0 + 22, gd.x1 - 22);
+    const premuto = s.tiene !== null ? 3 : 0;
+    ctx.fillStyle = "#cdbb94";
+    ctx.beginPath();
+    ctx.arc(kx, gd.y + 4, 24, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#fbf6ea";
+    ctx.beginPath();
+    ctx.arc(kx, gd.y + premuto, 24, 0, Math.PI * 2);
+    ctx.fill();
+    if (s.mano >= 0) pallina(ctx, s.mano, kx, gd.y + premuto, 14, 1);
+    if (s.tiene === null && s.mano >= 0) {
+      ctx.fillStyle = "rgba(251,246,234,.75)";
+      ctx.font = `700 14px ${stile.fontTitoli}`;
+      ctx.fillText("trascina e lascia", m.w / 2, gd.y + 44);
+    }
   },
 
   effetto(e, fx) {
@@ -339,10 +382,6 @@ export const barattolo: Gioco<StatoBarattolo> = {
       fx.scoppio(e.x!, e.y!, ["#f6c94a", "#fbf6ea", "#e5481e"], 6 + (e.livello ?? 0) * 3, { velocita: 160, gravita: 380, dimensione: 3 });
       fx.testo(e.x!, e.y! - 26, e.testo!, "#f6c94a", 22);
       fx.suono("colpo", e.livello ?? 0);
-    } else if (e.tipo === "finale") {
-      fx.scoppio(e.x!, e.y!, ["#f6c94a", "#fbf6ea", "#e5481e", "#2f5d8a"], 40, { velocita: 320 });
-      fx.testo(e.x!, e.y! - 30, e.testo!, "#f6c94a", 34);
-      fx.suono("record");
     } else if (e.tipo === "fine") fx.suono("fineGioco");
   },
 };

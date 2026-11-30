@@ -6,15 +6,18 @@ import { casuale, limita, type Evento, type Gioco, type Mondo, type Tocco } from
 
 // ----- costanti (taratura) -----
 const N = 360; // punti lungo il contorno
-const TEMPI = [22, 28, 28, 32]; // s per biscotto
+const TEMPI = [15, 21, 21, 25]; // s per biscotto
 const MOLT = [1, 1.2, 1.4, 1.6]; // punti per biscotto, in più per i più difficili
-const TOLLERANZA = 0.09; // in "raggi" del biscotto: oltre questa distanza dalla linea si sbava
-const FINESTRA = 30; // punti del contorno "avanti" in cui il dito può trovare la linea
-const INDIETRO = 6; // ... e indietro
+const TOLLERANZA = 0.055; // in "raggi" del biscotto: oltre questa distanza dalla linea si sbava
+const FINESTRA = 10; // punti del contorno "avanti" in cui il dito può trovare la linea
+const INDIETRO = 3; // ... e indietro
 const PUNTI = 300;
 const PUNTI_TEMPO = 4; // per ogni secondo che avanza
 const PAUSA = 1.3; // s tra un biscotto e l'altro
-const SBAVATURE = 220; // quante macchie ricordare (per il disegno)
+const SBAVATURE = 220; // quante macchie ricordare (per il disegno: le più vecchie vengono rimpiazzate)
+const MAX_FUORI = 0.4; // lunghezza (in raggi) che si può sbavare: oltre, la glassa è rovinata e il biscotto finisce
+const CANCELLA = 90; // punti di glassa che spariscono per ogni raggio di sbavatura (si rifà il pezzo)
+const PESO_FUORI = 20; // nella precisione, un pezzo fuori vale come tanti pezzi sulla linea
 
 export type StatoBiscotti = {
   caso: () => number;
@@ -143,8 +146,9 @@ const tempoRimasto = (s: StatoBiscotti) => Math.max(0, TEMPI[s.i] - (s.t - s.nat
 // Un punto toccato: sulla linea (avanza) o fuori (sbava)
 function tocca(s: StatoBiscotti, g: ReturnType<typeof geometria>, x: number, y: number, daPrima: { x: number; y: number } | null) {
   const L = s.punti_linea;
-  const j0 = Math.max(0, s.p - INDIETRO);
-  const j1 = Math.min(N, s.p + FINESTRA);
+  const pf = Math.floor(s.p);
+  const j0 = Math.max(0, pf - INDIETRO);
+  const j1 = Math.min(N, pf + FINESTRA);
   let meglio = -1;
   let d2 = Infinity;
   for (let j = j0; j <= j1; j++) {
@@ -161,13 +165,17 @@ function tocca(s: StatoBiscotti, g: ReturnType<typeof geometria>, x: number, y: 
     s.su += unita;
   } else {
     s.fuori += unita;
-    if (daPrima && s.sbavature.length < SBAVATURE) s.sbavature.push([(x - g.cx) / g.raggio, (y - g.cy) / g.raggio]);
+    s.p = Math.max(0, s.p - unita * CANCELLA); // sbavare cancella un po' di glassa già fatta
+    if (daPrima) {
+      if (s.sbavature.length >= SBAVATURE) s.sbavature.shift();
+      s.sbavature.push([(x - g.cx) / g.raggio, (y - g.cy) / g.raggio]);
+    }
   }
 }
 
-function chiudi(s: StatoBiscotti, completo: boolean, m: Mondo) {
-  const c = s.p / N;
-  const q = s.su / (s.su + s.fuori * 2 || 1);
+function chiudi(s: StatoBiscotti, completo: boolean, m: Mondo, rovinato = false) {
+  const c = Math.floor(s.p) / N;
+  const q = s.su / (s.su + s.fuori * PESO_FUORI || 1);
   let p = Math.round(PUNTI * MOLT[s.i] * c * c * q * q);
   if (completo) p += Math.round(tempoRimasto(s) * PUNTI_TEMPO * MOLT[s.i]);
   s.punti += p;
@@ -177,7 +185,7 @@ function chiudi(s: StatoBiscotti, completo: boolean, m: Mondo) {
   s.fase = "esito";
   s.fase_t = s.t;
   s.dito = null;
-  s.eventi.push({ tipo: completo ? "completo" : "tempo", x: m.w / 2, y: m.h / 2, testo: `+${p}`, livello: Math.round(q * 10) });
+  s.eventi.push({ tipo: completo ? "completo" : rovinato ? "rovinato" : "tempo", x: m.w / 2, y: m.h / 2, testo: `+${p}`, livello: Math.round(q * 10) });
 }
 
 export const biscotti: Gioco<StatoBiscotti> = {
@@ -239,6 +247,7 @@ export const biscotti: Gioco<StatoBiscotti> = {
       } else if (tc.tipo === "su" && s.dito?.id === tc.id) s.dito = null;
     }
     if (s.p >= N - 1) chiudi(s, true, m);
+    else if (s.fuori > MAX_FUORI) chiudi(s, false, m, true);
     else if (tempoRimasto(s) <= 0) chiudi(s, false, m);
   },
 
@@ -296,17 +305,17 @@ export const biscotti: Gioco<StatoBiscotti> = {
     }
     // la glassa già fatta
     if (s.p > 0) {
-      traccia(0, s.p);
+      traccia(0, Math.floor(s.p));
       ctx.lineWidth = Math.max(6, g.tol * 0.8);
       ctx.strokeStyle = "#fbf6ea";
       ctx.stroke();
-      traccia(0, s.p);
+      traccia(0, Math.floor(s.p));
       ctx.lineWidth = Math.max(2, g.tol * 0.25);
       ctx.strokeStyle = "rgba(255,255,255,.9)";
       ctx.stroke();
     }
     // il pallino di partenza (e di arrivo): grande finché non si parte, poi segue la punta
-    const punta = g.pos(L[s.p]);
+    const punta = g.pos(L[Math.floor(s.p)]);
     const parte = g.pos(L[0]);
     if (s.p < 4) {
       const pulsa = riduci ? 0 : 3 * Math.sin(s.t * 4);
@@ -331,6 +340,11 @@ export const biscotti: Gioco<StatoBiscotti> = {
       fx.scoppio(e.x!, e.y!, ["#fbf6ea", "#f6c94a", "#e5481e"], 30, { velocita: 280 });
       fx.testo(e.x!, e.y! - 10, e.testo!, "#f6c94a", 34);
       fx.suono("record");
+    } else if (e.tipo === "rovinato") {
+      fx.trema(8);
+      fx.testo(e.x!, e.y! - 40, "glassa rovinata!", "#e5481e", 26);
+      fx.testo(e.x!, e.y! + 10, e.testo!, "#fbf6ea", 26);
+      fx.suono("sbaglio");
     } else if (e.tipo === "tempo") {
       fx.testo(e.x!, e.y! - 10, e.testo!, "#fbf6ea", 30);
       fx.suono("tic");

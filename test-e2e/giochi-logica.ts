@@ -3,7 +3,7 @@
 // Migliaia di partite con semi diversi: niente NaN, la partita finisce sempre,
 // stesso seme = stessa partita, punteggi dentro i limiti del server (REGOLE_SERVER).
 import { PASSO, casuale, type Mondo, type Tocco } from "../lib/giochi/base.ts";
-import { doveCade, geometria as geoBarattolo, xValida, type StatoBarattolo } from "../lib/giochi/barattolo.ts";
+import { RAGGI as RAGGI_BARATTOLO, barattolo, geometria as geoBarattolo, xValida, type StatoBarattolo } from "../lib/giochi/barattolo.ts";
 import { buono as buonoTombola, geometria as geoTombola, type StatoTombola } from "../lib/giochi/tombola.ts";
 import { appannato, geometria as geoVetro, type StatoVetro } from "../lib/giochi/vetro.ts";
 import { geometria as geoBiscotti, type StatoBiscotti } from "../lib/giochi/biscotti.ts";
@@ -257,9 +257,21 @@ const botPuntale: Bot = (s: StatoPuntale, m, caso, bravura) => {
   return [];
 };
 
-// Gioco 1: il bot lascia cadere la pallina sopra una sua uguale (la più in basso); se non c'è, dove si posa più in basso.
-// Il medio sbaglia la mira e ogni tanto lascia cadere a caso.
+// Gioco 1: il bot prova mentalmente 9 punti dove lasciar cadere la pallina (simula 1,5 secondi di fisica su una copia)
+// e sceglie quello che dà più punti e tiene le palline più in basso. Il medio sceglie tra i 3 migliori con errore di mira.
 let mano_giu = false;
+function provaLancio(s: StatoBarattolo, m: Mondo, x: number) {
+  const c: StatoBarattolo = { ...s, caso: () => 0.5, palle: s.palle.map((p) => ({ ...p })), eventi: [], conti: { ...s.conti } };
+  const punti0 = c.punti;
+  barattolo.aggiorna(c, PASSO, [{ tipo: "giu", id: 9, x: geoBarattolo(m).x0 + x * geoBarattolo(m).scala, y: 200 }], m);
+  barattolo.aggiorna(c, PASSO, [{ tipo: "su", id: 9, x: geoBarattolo(m).x0 + x * geoBarattolo(m).scala, y: 200 }], m);
+  for (let i = 0; i < 90; i++) {
+    barattolo.aggiorna(c, PASSO, [], m);
+    c.eventi.length = 0;
+  }
+  const cima = Math.min(1250, ...c.palle.map((p) => p.y - RAGGI_BARATTOLO[p.liv]));
+  return c.punti - punti0 + (cima - 700) * 0.6 - (c.fine ? 5000 : 0);
+}
 function botBarattolo(s: StatoBarattolo, m: Mondo, caso: () => number, bravura: number): Tocco[] {
   const g = geoBarattolo(m);
   const sx = (x: number) => g.x0 + x * g.scala;
@@ -268,29 +280,17 @@ function botBarattolo(s: StatoBarattolo, m: Mondo, caso: () => number, bravura: 
     return [{ tipo: "su", id: 1, x: sx(s.x), y: 200 }];
   }
   if (s.mano < 0 || s.t < s.pronta_da || s.tiene !== null) return [];
-  // aspetta che il barattolo si calmi (il fortissimo meno)
-  const fermo = s.palle.every((b) => Math.hypot(b.vx, b.vy) < (bravura === 1 ? 400 : 150));
-  if (!fermo) return [];
   const liv = s.mano;
-  let meglio = s.x;
-  const uguali = s.palle.filter((b) => b.liv === liv).sort((a, b) => b.y - a.y);
-  if (uguali.length) meglio = uguali[0].x;
-  else {
-    let migliore = -1;
-    for (let x = 0; x <= 1000; x += 25) {
-      const xx = xValida(liv, x);
-      // bassa e vicina a una pallina di una misura in più o in meno
-      let punti = doveCade(s, liv, xx);
-      if (s.palle.some((b) => Math.abs(b.liv - liv) === 1 && Math.abs(b.x - xx) < 150)) punti += 60;
-      if (punti > migliore) {
-        migliore = punti;
-        meglio = xx;
-      }
-    }
+  const valutati: { x: number; v: number }[] = [];
+  for (let i = 0; i < 9; i++) {
+    const x = xValida(liv, 60 + (i * (800 - 120)) / 8);
+    valutati.push({ x, v: provaLancio(s, m, x) });
   }
-  const errore = bravura === 1 ? 6 : 70;
-  const x = xValida(liv, caso() < (bravura === 1 ? 0 : 0.12) ? caso() * 1000 : meglio + (caso() - 0.5) * 2 * errore);
+  valutati.sort((a, b) => b.v - a.v);
+  const scelto = bravura === 1 ? valutati[0] : valutati[Math.floor(caso() * 3)];
+  const x = xValida(liv, scelto.x + (caso() - 0.5) * (bravura === 1 ? 10 : 70));
   mano_giu = true;
+  s.x = x;
   return [{ tipo: "giu", id: 1, x: sx(x), y: 200 }];
 }
 
@@ -318,51 +318,62 @@ function botTombola(s: StatoTombola, m: Mondo, caso: () => number, bravura: numb
   return [];
 }
 
-// Gioco 3: il bot strofina in cerchio sopra l'oggetto richiesto finché si vede, poi lo tocca. Il medio prima
-// strofina a caso un po' (spreca panno) e a volte tocca l'oggetto sbagliato.
-const memVetro = new WeakMap<StatoVetro, { giro: number; fase: number; passi: number; pre: number; sbaglia: boolean }>();
+// Gioco 3: il bot non sa dove sono gli oggetti (come una persona): strofina a righe (il fortissimo, in ordine) o a
+// tratti a caso (il medio) e, appena l'oggetto richiesto si vede, lo tocca.
+const memVetro = new WeakMap<StatoVetro, { giro: number; riga: number; pts: { x: number; y: number }[]; k: number; fase: number }>();
 function botVetro(s: StatoVetro, m: Mondo, caso: () => number, bravura: number): Tocco[] {
   const g = geoVetro(m);
   let b = memVetro.get(s);
   if (!b || b.giro !== s.giro) {
-    b = { giro: s.giro, fase: 0, passi: 0, pre: bravura === 1 ? 0 : 4 + Math.floor(caso() * 20), sbaglia: bravura < 1 && caso() < 0.2 };
+    b = { giro: s.giro, riga: 0, pts: [], k: 0, fase: 0 };
     memVetro.set(s, b);
   }
   if (s.fase !== "gioco") return [];
-  const bersaglio = b.sbaglia ? s.oggetti[(s.bersaglio + 1) % s.oggetti.length] : s.oggetti[s.bersaglio];
+  const bersaglio = s.oggetti[s.bersaglio];
   const p = g.pos(bersaglio);
-  const orbita = (k: number, r: number) => ({ x: p.x + Math.cos(k * 0.5) * r, y: p.y + Math.sin(k * 0.5) * r });
-  if (b.fase === 0) {
-    b.fase = 1;
-    b.passi = 0;
-    return [{ tipo: "giu", id: 1, x: p.x, y: p.y }];
-  }
-  if (b.fase === 1) {
-    b.passi++;
-    // prima: strofinata a vuoto (solo il medio)
-    if (b.passi <= b.pre) {
-      const q = { x: g.x + g.w * (0.1 + 0.8 * ((Math.sin(b.passi * 0.37) + 1) / 2)), y: g.y + g.h * (0.1 + 0.8 * ((Math.cos(b.passi * 0.23) + 1) / 2)) };
-      return [{ tipo: "muovi", id: 1, ...q }];
-    }
-    if (appannato(s, bersaglio.u, bersaglio.v) < 0.4 || b.passi > 400) {
-      b.fase = 2;
-      return [{ tipo: "su", id: 1, x: p.x, y: p.y }];
-    }
-    const q = orbita(b.passi, g.raggio * 0.5);
-    return [{ tipo: "muovi", id: 1, ...q }];
-  }
+  const visto = appannato(s, bersaglio.u, bersaglio.v) < 0.3;
   if (b.fase === 2) {
     b.fase = 3;
     return [{ tipo: "giu", id: 2, x: p.x, y: p.y }];
   }
   if (b.fase === 3) {
-    b.fase = 4;
+    b.fase = 0;
+    b.pts = [];
     return [{ tipo: "su", id: 2, x: p.x, y: p.y }];
   }
-  // dopo un tocco sbagliato (o nel dubbio) riparte dal giro dello stesso oggetto
-  if (b.sbaglia) b.sbaglia = false;
-  b.fase = 0;
-  return [];
+  if (visto) {
+    const eraGiu = b.pts.length > 0;
+    b.pts = [];
+    b.fase = 2;
+    return eraGiu ? [{ tipo: "su", id: 1, x: p.x, y: p.y }] : [];
+  }
+  if (b.pts.length === 0) {
+    const passo = g.raggio * 1.5;
+    let y: number;
+    let x0: number;
+    let x1: number;
+    if (bravura === 1) {
+      y = g.y + g.raggio + (b.riga * passo) % (g.h - 2 * g.raggio);
+      [x0, x1] = b.riga % 2 ? [g.x + g.w - 10, g.x + 10] : [g.x + 10, g.x + g.w - 10];
+      b.riga++;
+    } else {
+      y = g.y + g.raggio + caso() * (g.h - 2 * g.raggio);
+      x0 = g.x + caso() * g.w;
+      x1 = g.x + caso() * g.w;
+    }
+    const n = Math.max(2, Math.ceil(Math.abs(x1 - x0) / 14));
+    for (let i = 0; i <= n; i++) b.pts.push({ x: x0 + ((x1 - x0) * i) / n, y: y + Math.sin(i / 2) * 6 });
+    b.k = 0;
+    b.fase = 1;
+    return [{ tipo: "giu", id: 1, ...b.pts[0] }];
+  }
+  b.k++;
+  if (b.k >= b.pts.length) {
+    const q = b.pts.at(-1)!;
+    b.pts = [];
+    return [{ tipo: "su", id: 1, ...q }];
+  }
+  return [{ tipo: "muovi", id: 1, ...b.pts[b.k] }];
 }
 
 // Gioco 4: il dito parte dal pallino e segue il contorno a una certa velocità. Il fortissimo sta sulla linea; il medio
@@ -383,9 +394,9 @@ function botBiscotti(s: StatoBiscotti, m: Mondo, caso: () => number, bravura: nu
   }
   const velocita = (bravura === 1 ? 520 : 260) / 60; // px a fotogramma
   // punta qualche punto più avanti di dove è arrivata la glassa
-  const j = Math.min(360, s.p + 6);
+  const j = Math.min(360, Math.floor(s.p) + 5);
   const t = g.pos(s.punti_linea[j]);
-  const ondeggia = bravura === 1 ? 0.1 : 1.8;
+  const ondeggia = bravura === 1 ? 0.1 : 0.9;
   b.fase += 0.07;
   const bersaglio = { x: t.x + Math.sin(b.fase * 3.1) * g.tol * ondeggia, y: t.y + Math.cos(b.fase * 2.3) * g.tol * ondeggia };
   const d = Math.hypot(bersaglio.x - b.x, bersaglio.y - b.y);
@@ -405,9 +416,9 @@ const BOT: Record<number, Bot> = {
   16: botPanettone, 17: botRenna, 18: botCalzini, 19: botIntruso, 20: botPuntale,
 };
 
-function partita(n: number, seme: number, mondo: Mondo, bravura: number) {
+function partita(n: number, seme: number, mondo: Mondo, bravura: number, botScelto?: Bot) {
   const { gioco } = infoGioco(n)!;
-  const bot = BOT[n];
+  const bot = botScelto ?? BOT[n];
   mano_giu = false;
   const s = gioco.crea(seme, mondo);
   const caso = casuale(seme ^ 0x5bd1e995);
@@ -429,7 +440,7 @@ function partita(n: number, seme: number, mondo: Mondo, bravura: number) {
 
 for (const info of [...GIOCHI, ...GIOCHI_NUOVI].filter((g) => !process.env.SOLO || process.env.SOLO.split(",").includes(String(g.n)))) {
   const r = REGOLE_SERVER[info.n];
-  const partite = info.n === 22 || info.n === 24 || info.n === 17 ? 400 : PARTITE; // i campanelli durano molto: meno partite
+  const partite = info.n === 1 ? 90 : info.n === 22 || info.n === 24 || info.n === 17 ? 400 : PARTITE; // i campanelli durano molto: meno partite
   const punti: number[] = [];
   const dettagli: Record<string, number[]> = { medio: [], forte: [] };
   const puntiBot: Record<string, number[]> = { medio: [], forte: [] };
@@ -464,6 +475,69 @@ for (const info of [...GIOCHI, ...GIOCHI_NUOVI].filter((g) => !process.env.SOLO 
   console.log(
     `gioco ${info.n} (${info.nome}): mediana ${mediana}, record ${punti.at(-1)} (limite ${r.scoreMax}), punti/s max ${maxPs.toFixed(0)} (limite ${r.puntiAlSecondo})`,
   );
+}
+
+// ---------- bot "caos": chi sbatte le dita a caso non deve vincere ----------
+// Barattolo: lanci a raffica a caso; vetro: strofina a caso senza mai toccare; biscotti: dito che pasticcia ovunque.
+const caosBarattolo: Bot = (s: StatoBarattolo, m: Mondo, caso: () => number) => {
+  const g = geoBarattolo(m);
+  if (mano_giu) {
+    mano_giu = false;
+    return [{ tipo: "su", id: 1, x: g.x0 + s.x * g.scala, y: 200 }];
+  }
+  if (s.mano < 0 || s.t < s.pronta_da || s.tiene !== null) return [];
+  mano_giu = true;
+  return [{ tipo: "giu", id: 1, x: g.x0 + caso() * 1000 * g.scala, y: 200 }];
+};
+let caosV = { x: 0, y: 0, giu: false };
+const caosVetro: Bot = (s: StatoVetro, m: Mondo, caso: () => number) => {
+  const g = geoVetro(m);
+  if (!caosV.giu) {
+    caosV = { x: g.x + caso() * g.w, y: g.y + caso() * g.h, giu: true };
+    return [{ tipo: "giu", id: 1, x: caosV.x, y: caosV.y }];
+  }
+  caosV.x = Math.min(g.x + g.w, Math.max(g.x, caosV.x + (caso() - 0.5) * 60));
+  caosV.y = Math.min(g.y + g.h, Math.max(g.y, caosV.y + (caso() - 0.5) * 60));
+  return [{ tipo: "muovi", id: 1, x: caosV.x, y: caosV.y }];
+};
+let caosB = { x: 0, y: 0, giu: false };
+const caosBiscotti: Bot = (s: StatoBiscotti, m: Mondo, caso: () => number) => {
+  if (s.fase !== "gioco") {
+    caosB.giu = false;
+    return [];
+  }
+  const g = geoBiscotti(m);
+  if (!caosB.giu) {
+    caosB = { x: g.cx + (caso() - 0.5) * g.raggio * 2, y: g.cy + (caso() - 0.5) * g.raggio * 2, giu: true };
+    return [{ tipo: "giu", id: 1, x: caosB.x, y: caosB.y }];
+  }
+  caosB.x = Math.min(g.cx + g.raggio, Math.max(g.cx - g.raggio, caosB.x + (caso() - 0.5) * 40));
+  caosB.y = Math.min(g.cy + g.raggio, Math.max(g.cy - g.raggio, caosB.y + (caso() - 0.5) * 40));
+  return [{ tipo: "muovi", id: 1, x: caosB.x, y: caosB.y }];
+};
+function provaCaos(n: number, bot: Bot, riferimento: number, massimo: (media: number) => boolean, descrizione: string) {
+  if (process.env.SOLO && !process.env.SOLO.split(",").includes(String(n))) return;
+  const punti: number[] = [];
+  for (let i = 0; i < 200; i++) {
+    mano_giu = false;
+    caosV = { x: 0, y: 0, giu: false };
+    caosB = { x: 0, y: 0, giu: false };
+    punti.push(partita(n, (i * 2654435761) >>> 0, MONDI[i % MONDI.length], 0, bot).punteggio);
+  }
+  const media = punti.reduce((a, b) => a + b, 0) / punti.length;
+  console.log(`caos gioco ${n}: media ${Math.round(media)}, massimo ${Math.max(...punti)} (riferimento: ${riferimento}) — ${descrizione}`);
+  if (!massimo(media)) errore(`caos gioco ${n}: chi sbatte le dita a caso fa troppi punti (${Math.round(media)})`);
+}
+{
+  // riferimento = media del bot medio normale
+  const media = (n: number) => {
+    let somma = 0;
+    for (let i = 0; i < 60; i++) { mano_giu = false; somma += partita(n, (i * 2654435761) >>> 0, MONDI[i % MONDI.length], 0.4).punteggio; }
+    return somma / 60;
+  };
+  provaCaos(1, caosBarattolo, Math.round(media(1)), (m) => m < media(1) * 0.85, "lanci a raffica a caso: meno di chi mira");
+  provaCaos(3, caosVetro, 0, (m) => m < 60, "strofina a caso senza toccare");
+  provaCaos(4, caosBiscotti, 0, (m) => m < 60, "pasticcia sul biscotto");
 }
 
 console.log(errori ? `\n${errori} errori` : "\nTutto OK");

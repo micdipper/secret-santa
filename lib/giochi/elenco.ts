@@ -104,7 +104,7 @@ export const GIOCHI_NUOVI: InfoGioco[] = [
     nome: "Il barattolo delle palline",
     indizio: "Un dono in arrivo (da definire).",
     storia:
-      "Gli elfi hanno riempito un barattolo di palline di Natale, ma non c'è posto per tutte. Trascina per scegliere dove, lascia per farla cadere: due palline uguali che si toccano si fondono in una più grande, e se le fondi di fila i punti si moltiplicano. Se le palline restano sopra la linea per troppo tempo, il barattolo trabocca. Hai un minuto e mezzo.",
+      "Gli elfi hanno riempito un barattolo di palline di Natale, ma non c'è posto per tutte. Trascina per scegliere dove, lascia per farla cadere: due palline uguali che si toccano si fondono in una più grande, e se le fondi di fila i punti si moltiplicano. Se le palline restano sopra la linea per troppo tempo, il barattolo trabocca. Hai un minuto e mezzo (le palline si lanciano una ogni tanto: scegli bene dove).",
     premio: "da_definire",
     nomePremio: "Dono da definire",
     durataMax: 95,
@@ -126,10 +126,10 @@ export const GIOCHI_NUOVI: InfoGioco[] = [
     nome: "Il vetro appannato",
     indizio: "Un dono in arrivo (da definire).",
     storia:
-      "La finestra della cucina è tutta appannata e dietro il vetro si vedono sagome di Natale. Strofina col dito per scoprirle e tocca quella che ti chiedo. Attenzione: il panno è poco, quindi strofina solo dove serve, e il vetro riappanna piano. Un panno finito senza aver trovato l'oggetto toglie un cuore.",
+      "La finestra della cucina è tutta appannata e dietro il vetro si vedono sagome di Natale. Strofina col dito per scoprirle e tocca quella che ti chiedo. Attenzione: il panno è poco, quindi strofina solo dove serve, e il vetro riappanna piano. Un panno finito, o il tempo scaduto, senza aver trovato l'oggetto toglie un cuore.",
     premio: "da_definire",
     nomePremio: "Dono da definire",
-    durataMax: 185,
+    durataMax: 205,
     gioco: vetro,
   },
   {
@@ -213,9 +213,9 @@ export const REGOLE_SERVER: Record<number, { durataMin: number; durataMax: numbe
   23: { durataMin: 2, durataMax: 600, scoreMax: 6000, puntiAlSecondo: 25 },
   24: { durataMin: 3, durataMax: 300, scoreMax: 3000000, puntiAlSecondo: 15000 }, // regali × 10000 + metri
   25: { durataMin: 5, durataMax: 65, scoreMax: 6000, puntiAlSecondo: 160 },
-  1: { durataMin: 3, durataMax: 95, scoreMax: 60000, puntiAlSecondo: 700 }, // il bot fortissimo arriva a ~41000 e 460 punti/s
+  1: { durataMin: 3, durataMax: 95, scoreMax: 20000, puntiAlSecondo: 250 }, // i bot arrivano a ~9000 e ~100 punti/s
   2: { durataMin: 3, durataMax: 65, scoreMax: 3000, puntiAlSecondo: 80 },
-  3: { durataMin: 3, durataMax: 185, scoreMax: 1200, puntiAlSecondo: 140 },
+  3: { durataMin: 3, durataMax: 205, scoreMax: 2400, puntiAlSecondo: 200 },
   4: { durataMin: 3, durataMax: 125, scoreMax: 2600, puntiAlSecondo: 300 },
   // blocco E (giochi 16-20): da scrivere in private.regole_gioco con la migrazione F8
   16: { durataMin: 1, durataMax: 50, scoreMax: 4000, puntiAlSecondo: 80 },
