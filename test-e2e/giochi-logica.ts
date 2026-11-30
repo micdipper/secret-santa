@@ -5,6 +5,7 @@
 import { PASSO, casuale, type Mondo, type Tocco } from "../lib/giochi/base.ts";
 import { doveCade, geometria as geoBarattolo, xValida, type StatoBarattolo } from "../lib/giochi/barattolo.ts";
 import { buono as buonoTombola, geometria as geoTombola, type StatoTombola } from "../lib/giochi/tombola.ts";
+import { appannato, geometria as geoVetro, type StatoVetro } from "../lib/giochi/vetro.ts";
 import { geometria as geoCalzini, type StatoCalzini } from "../lib/giochi/calzini.ts";
 import { geometria, type StatoCampanelli } from "../lib/giochi/campanelli.ts";
 import { geometria as geoIntruso, type StatoIntruso } from "../lib/giochi/intruso.ts";
@@ -316,10 +317,58 @@ function botTombola(s: StatoTombola, m: Mondo, caso: () => number, bravura: numb
   return [];
 }
 
+// Gioco 3: il bot strofina in cerchio sopra l'oggetto richiesto finché si vede, poi lo tocca. Il medio prima
+// strofina a caso un po' (spreca panno) e a volte tocca l'oggetto sbagliato.
+const memVetro = new WeakMap<StatoVetro, { giro: number; fase: number; passi: number; pre: number; sbaglia: boolean }>();
+function botVetro(s: StatoVetro, m: Mondo, caso: () => number, bravura: number): Tocco[] {
+  const g = geoVetro(m);
+  let b = memVetro.get(s);
+  if (!b || b.giro !== s.giro) {
+    b = { giro: s.giro, fase: 0, passi: 0, pre: bravura === 1 ? 0 : 4 + Math.floor(caso() * 20), sbaglia: bravura < 1 && caso() < 0.2 };
+    memVetro.set(s, b);
+  }
+  if (s.fase !== "gioco") return [];
+  const bersaglio = b.sbaglia ? s.oggetti[(s.bersaglio + 1) % s.oggetti.length] : s.oggetti[s.bersaglio];
+  const p = g.pos(bersaglio);
+  const orbita = (k: number, r: number) => ({ x: p.x + Math.cos(k * 0.5) * r, y: p.y + Math.sin(k * 0.5) * r });
+  if (b.fase === 0) {
+    b.fase = 1;
+    b.passi = 0;
+    return [{ tipo: "giu", id: 1, x: p.x, y: p.y }];
+  }
+  if (b.fase === 1) {
+    b.passi++;
+    // prima: strofinata a vuoto (solo il medio)
+    if (b.passi <= b.pre) {
+      const q = { x: g.x + g.w * (0.1 + 0.8 * ((Math.sin(b.passi * 0.37) + 1) / 2)), y: g.y + g.h * (0.1 + 0.8 * ((Math.cos(b.passi * 0.23) + 1) / 2)) };
+      return [{ tipo: "muovi", id: 1, ...q }];
+    }
+    if (appannato(s, bersaglio.u, bersaglio.v) < 0.4 || b.passi > 400) {
+      b.fase = 2;
+      return [{ tipo: "su", id: 1, x: p.x, y: p.y }];
+    }
+    const q = orbita(b.passi, g.raggio * 0.5);
+    return [{ tipo: "muovi", id: 1, ...q }];
+  }
+  if (b.fase === 2) {
+    b.fase = 3;
+    return [{ tipo: "giu", id: 2, x: p.x, y: p.y }];
+  }
+  if (b.fase === 3) {
+    b.fase = 4;
+    return [{ tipo: "su", id: 2, x: p.x, y: p.y }];
+  }
+  // dopo un tocco sbagliato (o nel dubbio) riparte dal giro dello stesso oggetto
+  if (b.sbaglia) b.sbaglia = false;
+  b.fase = 0;
+  return [];
+}
+
 // Un bot per ogni gioco, col NUMERO DEL GIOCO = giorno del calendario (21-25 = i 5 già sul sito)
 const BOT: Record<number, Bot> = {
   1: botBarattolo,
   2: botTombola,
+  3: botVetro,
   21: botPalline, 22: botCampanelli, 23: botRegali, 24: botSlitta, 25: botNeve,
   16: botPanettone, 17: botRenna, 18: botCalzini, 19: botIntruso, 20: botPuntale,
 };

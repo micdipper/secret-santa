@@ -15,6 +15,7 @@ import { puntale } from "./puntale.ts";
 import { regali } from "./regali.ts";
 import { renna } from "./renna.ts";
 import { tombola } from "./tombola.ts";
+import { vetro } from "./vetro.ts";
 import { PESO_REGALO, slitta } from "./slitta.ts";
 
 export type InfoGioco = {
@@ -120,6 +121,17 @@ export const GIOCHI_NUOVI: InfoGioco[] = [
     gioco: tombola,
   },
   {
+    n: 3,
+    nome: "Il vetro appannato",
+    indizio: "Un dono in arrivo (da definire).",
+    storia:
+      "La finestra della cucina è tutta appannata e dietro il vetro si vedono sagome di Natale. Strofina col dito per scoprirle e tocca quella che ti chiedo. Attenzione: il panno è poco, quindi strofina solo dove serve, e il vetro riappanna piano. Un panno finito senza aver trovato l'oggetto toglie un cuore.",
+    premio: "da_definire",
+    nomePremio: "Dono da definire",
+    durataMax: 185,
+    gioco: vetro,
+  },
+  {
     n: 16,
     nome: "Affetta il panettone",
     indizio: "Per chi ha sempre freddo alle orecchie.",
@@ -191,6 +203,7 @@ export const REGOLE_SERVER: Record<number, { durataMin: number; durataMax: numbe
   25: { durataMin: 5, durataMax: 65, scoreMax: 6000, puntiAlSecondo: 160 },
   1: { durataMin: 3, durataMax: 95, scoreMax: 60000, puntiAlSecondo: 700 }, // il bot fortissimo arriva a ~41000 e 460 punti/s
   2: { durataMin: 3, durataMax: 65, scoreMax: 3000, puntiAlSecondo: 80 },
+  3: { durataMin: 3, durataMax: 185, scoreMax: 1200, puntiAlSecondo: 140 },
   // blocco E (giochi 16-20): da scrivere in private.regole_gioco con la migrazione F8
   16: { durataMin: 1, durataMax: 50, scoreMax: 4000, puntiAlSecondo: 80 },
   17: { durataMin: 2, durataMax: 600, scoreMax: 15000, puntiAlSecondo: 30 },
