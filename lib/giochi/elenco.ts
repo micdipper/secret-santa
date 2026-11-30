@@ -200,10 +200,10 @@ export const GIOCHI_NUOVI: InfoGioco[] = [
     nome: "Rompi il ghiaccio",
     indizio: "Un dono in arrivo (da definire).",
     storia:
-      "Un muro di ghiaccio blocca la strada della slitta: rompilo a palle di neve! Trascina il dito sulla barra per muovere il guanto di lana e far rimbalzare la palla: dove la prendi sul guanto decide dove va (al centro dritta, ai bordi di traverso). I cubetti più scuri si rompono al secondo colpo. Hai tre cuori; ogni muro rotto porta un livello più veloce, con il guanto più stretto.",
+      "Un muro di ghiaccio blocca la strada della slitta: rompilo a palle di neve! Trascina il dito sulla barra per muovere il guanto di lana e far rimbalzare la palla: dove la prendi sul guanto decide dove va (al centro dritta, ai bordi di traverso). I cubetti più scuri si rompono al secondo colpo. Hai tre cuori, e ogni tanto il muro scende di una fila: se tocca la linea gialla, hai perso. Le stelle che cadono dai cubetti rotti valgono punti se le prendi col guanto. Ogni muro rotto porta un livello più veloce, con il guanto più stretto. Il tempo (3 minuti) si vede sempre in alto.",
     premio: "da_definire",
     nomePremio: "Dono da definire",
-    durataMax: 125,
+    durataMax: 185,
     gioco: ghiaccio,
   },
   {
@@ -211,10 +211,10 @@ export const GIOCHI_NUOVI: InfoGioco[] = [
     nome: "Luci sull'albero",
     indizio: "Un dono in arrivo (da definire).",
     storia:
-      "Le lucine dell'albero sono tutte aggrovigliate! Ce ne sono due per ogni colore: trascina il dito dall'una all'altra per collegarle con un filo. I fili non possono incrociarsi: se ne attraversi uno, lo tagli. Quando tutte le coppie sono collegate l'albero si accende e ne arriva uno più grande, con più colori. Hai 100 secondi: più sei veloce, più punti fai.",
+      "Le lucine dell'albero sono tutte aggrovigliate! Ce ne sono due per ogni colore: trascina il dito dall'una all'altra per collegarle con un filo. I fili non possono incrociarsi: se ne attraversi uno, lo tagli. I fili, insieme, devono occupare TUTTE le caselle: nessuna può restare vuota. Quando l'albero è tutto illuminato ne arriva uno più grande. Hai 2 minuti: più sei veloce, più punti fai.",
     premio: "da_definire",
     nomePremio: "Dono da definire",
-    durataMax: 105,
+    durataMax: 125,
     gioco: luci,
   },
   {
@@ -222,7 +222,7 @@ export const GIOCHI_NUOVI: InfoGioco[] = [
     nome: "Pacchi sul nastro",
     indizio: "Un dono in arrivo (da definire).",
     storia:
-      "Alla fabbrica dei regali il nastro non si ferma mai: striscia il dito sul pacco verso sinistra o destra per mandarlo nello scatolone del suo colore. Più è in alto quando lo smisti, più punti fai. Attento ai pezzi di carbone: quelli non si toccano, lasciali cadere! E ogni tanto gli elfi scambiano gli scatoloni di posto. Un pacco sbagliato, caduto o un carbone toccato ti toglie un cuore: ne hai tre.",
+      "Alla fabbrica dei regali il nastro non si ferma mai: striscia il dito sul pacco verso sinistra o destra per mandarlo nello scatolone del suo colore. Più è in alto quando lo smisti, più punti fai. Attento ai pezzi di carbone: quelli non si toccano, lasciali cadere! E ogni tanto gli elfi scambiano gli scatoloni di posto. Un pacco sbagliato, caduto o un carbone toccato ti toglie un cuore (ne hai tre) e anche dei punti.",
     premio: "da_definire",
     nomePremio: "Dono da definire",
     durataMax: 85,
@@ -317,8 +317,8 @@ export const REGOLE_SERVER: Record<number, { durataMin: number; durataMax: numbe
   6: { durataMin: 5, durataMax: 135, scoreMax: 2500, puntiAlSecondo: 120 },
   7: { durataMin: 2, durataMax: 105, scoreMax: 1500, puntiAlSecondo: 30 },
   8: { durataMin: 3, durataMax: 105, scoreMax: 5000, puntiAlSecondo: 70 },
-  9: { durataMin: 3, durataMax: 125, scoreMax: 3500, puntiAlSecondo: 40 },
-  10: { durataMin: 4, durataMax: 105, scoreMax: 4000, puntiAlSecondo: 90 },
+  9: { durataMin: 3, durataMax: 185, scoreMax: 6000, puntiAlSecondo: 60 },
+  10: { durataMin: 4, durataMax: 125, scoreMax: 4000, puntiAlSecondo: 90 },
   11: { durataMin: 3, durataMax: 85, scoreMax: 5000, puntiAlSecondo: 90 },
   12: { durataMin: 3, durataMax: 80, scoreMax: 2500, puntiAlSecondo: 80 },
   // blocco E (giochi 16-20): da scrivere in private.regole_gioco con la migrazione F8

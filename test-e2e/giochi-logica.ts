@@ -621,7 +621,7 @@ function botLuci(s: StatoLuci, m: Mondo, caso: () => number, bravura: number, sc
   const g = geoLuci(s.n, m);
   let b = memLuci.get(s);
   if (!b) memLuci.set(s, (b = { livello: -1, filo: 0, k: 0, giu: false, attesa: 0 }));
-  if (b.livello !== s.livello) b = { livello: s.livello, filo: 0, k: 0, giu: false, attesa: (bravura === 1 ? 150 : 300) + (bravura === 1 ? 70 : 150) * s.estremi.length }; // il tempo di capire come collegarle
+  if (b.livello !== s.livello) b = { livello: s.livello, filo: 0, k: 0, giu: false, attesa: (bravura === 1 ? 240 : 480) + (bravura === 1 ? 80 : 160) * s.estremi.length }; // il tempo di capire come collegarle
   memLuci.set(s, b);
   if (b.attesa > 0) {
     b.attesa--;

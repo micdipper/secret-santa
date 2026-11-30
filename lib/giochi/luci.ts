@@ -1,12 +1,12 @@
 // Gioco 10 · LUCI SULL'ALBERO (PIANO-GIOCHI.md sezione 11)
 // Sull'albero ci sono coppie di lucine dello stesso colore: trascina il dito dall'una all'altra per collegarle con un
-// filo, senza far incrociare i fili (un filo che ne attraversa un altro lo taglia). Quando tutte le coppie sono collegate
-// si passa a un albero più grande, con più colori. 100 secondi in tutto; i punti dipendono da quanto sei veloce.
+// filo, senza far incrociare i fili (un filo che ne attraversa un altro lo taglia). Tutte le caselle devono essere occupate. Quando tutte le coppie sono collegate
+// si passa a un albero più grande, con più colori. 120 secondi in tutto; i punti dipendono da quanto sei veloce.
 import { casuale, limita, stile, type Evento, type Gioco, type Mondo, type Tocco } from "./base.ts";
 
 // ----- costanti (taratura) -----
-const TOTALE = 100; // s
-const LIVELLI: [number, number][] = [[4, 3], [5, 4], [5, 5], [6, 5], [6, 6], [7, 6], [7, 7]]; // [lato, coppie]
+const TOTALE = 120; // s
+const LIVELLI: [number, number][] = [[4, 3], [5, 3], [5, 4], [6, 4], [6, 5], [7, 5], [7, 6]]; // [lato, coppie]
 const PUNTI = 150; // + 40 per livello
 const PUNTI_LIVELLO = 40;
 const PUNTI_VELOCITA = 6; // per ogni secondo sotto i 20 passati sul livello
@@ -44,51 +44,48 @@ export function geometria(n: number, m: Mondo) {
   } };
 }
 
-// Un puzzle sempre risolvibile: si disegnano i fili e poi si tengono solo le due estremità
+// Un percorso che passa da TUTTE le caselle, scelto a caso: si parte da un serpentone e lo si rimescola con la mossa
+// "backbite" (una delle due estremità si aggancia a una casella vicina e il pezzo in mezzo si rovescia)
+function percorsoPieno(n: number, caso: () => number): Cella[] {
+  let p: Cella[] = [];
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) p.push(r * n + (r % 2 ? n - 1 - c : c));
+  const vicini = (x: number) => [x - n, x + n, x % n > 0 ? x - 1 : -1, x % n < n - 1 ? x + 1 : -1].filter((v) => v >= 0 && v < n * n);
+  for (let i = 0; i < n * n * 40; i++) {
+    if (caso() < 0.5) {
+      const nb = vicini(p[0])[Math.floor(caso() * vicini(p[0]).length)];
+      const j = p.indexOf(nb);
+      if (j >= 2) p = [...p.slice(0, j).reverse(), ...p.slice(j)];
+    } else {
+      const fine = p[p.length - 1];
+      const nb = vicini(fine)[Math.floor(caso() * vicini(fine).length)];
+      const j = p.indexOf(nb);
+      if (j <= p.length - 3) p = [...p.slice(0, j + 1), ...p.slice(j + 1).reverse()];
+    }
+  }
+  return p;
+}
+
+// Un puzzle sempre risolvibile, che riempie tutta la griglia: il percorso pieno si taglia in tanti fili, uno per colore
 function generaPuzzle(s: StatoLuci) {
   const [n, k] = LIVELLI[Math.min(s.livello, LIVELLI.length - 1)];
   s.n = n;
-  for (let tentativo = 0; tentativo < 400; tentativo++) {
-    const occupate = new Set<Cella>();
-    const percorsi: Cella[][] = [];
-    let ok = true;
-    for (let c = 0; c < k && ok; c++) {
-      const lunghezzaDesiderata = Math.max(3, Math.round((n * n * 0.85) / k + (s.caso() - 0.5) * 2));
-      let trovato: Cella[] | null = null;
-      for (let prova = 0; prova < 30 && !trovato; prova++) {
-        const liberi: Cella[] = [];
-        for (let i = 0; i < n * n; i++) if (!occupate.has(i)) liberi.push(i);
-        if (!liberi.length) break;
-        const via = liberi[Math.floor(s.caso() * liberi.length)];
-        const p = [via];
-        const dentro = new Set([via]);
-        while (p.length < lunghezzaDesiderata) {
-          const cur = p[p.length - 1];
-          const vicini = [cur - n, cur + n, cur % n > 0 ? cur - 1 : -1, cur % n < n - 1 ? cur + 1 : -1].filter((v) => v >= 0 && v < n * n && !occupate.has(v) && !dentro.has(v));
-          if (!vicini.length) break;
-          const v = vicini[Math.floor(s.caso() * vicini.length)];
-          p.push(v);
-          dentro.add(v);
-        }
-        if (p.length >= 3) trovato = p;
-      }
-      if (!trovato) ok = false;
-      else {
-        trovato.forEach((x) => occupate.add(x));
-        percorsi.push(trovato);
-      }
-    }
-    if (ok) {
-      s.soluzione = percorsi;
-      s.estremi = percorsi.map((p) => [p[0], p[p.length - 1]]);
-      s.fili = s.estremi.map(() => []);
-      s.attivo = -1;
-      s.nato = s.t;
-      return;
-    }
+  const tutto = percorsoPieno(n, s.caso);
+  const lunghezze = new Array(k).fill(3);
+  for (let resto = n * n - 3 * k; resto > 0; resto--) lunghezze[Math.floor(s.caso() * k)]++;
+  const percorsi: Cella[][] = [];
+  let da = 0;
+  for (const l of lunghezze) {
+    percorsi.push(tutto.slice(da, da + l));
+    da += l;
   }
-  throw new Error("puzzle non generato");
+  s.soluzione = percorsi;
+  s.estremi = percorsi.map((q) => [q[0], q[q.length - 1]]);
+  s.fili = s.estremi.map(() => []);
+  s.attivo = -1;
+  s.nato = s.t;
 }
+
+const riempite = (s: StatoLuci) => s.fili.reduce((a, f) => a + f.length, 0);
 
 const colorePosto = (s: StatoLuci, c: Cella) => s.fili.findIndex((f) => f.includes(c));
 const estremoDi = (s: StatoLuci, c: Cella) => s.estremi.findIndex((e) => e[0] === c || e[1] === c);
@@ -189,7 +186,8 @@ export const luci: Gioco<StatoLuci> = {
         s.attivo = -1;
       }
     }
-    if (s.estremi.every((_, i) => completo(s, i))) {
+    // finito solo se tutti i fili sono collegati E non resta nessuna casella vuota
+    if (s.estremi.every((_, i) => completo(s, i)) && riempite(s) === s.n * s.n) {
       const tempo = s.t - s.nato;
       const p = PUNTI + PUNTI_LIVELLO * s.livello + Math.round(limita(20 - tempo, 0, 20) * PUNTI_VELOCITA);
       s.punti += p;
@@ -206,7 +204,7 @@ export const luci: Gioco<StatoLuci> = {
   },
 
   finito: (s) => s.fine,
-  hud: (s) => ({ punteggio: s.punti, tempo: Math.max(0, s.fine_t - s.t), etichetta: `albero ${s.livello + 1}` }),
+  hud: (s) => ({ punteggio: s.punti, tempo: Math.max(0, s.fine_t - s.t), etichetta: `${riempite(s)}/${s.n * s.n} caselle` }),
   eventi: (s) => s.eventi,
   stats: (s) => ({ ...s.conti }),
 
@@ -273,8 +271,8 @@ export const luci: Gioco<StatoLuci> = {
       ctx.fillStyle = "rgba(251,246,234,.85)";
       ctx.font = `700 17px ${stile.fontTitoli}`;
       ctx.textAlign = "center";
-      ctx.fillText("trascina da una lucina", m.w / 2, g.y0 + g.lato + 32);
-      ctx.fillText("all'altra dello stesso colore", m.w / 2, g.y0 + g.lato + 54);
+      ctx.fillText("riempi tutte le caselle", m.w / 2, g.y0 + g.lato + 32);
+      ctx.fillText("unendo lucine dello stesso colore", m.w / 2, g.y0 + g.lato + 54);
     }
   },
 

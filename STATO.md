@@ -30,6 +30,7 @@ Aggiornato al 28/11/2026 (recupero dell'accesso, qui sotto). Prima, al 22/11/202
   - **11 Pacchi sul nastro**: si striscia il regalo verso lo scatolone del suo colore; dopo 10 s compare il carbone (non si tocca), a 24/42/58 s gli scatoloni si scambiano di posto; 3 cuori; più punti per i regali smistati presto. Caos ~62 contro ~700.
   - **12 Parole ricamate** (anagrammi): 38 parole natalizie da 4 a 9 lettere, sempre più lunghe; parola sbagliata −3 s, "salta" −5 s; bonus velocità. Caos ~32 contro ~620.
   - ⚠ Da provare col dito vero: velocità del nastro e dei regali (11), tolleranza del filo (10). Doni ancora "da definire" (F6).
+  - **Ritocchi F4 (30/11)**: *Rompi il ghiaccio*: palla più veloce fin dall'inizio, il muro **scende** di una fila ogni 5-10 s (se tocca la linea gialla si perde), stelle che cadono dai cubetti rotti (+40 col guanto); il **tempo (3 min) ora si vede sempre**: prima c'era un limite nascosto di 120 s che chiudeva la partita (era il "finito a caso"). *Luci sull'albero*: ora **tutte le caselle devono essere riempite** dai fili (stile Flow Free): i puzzle nascono da un percorso che passa da tutte le caselle (mossa "backbite") tagliato in fili; contatore "caselle riempite" nel cartellino; 2 minuti. *Pacchi*: oltre al cuore si perdono punti (−25 scatolone sbagliato, −40 carbone toccato, −20 regalo caduto).
   Prossimo: F5 (giochi 13-15: Il gomitolo, Il francobollo, Il conto dell'elfo).
 
 ## 🔶 Recupero dell'accesso (richiesta di Marzia del 28/11) — migrazione APPLICATA il 28/11, PR micdipper/secret-santa#14

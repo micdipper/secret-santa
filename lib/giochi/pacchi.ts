@@ -20,6 +20,9 @@ const RAGGIO_PRESA = 62; // px: quanto lontano dal regalo si può iniziare a str
 const PUNTI = 10;
 const PUNTI_ALTEZZA = 16; // + fino a 16 per i regali smistati presto
 const PUNTI_CARBONE = 3; // per un carbone lasciato cadere
+const PENA_SBAGLIATO = 25; // punti tolti (oltre al cuore) per un regalo nello scatolone sbagliato
+const PENA_CARBONE = 40; // ... per un carbone toccato
+const PENA_CADUTO = 20; // ... per un regalo arrivato in fondo
 
 export type Regalo = { id: number; tipo: number; p: number; stato: "scende" | "vola" | "fatto"; lato: -1 | 1 | 0; volo_t: number; da_p: number };
 export type StatoPacchi = {
@@ -104,7 +107,8 @@ export const pacchi: Gioco<StatoPacchi> = {
           s.vite--;
           s.serie = 0;
           s.conti.sbagliati++;
-          s.eventi.push({ tipo: "male", x: c.x, y: c.y, testo: "è carbone!" });
+          s.punti = Math.max(0, s.punti - PENA_CARBONE);
+          s.eventi.push({ tipo: "male", x: c.x, y: c.y, testo: `è carbone! −${PENA_CARBONE}` });
         } else if (latoGiusto(s, r.tipo) === r.lato) {
           s.serie++;
           s.conti.smistati++;
@@ -116,7 +120,8 @@ export const pacchi: Gioco<StatoPacchi> = {
           s.vite--;
           s.serie = 0;
           s.conti.sbagliati++;
-          s.eventi.push({ tipo: "male", x: c.x, y: c.y, testo: "scatolone sbagliato!" });
+          s.punti = Math.max(0, s.punti - PENA_SBAGLIATO);
+          s.eventi.push({ tipo: "male", x: c.x, y: c.y, testo: `sbagliato! −${PENA_SBAGLIATO}` });
         }
       }
       if (r.stato === "scende" && r.p >= 1) {
@@ -129,7 +134,8 @@ export const pacchi: Gioco<StatoPacchi> = {
           s.vite--;
           s.serie = 0;
           s.conti.persi++;
-          s.eventi.push({ tipo: "male", x: g.cx, y: g.basso - 20, testo: "è caduto!" });
+          s.punti = Math.max(0, s.punti - PENA_CADUTO);
+          s.eventi.push({ tipo: "male", x: g.cx, y: g.basso - 20, testo: `è caduto! −${PENA_CADUTO}` });
         }
       }
     }
