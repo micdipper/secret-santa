@@ -7,6 +7,7 @@ import type { Gioco } from "./base.ts";
 import { barattolo } from "./barattolo.ts";
 import { biscotti } from "./biscotti.ts";
 import { calzini } from "./calzini.ts";
+import { dolcetti } from "./dolcetti.ts";
 import { campanelli } from "./campanelli.ts";
 import { intruso } from "./intruso.ts";
 import { neve } from "./neve.ts";
@@ -15,7 +16,10 @@ import { panettone } from "./panettone.ts";
 import { puntale } from "./puntale.ts";
 import { regali } from "./regali.ts";
 import { renna } from "./renna.ts";
+import { tazze } from "./tazze.ts";
 import { tombola } from "./tombola.ts";
+import { trenino } from "./trenino.ts";
+import { vassoio } from "./vassoio.ts";
 import { vetro } from "./vetro.ts";
 import { PESO_REGALO, slitta } from "./slitta.ts";
 
@@ -144,6 +148,50 @@ export const GIOCHI_NUOVI: InfoGioco[] = [
     gioco: biscotti,
   },
   {
+    n: 5,
+    nome: "Dolcetti in fila",
+    indizio: "Un dono in arrivo (da definire).",
+    storia:
+      "La teglia degli elfi è un disordine di dolcetti. Scambia due dolcetti vicini, strisciando da uno all'altro o toccandoli uno dopo l'altro, per metterne in fila almeno tre uguali: spariscono e ne cadono di nuovi, e le reazioni a catena valgono di più. Se lo scambio non allinea niente, torna indietro e ti costa 2 secondi. Hai un minuto.",
+    premio: "da_definire",
+    nomePremio: "Dono da definire",
+    durataMax: 65,
+    gioco: dolcetti,
+  },
+  {
+    n: 6,
+    nome: "Le tre tazze",
+    indizio: "Un dono in arrivo (da definire).",
+    storia:
+      "Un marshmallow dispettoso si nasconde sotto una tazza, poi gli elfi scambiano le tazze di posto, sempre più in fretta. Segui con gli occhi quella giusta e toccala quando si fermano. Dopo qualche giro le tazze diventano quattro, poi cinque. Una tazza sbagliata (o troppo tempo) ti toglie un cuore: ne hai tre. Più sei veloce a rispondere, più punti fai.",
+    premio: "da_definire",
+    nomePremio: "Dono da definire",
+    durataMax: 135,
+    gioco: tazze,
+  },
+  {
+    n: 7,
+    nome: "Il trenino",
+    indizio: "Un dono in arrivo (da definire).",
+    storia:
+      "Il trenino di Natale corre da solo sulla neve e non si ferma mai: striscia il dito verso su, giù, destra o sinistra per fargli girare. Raccogli i vagoni-regalo per allungarlo (quello dorato scade presto ma vale il triplo), ma attento: più vagoni prendi, più va veloce, e compaiono mucchi di neve. Se sbatte contro il bordo, contro i mucchi o contro se stesso, il viaggio finisce.",
+    premio: "da_definire",
+    nomePremio: "Dono da definire",
+    durataMax: 105,
+    gioco: trenino,
+  },
+  {
+    n: 8,
+    nome: "Il vassoio dell'elfo",
+    indizio: "Un dono in arrivo (da definire).",
+    storia:
+      "L'elfo pasticcere porta in giro una pila di biscotti sempre più alta, ma il vassoio è scivoloso e la pila pende. Tieni il dito sulla barra e muovilo piano: il vassoio ti segue, e devi metterlo sempre sotto la pila, come una scopa in equilibrio sul palmo. Ogni pochi secondi arriva un biscotto in più (e una folata di vento): più sono, più punti al secondo. Se la pila cade, il gioco finisce.",
+    premio: "da_definire",
+    nomePremio: "Dono da definire",
+    durataMax: 105,
+    gioco: vassoio,
+  },
+  {
     n: 16,
     nome: "Affetta il panettone",
     indizio: "Per chi ha sempre freddo alle orecchie.",
@@ -217,6 +265,10 @@ export const REGOLE_SERVER: Record<number, { durataMin: number; durataMax: numbe
   2: { durataMin: 3, durataMax: 65, scoreMax: 3000, puntiAlSecondo: 80 },
   3: { durataMin: 3, durataMax: 205, scoreMax: 2400, puntiAlSecondo: 200 },
   4: { durataMin: 3, durataMax: 125, scoreMax: 2600, puntiAlSecondo: 300 },
+  5: { durataMin: 3, durataMax: 65, scoreMax: 14000, puntiAlSecondo: 300 },
+  6: { durataMin: 5, durataMax: 135, scoreMax: 2500, puntiAlSecondo: 120 },
+  7: { durataMin: 2, durataMax: 105, scoreMax: 1500, puntiAlSecondo: 30 },
+  8: { durataMin: 3, durataMax: 105, scoreMax: 3000, puntiAlSecondo: 60 },
   // blocco E (giochi 16-20): da scrivere in private.regole_gioco con la migrazione F8
   16: { durataMin: 1, durataMax: 50, scoreMax: 4000, puntiAlSecondo: 80 },
   17: { durataMin: 2, durataMax: 600, scoreMax: 15000, puntiAlSecondo: 30 },

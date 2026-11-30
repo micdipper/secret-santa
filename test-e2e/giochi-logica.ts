@@ -6,6 +6,10 @@ import { PASSO, casuale, type Mondo, type Tocco } from "../lib/giochi/base.ts";
 import { L as L_BARATTOLO, RAGGI as RAGGI_BARATTOLO, barattolo, geometria as geoBarattolo, xValida, type StatoBarattolo } from "../lib/giochi/barattolo.ts";
 import { buono as buonoTombola, geometria as geoTombola, type StatoTombola } from "../lib/giochi/tombola.ts";
 import { appannato, geometria as geoVetro, type StatoVetro } from "../lib/giochi/vetro.ts";
+import { COLONNE as COL_T, DX as DX_T, DY as DY_T, RIGHE as RIG_T, type Dir, type StatoTrenino } from "../lib/giochi/trenino.ts";
+import { GRAVITA as GRAV_V, geometria as geoVassoio, altezzaMedia, type StatoVassoio } from "../lib/giochi/vassoio.ts";
+import { geometria as geoTazze, type StatoTazze } from "../lib/giochi/tazze.ts";
+import { geometria as geoDolcetti, mosseUtili, type StatoDolcetti } from "../lib/giochi/dolcetti.ts";
 import { geometria as geoBiscotti, type StatoBiscotti } from "../lib/giochi/biscotti.ts";
 import { geometria as geoCalzini, type StatoCalzini } from "../lib/giochi/calzini.ts";
 import { geometria, type StatoCampanelli } from "../lib/giochi/campanelli.ts";
@@ -406,12 +410,177 @@ function botBiscotti(s: StatoBiscotti, m: Mondo, caso: () => number, bravura: nu
   return [{ tipo: "muovi", id: 1, x: b.x, y: b.y }];
 }
 
+// Gioco 5: il bot sceglie uno scambio che allinea qualcosa (il fortissimo il migliore, il medio uno a caso) e striscia.
+// Tra uno scambio e l'altro "pensa" un po'.
+const memDolcetti = new WeakMap<StatoDolcetti, { a: number; b: number; passo: number; pronto: number }>();
+function botDolcetti(s: StatoDolcetti, m: Mondo, caso: () => number, bravura: number, scegli?: "caos"): Tocco[] {
+  const g = geoDolcetti(m);
+  let b = memDolcetti.get(s);
+  if (!b) memDolcetti.set(s, (b = { a: 0, b: 0, passo: 0, pronto: 0.4 }));
+  if (b.passo === 1) {
+    b.passo = 0;
+    const c = g.centro(b.b);
+    return [{ tipo: "muovi", id: 1, x: c.x, y: c.y }];
+  }
+  if (s.fase !== "pronto" || s.t < b.pronto) return [];
+  let a: number;
+  let bb: number;
+  if (scegli === "caos") {
+    a = Math.floor(caso() * 42);
+    const dir = [1, -1, 6, -6][Math.floor(caso() * 4)];
+    bb = a + dir;
+    if (bb < 0 || bb >= 42 || (Math.abs(dir) === 1 && Math.floor(a / 6) !== Math.floor(bb / 6))) return [];
+    b.pronto = s.t + 0.2;
+  } else {
+    const mosse = mosseUtili(s.griglia);
+    if (!mosse.length) return [];
+    mosse.sort((x, y) => y.tessere - x.tessere);
+    const mossa = bravura === 1 ? mosse[0] : mosse[Math.floor(caso() * mosse.length)];
+    [a, bb] = [mossa.a, mossa.b];
+    b.pronto = s.t + (bravura === 1 ? 0.45 : 0.8 + caso() * 0.8);
+  }
+  b.a = a;
+  b.b = bb;
+  b.passo = 1;
+  const c = g.centro(a);
+  return [{ tipo: "giu", id: 1, x: c.x, y: c.y }];
+}
+
+// Gioco 6: il bot "segue" la tazza giusta con una probabilità che cala con la difficoltà (più scambi, più veloci, più tazze);
+// poi tocca dopo un tempo di reazione. Il caos tocca a caso.
+const memTazze = new WeakMap<StatoTazze, { giro: number; scelta: number; quando: number }>();
+function botTazze(s: StatoTazze, m: Mondo, caso: () => number, bravura: number, scegli?: "caos"): Tocco[] {
+  if (s.fase !== "scegli") return [];
+  let b = memTazze.get(s);
+  if (!b || b.giro !== s.giro) {
+    const bravo = Math.max(0.3, (bravura === 1 ? 0.97 : 0.8) - 0.045 * s.giro * (bravura === 1 ? 1 : 1.4));
+    const giusta = scegli === "caos" ? false : caso() < bravo;
+    b = { giro: s.giro, scelta: giusta ? s.pallina : Math.floor(caso() * s.n), quando: s.t + (bravura === 1 ? 0.6 + caso() * 0.6 : 1 + caso() * 1.5) };
+    memTazze.set(s, b);
+  }
+  if (s.t < b.quando) return [];
+  const p = geoTazze(s.n, m).casella(s.posto[b.scelta]);
+  return [{ tipo: "giu", id: 1, x: p.x, y: p.y }];
+}
+
+// Gioco 7: il bot cerca la strada più breve verso il vagone con una ricerca (BFS), evitando corpo e neve; se non c'è
+// strada va dove c'è più spazio. Il medio ogni tanto cambia direzione a caso (e ritarda); il caos striscia a caso.
+const memTrenino = new WeakMap<StatoTrenino, { passi: number; dir: number; caos: number }>();
+function botTrenino(s: StatoTrenino, m: Mondo, caso: () => number, bravura: number, scegli?: "caos"): Tocco[] {
+  let b = memTrenino.get(s);
+  if (!b) memTrenino.set(s, (b = { passi: -1, dir: -1, caos: 0 }));
+  const ultima = s.coda.length ? s.coda[s.coda.length - 1] : s.dir;
+  const swipe = (d: number): Tocco[] => [
+    { tipo: "giu", id: 1, x: 200, y: 300 },
+    { tipo: "muovi", id: 1, x: 200 + DX_T[d] * 40, y: 300 + DY_T[d] * 40 },
+    { tipo: "su", id: 1, x: 200 + DX_T[d] * 40, y: 300 + DY_T[d] * 40 },
+  ];
+  if (scegli === "caos") {
+    if (++b.caos % 20) return [];
+    return swipe(Math.floor(caso() * 4));
+  }
+  if (b.passi === s.passi && b.dir >= 0) return []; // una decisione per casella
+  b.passi = s.passi;
+  const blocca = new Set<number>();
+  for (const [c, r] of s.corpo.slice(0, -1)) blocca.add(r * COL_T + c);
+  for (const [c, r] of s.sassi) blocca.add(r * COL_T + c);
+  const [hc, hr] = s.corpo[0];
+  const dentro = (c: number, r: number) => c >= 0 && c < COL_T && r >= 0 && r < RIG_T;
+  const bersagli = [s.vagone, ...(s.oro ? [[s.oro.c, s.oro.r]] : [])];
+  // BFS dalla testa (la direzione "indietro" è comunque corpo)
+  const prima = new Map<number, number>();
+  const dirIniziale = new Map<number, number>();
+  const coda: number[] = [hr * COL_T + hc];
+  prima.set(hr * COL_T + hc, -1);
+  let trovato = -1;
+  while (coda.length && trovato < 0) {
+    const cur = coda.shift()!;
+    const [c, r] = [cur % COL_T, Math.floor(cur / COL_T)];
+    for (let d = 0; d < 4; d++) {
+      const [nc, nr] = [c + DX_T[d], r + DY_T[d]];
+      const k = nr * COL_T + nc;
+      if (!dentro(nc, nr) || blocca.has(k) || prima.has(k)) continue;
+      prima.set(k, cur);
+      dirIniziale.set(k, cur === hr * COL_T + hc ? d : dirIniziale.get(cur)!);
+      if (bersagli.some((t) => t[0] === nc && t[1] === nr)) {
+        trovato = k;
+        break;
+      }
+      coda.push(k);
+    }
+  }
+  let scelta: number = trovato >= 0 ? dirIniziale.get(trovato)! : -1;
+  // strada senza uscita: meglio andare dove c'è spazio
+  const spazio = (c0: number, r0: number) => {
+    const visti = new Set<number>([r0 * COL_T + c0]);
+    const q = [[c0, r0]];
+    while (q.length) {
+      const [c, r] = q.pop()!;
+      for (let d = 0; d < 4; d++) {
+        const [nc, nr] = [c + DX_T[d], r + DY_T[d]];
+        const k = nr * COL_T + nc;
+        if (dentro(nc, nr) && !blocca.has(k) && !visti.has(k) && !(nc === hc && nr === hr)) {
+          visti.add(k);
+          q.push([nc, nr]);
+        }
+      }
+    }
+    return visti.size;
+  };
+  const sicure = [0, 1, 2, 3].filter((d) => dentro(hc + DX_T[d], hr + DY_T[d]) && !blocca.has((hr + DY_T[d]) * COL_T + hc + DX_T[d]));
+  if (!sicure.length) return [];
+  // la mossa scelta deve lasciare spazio sufficiente (almeno la lunghezza del trenino)
+  if (scelta < 0 || spazio(hc + DX_T[scelta], hr + DY_T[scelta]) < s.corpo.length) {
+    scelta = sicure.sort((x, y) => spazio(hc + DX_T[y], hr + DY_T[y]) - spazio(hc + DX_T[x], hr + DY_T[x]))[0];
+  }
+  if (bravura < 1 && caso() < 0.06) scelta = sicure[Math.floor(caso() * sicure.length)] ?? scelta;
+  b.dir = scelta;
+  if (scelta === ultima || scelta === ((ultima + 2) % 4)) return [];
+  return swipe(scelta as Dir);
+}
+
+// Gioco 8: il bot è un regolatore (muove il vassoio verso la parte in cui pende la pila). Il fortissimo reagisce subito;
+// il medio con un ritardo di mano umana (0,15 s) e con un po' di tremolio. Il caos porta il vassoio a caso.
+const memVassoio = new WeakMap<StatoVassoio, { storia: [number, number][]; giu: boolean; prossimo: number; x: number }>();
+function botVassoio(s: StatoVassoio, m: Mondo, caso: () => number, bravura: number, scegli?: "caos"): Tocco[] {
+  const g = geoVassoio(m);
+  let b = memVassoio.get(s);
+  if (!b) memVassoio.set(s, (b = { storia: [], giu: false, prossimo: 0, x: 0 }));
+  let u: number;
+  if (scegli === "caos") {
+    if (s.t >= b.prossimo) {
+      b.x = (caso() - 0.5) * 0.8;
+      b.prossimo = s.t + 0.5;
+    }
+    u = b.x;
+  } else {
+    b.storia.push([s.th, s.om]);
+    const ritardo = bravura === 1 ? 1 : 7;
+    const [th, om] = b.storia[Math.max(0, b.storia.length - 1 - ritardo)];
+    const L = altezzaMedia(s.n);
+    const K1 = 3 * GRAV_V;
+    const K2 = 2 * 0.8 * Math.sqrt((K1 - GRAV_V) / L) * L;
+    const aCmd = K1 * th + K2 * om + 1.0 * s.x + 1.5 * s.v;
+    u = s.x + (aCmd + 2 * 20 * s.v) / (20 * 20) + (bravura === 1 ? 0 : (caso() - 0.5) * 0.002);
+  }
+  const x = g.xSchermo(Math.max(-0.4, Math.min(0.4, u)));
+  if (!b.giu) {
+    b.giu = true;
+    return [{ tipo: "giu", id: 1, x, y: g.guida }];
+  }
+  return [{ tipo: "muovi", id: 1, x, y: g.guida }];
+}
+
 // Un bot per ogni gioco, col NUMERO DEL GIOCO = giorno del calendario (21-25 = i 5 già sul sito)
 const BOT: Record<number, Bot> = {
   1: botBarattolo,
   2: botTombola,
   3: botVetro,
   4: botBiscotti,
+  5: botDolcetti,
+  6: botTazze,
+  7: botTrenino,
+  8: botVassoio,
   21: botPalline, 22: botCampanelli, 23: botRegali, 24: botSlitta, 25: botNeve,
   16: botPanettone, 17: botRenna, 18: botCalzini, 19: botIntruso, 20: botPuntale,
 };
@@ -440,7 +609,7 @@ function partita(n: number, seme: number, mondo: Mondo, bravura: number, botScel
 
 for (const info of [...GIOCHI, ...GIOCHI_NUOVI].filter((g) => !process.env.SOLO || process.env.SOLO.split(",").includes(String(g.n)))) {
   const r = REGOLE_SERVER[info.n];
-  const partite = info.n === 1 ? 90 : info.n === 22 || info.n === 24 || info.n === 17 ? 400 : PARTITE; // i campanelli durano molto: meno partite
+  const partite = info.n === 1 ? 90 : info.n === 5 || info.n === 7 ? 300 : info.n === 22 || info.n === 24 || info.n === 17 ? 400 : PARTITE; // i campanelli durano molto: meno partite
   const punti: number[] = [];
   const dettagli: Record<string, number[]> = { medio: [], forte: [] };
   const puntiBot: Record<string, number[]> = { medio: [], forte: [] };
@@ -537,6 +706,10 @@ function provaCaos(n: number, bot: Bot, riferimento: number, massimo: (media: nu
   };
   provaCaos(1, caosBarattolo, Math.round(media(1)), (m) => m < media(1) * 0.65, "lanci a raffica a caso: molto meno di chi mira");
   provaCaos(3, caosVetro, 0, (m) => m < 60, "strofina a caso senza toccare");
+  provaCaos(5, ((s: StatoDolcetti, m: Mondo, caso: () => number, bravura: number) => botDolcetti(s, m, caso, bravura, "caos")) as Bot, 0, (m) => m < 0.5 * media(5), "scambi a caso (anche sbagliati)");
+  provaCaos(6, ((s: StatoTazze, m: Mondo, caso: () => number, bravura: number) => botTazze(s, m, caso, bravura, "caos")) as Bot, 0, (m) => m < 0.45 * media(6), "tazze scelte a caso");
+  provaCaos(7, ((s: StatoTrenino, m: Mondo, caso: () => number, bravura: number) => botTrenino(s, m, caso, bravura, "caos")) as Bot, 0, (m) => m < 0.4 * media(7), "strisciate a caso");
+  provaCaos(8, ((s: StatoVassoio, m: Mondo, caso: () => number, bravura: number) => botVassoio(s, m, caso, bravura, "caos")) as Bot, 0, (m) => m < 0.3 * media(8), "vassoio portato a caso");
   provaCaos(4, caosBiscotti, 0, (m) => m < 60, "pasticcia sul biscotto");
 }
 
