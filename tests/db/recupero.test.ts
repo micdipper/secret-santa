@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { admin, come, gruppoConMembri, idMembroDi, nuovoUtente } from "./aiuti";
+import { admin, come, gruppoConMembri, idMembroDi } from "./aiuti";
 
 const hash = (utente: string) => admin(`select encrypted_password from auth.users where id='${utente}'`);
 const passwordGiusta = (utente: string, password: string) =>

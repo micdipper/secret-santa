@@ -10,7 +10,7 @@ RADICE="$(cd "$(dirname "$0")/../.." && pwd)"
 trova_postgres() {
   if [ -n "${PGBIN:-}" ] && [ -x "$PGBIN/initdb" ]; then echo "$PGBIN"; return 0; fi
   local d
-  for d in $(ls -d /usr/lib/postgresql/*/bin 2>/dev/null | sort -V | tail -1) \
+  for d in $(ls -d /usr/lib/postgresql/*/bin 2>/dev/null | tail -1) \
            "$(brew --prefix postgresql@16 2>/dev/null)/bin" /opt/homebrew/opt/postgresql@*/bin /usr/local/opt/postgresql@*/bin \
            "$(dirname "$(command -v initdb 2>/dev/null || echo /nonexistent/x)")"; do
     if [ -x "$d/initdb" ]; then echo "$d"; return 0; fi
@@ -24,15 +24,16 @@ export PATH="$PGBIN:$PATH"
 DATI="${TMPDIR:-/tmp}/secret-santa-testdb"
 SOCKET=/tmp   # cartella corta: i socket hanno un limite di lunghezza del percorso
 PORTA=54329
-COME=()
-if [ "$(id -u)" = "0" ]; then COME=(runuser -u postgres --); fi
+# Postgres non parte come root: se siamo root (container) lo lancia l'utente "postgres".
+# (niente elenchi vuoti: con "set -u" il bash 3.2 dei Mac li considera "non definiti")
+come_postgres() { if [ "$(id -u)" = "0" ]; then runuser -u postgres -- "$@"; else "$@"; fi; }
 
-if "${COME[@]}" "$PGBIN/pg_ctl" -D "$DATI" status >/dev/null 2>&1; then
-  "${COME[@]}" "$PGBIN/pg_ctl" -D "$DATI" stop -m immediate >/dev/null
+if come_postgres "$PGBIN/pg_ctl" -D "$DATI" status >/dev/null 2>&1; then
+  come_postgres "$PGBIN/pg_ctl" -D "$DATI" stop -m immediate >/dev/null
 fi
 rm -rf "$DATI"; mkdir -p "$DATI"; chown postgres "$DATI" 2>/dev/null || true
-"${COME[@]}" "$PGBIN/initdb" -D "$DATI" -U postgres --auth=trust >/dev/null
-"${COME[@]}" "$PGBIN/pg_ctl" -D "$DATI" -o "-p $PORTA -k $SOCKET -c listen_addresses=''" -l "$DATI/log" -w start >/dev/null
+come_postgres "$PGBIN/initdb" -D "$DATI" -U postgres --auth=trust >/dev/null
+come_postgres "$PGBIN/pg_ctl" -D "$DATI" -o "-p $PORTA -k $SOCKET -c listen_addresses=''" -l "$DATI/log" -w start >/dev/null
 
 PSQL=(psql -h "$SOCKET" -p "$PORTA" -U postgres -v ON_ERROR_STOP=1 -q)
 "${PSQL[@]}" -c "create database prova" 

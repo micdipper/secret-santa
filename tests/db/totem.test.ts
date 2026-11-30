@@ -135,6 +135,7 @@ describe("il parametro delle domande non arriva mai a chi risponde", () => {
   });
   it("un estraneo e un visitatore non vedono niente", () => {
     const g = conQuiz();
+    expect(admin(`select count(*) from public.quiz_questions where group_id='${g.gruppo}'`)).toBe("6"); // le domande esistono davvero
     expect(come(nuovoUtente(), `select count(*) from public.quiz_questions`).out).toBe("0");
     expect(come(null, `select count(*) from public.quiz_questions`).ok).toBe(false);
   });
