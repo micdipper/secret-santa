@@ -7,6 +7,10 @@ import { L as L_BARATTOLO, RAGGI as RAGGI_BARATTOLO, barattolo, geometria as geo
 import { buono as buonoTombola, geometria as geoTombola, type StatoTombola } from "../lib/giochi/tombola.ts";
 import { appannato, geometria as geoVetro, type StatoVetro } from "../lib/giochi/vetro.ts";
 import { COLONNE as COL_T, DX as DX_T, DY as DY_T, RIGHE as RIG_T, type Dir, type StatoTrenino } from "../lib/giochi/trenino.ts";
+import { geometria as geoLuci, type StatoLuci } from "../lib/giochi/luci.ts";
+import { geometria as geoPacchi, latoGiusto, type StatoPacchi } from "../lib/giochi/pacchi.ts";
+import { geometria as geoParole, type StatoParole } from "../lib/giochi/parole.ts";
+import { H as H_G, W as W_G, geometria as geoGhiaccio, type StatoGhiaccio } from "../lib/giochi/ghiaccio.ts";
 import { GRAVITA as GRAV_V, geometria as geoVassoio, altezzaMedia, type StatoVassoio } from "../lib/giochi/vassoio.ts";
 import { geometria as geoTazze, type StatoTazze } from "../lib/giochi/tazze.ts";
 import { geometria as geoDolcetti, mosseUtili, type StatoDolcetti } from "../lib/giochi/dolcetti.ts";
@@ -571,6 +575,153 @@ function botVassoio(s: StatoVassoio, m: Mondo, caso: () => number, bravura: numb
   return [{ tipo: "muovi", id: 1, x, y: g.guida }];
 }
 
+// Gioco 9: il fortissimo prevede dove cadrà la palla (con i rimbalzi sui muri) e punta a un punto del guanto scelto a caso
+// per mandarla in giro; il medio segue la palla con un ritardo (0,2 s) senza prevedere; il caos sposta il guanto a caso.
+const memGhiaccio = new WeakMap<StatoGhiaccio, { storia: number[]; giu: boolean; offset: number; vyPrima: number; x: number; prossimo: number }>();
+function botGhiaccio(s: StatoGhiaccio, m: Mondo, caso: () => number, bravura: number, scegli?: "caos"): Tocco[] {
+  const g = geoGhiaccio(m);
+  let b = memGhiaccio.get(s);
+  if (!b) memGhiaccio.set(s, (b = { storia: [], giu: false, offset: 0, vyPrima: 0, x: W_G / 2, prossimo: 0 }));
+  const p = s.palla;
+  let bersaglio: number;
+  if (scegli === "caos") {
+    if (s.t >= b.prossimo) {
+      b.x = caso() * W_G;
+      b.prossimo = s.t + 0.35;
+    }
+    bersaglio = b.x;
+  } else if (bravura === 1) {
+    if (p.vy > 0 && b.vyPrima <= 0) b.offset = (caso() - 0.5) * 70;
+    b.vyPrima = p.vy;
+    if (p.vy > 0) {
+      const tCade = (H_G - 60 - p.y) / p.vy;
+      const largo = W_G - 26;
+      let x = (p.x - 13 + p.vx * tCade) % (2 * largo);
+      if (x < 0) x += 2 * largo;
+      x = x > largo ? 2 * largo - x : x;
+      bersaglio = x + 13 + b.offset;
+    } else bersaglio = s.guanto;
+  } else {
+    b.storia.push(p.x);
+    bersaglio = b.storia[Math.max(0, b.storia.length - 12)] + (caso() - 0.5) * 20;
+  }
+
+  const x = g.px(Math.max(0, Math.min(W_G, bersaglio)));
+  if (!b.giu) {
+    b.giu = true;
+    return [{ tipo: "giu", id: 1, x, y: g.guida }];
+  }
+  return [{ tipo: "muovi", id: 1, x, y: g.guida }];
+}
+
+// Gioco 10: il bot ricalca la soluzione, un filo alla volta, a una certa velocità (il fortissimo più in fretta, il medio con pause).
+// Il caos trascina il dito a caso sulla griglia.
+const memLuci = new WeakMap<StatoLuci, { livello: number; filo: number; k: number; giu: boolean; attesa: number }>();
+function botLuci(s: StatoLuci, m: Mondo, caso: () => number, bravura: number, scegli?: "caos"): Tocco[] {
+  const g = geoLuci(s.n, m);
+  let b = memLuci.get(s);
+  if (!b) memLuci.set(s, (b = { livello: -1, filo: 0, k: 0, giu: false, attesa: 0 }));
+  if (b.livello !== s.livello) b = { livello: s.livello, filo: 0, k: 0, giu: false, attesa: (bravura === 1 ? 150 : 300) + (bravura === 1 ? 70 : 150) * s.estremi.length }; // il tempo di capire come collegarle
+  memLuci.set(s, b);
+  if (b.attesa > 0) {
+    b.attesa--;
+    return [];
+  }
+  if (scegli === "caos") {
+    const c = Math.floor(caso() * s.n * s.n);
+    const p = g.centro(c);
+    if (!b.giu) {
+      b.giu = true;
+      return [{ tipo: "giu", id: 1, x: p.x, y: p.y }];
+    }
+    if (caso() < 0.04) {
+      b.giu = false;
+      return [{ tipo: "su", id: 1, x: p.x, y: p.y }];
+    }
+    return [{ tipo: "muovi", id: 1, x: p.x, y: p.y }];
+  }
+  if (b.filo >= s.soluzione.length) return [];
+  const sol = s.soluzione[b.filo];
+  if (!b.giu) {
+    b.giu = true;
+    b.k = 0;
+    const p = g.centro(sol[0]);
+    return [{ tipo: "giu", id: 1, x: p.x, y: p.y }];
+  }
+  b.k++;
+  const ritmo = bravura === 1 ? 5 : 9; // una casella ogni tot fotogrammi (dito di persona: ~12 e ~7 caselle al secondo)
+  if (b.k % ritmo !== 0 && b.k < sol.length * ritmo) return [];
+  const i = Math.min(sol.length - 1, Math.floor(b.k / ritmo));
+  const p = g.centro(sol[i]);
+  if (i >= sol.length - 1) {
+    b.giu = false;
+    b.filo++;
+    b.attesa = bravura === 1 ? 20 : 40;
+    return [{ tipo: "muovi", id: 1, x: p.x, y: p.y }, { tipo: "su", id: 1, x: p.x, y: p.y }];
+  }
+  return [{ tipo: "muovi", id: 1, x: p.x, y: p.y }];
+}
+
+// Gioco 11: il bot smista il regalo più in basso nel verso giusto dopo un tempo di reazione (e lascia cadere il carbone).
+// Il fortissimo guarda gli scatoloni sempre; il medio dopo uno scambio sbaglia per un po'. Il caos striscia a caso.
+const memPacchi = new WeakMap<StatoPacchi, { visti: Map<number, number>; ultimoScambio: number }>();
+function botPacchi(s: StatoPacchi, m: Mondo, caso: () => number, bravura: number, scegli?: "caos"): Tocco[] {
+  const g = geoPacchi(m);
+  let b = memPacchi.get(s);
+  if (!b) memPacchi.set(s, (b = { visti: new Map(), ultimoScambio: -10 }));
+  const reazione = bravura === 1 ? 0.28 : 0.75;
+  for (const r of s.regali) {
+    if (r.stato !== "scende") continue;
+    if (!b.visti.has(r.id)) b.visti.set(r.id, s.t);
+    if (s.t - b.visti.get(r.id)! < reazione + (scegli === "caos" ? 0 : caso() * 0.1)) continue;
+    let lato: number;
+    if (scegli === "caos") lato = caso() < 0.5 ? -1 : 1;
+    else if (r.tipo === 2) continue; // il carbone non si tocca
+    else {
+      lato = latoGiusto(s, r.tipo);
+      // il medio non si accorge subito dello scambio e a volte sbaglia
+      if (bravura < 1 && (s.t - s.scambio_t < 2.5 || caso() < 0.06)) lato = -lato;
+    }
+    const y = g.y(r.p);
+    b.visti.set(r.id, 1e9); // una sola strisciata per regalo
+    return [
+      { tipo: "giu", id: 1, x: g.cx, y },
+      { tipo: "muovi", id: 1, x: g.cx + lato * 40, y },
+      { tipo: "su", id: 1, x: g.cx + lato * 40, y },
+    ];
+  }
+  return [];
+}
+
+// Gioco 12: il bot "legge" la parola e tocca le lettere una per una dopo un po' di riflessione (il fortissimo più in fretta);
+// il medio ogni tanto scambia due lettere (parola sbagliata) o salta. Il caos tocca a caso.
+const memParole = new WeakMap<StatoParole, { parola: string; prossimo: number; sbaglia: boolean; poste: number }>();
+function botParole(s: StatoParole, m: Mondo, caso: () => number, bravura: number, scegli?: "caos"): Tocco[] {
+  const g = geoParole(s.n, m);
+  let b = memParole.get(s);
+  if (!b || b.parola !== s.parola) {
+    b = { parola: s.parola, prossimo: s.t + (bravura === 1 ? 1.2 + 0.1 * s.n : 3 + 0.4 * s.n), sbaglia: bravura < 1 && caso() < 0.15, poste: 0 };
+    memParole.set(s, b);
+  }
+  if (s.esito || s.t < b.prossimo) return [];
+  if (scegli === "caos") {
+    b.prossimo = s.t + 0.25;
+    const i = Math.floor(caso() * s.n);
+    const p = g.tessera(i);
+    return [{ tipo: "giu", id: 1, x: p.x, y: p.y + g.tile / 2 }];
+  }
+  const k = s.slot.indexOf(-1);
+  if (k < 0) return [];
+  // quale lettera serve: quella in posizione k (se "sbaglia", le ultime due si scambiano)
+  const voluta = s.parola.split("");
+  if (b.sbaglia && s.n >= 2) [voluta[s.n - 1], voluta[s.n - 2]] = [voluta[s.n - 2], voluta[s.n - 1]];
+  const i = s.tessere.findIndex((x) => !x.usata && x.ch === voluta[k]);
+  if (i < 0) return [];
+  b.prossimo = s.t + (bravura === 1 ? 0.3 : 0.6) + caso() * 0.15;
+  const p = g.tessera(i);
+  return [{ tipo: "giu", id: 1, x: p.x, y: p.y + g.tile / 2 }];
+}
+
 // Un bot per ogni gioco, col NUMERO DEL GIOCO = giorno del calendario (21-25 = i 5 già sul sito)
 const BOT: Record<number, Bot> = {
   1: botBarattolo,
@@ -581,6 +732,10 @@ const BOT: Record<number, Bot> = {
   6: botTazze,
   7: botTrenino,
   8: botVassoio,
+  9: botGhiaccio,
+  10: botLuci,
+  11: botPacchi,
+  12: botParole,
   21: botPalline, 22: botCampanelli, 23: botRegali, 24: botSlitta, 25: botNeve,
   16: botPanettone, 17: botRenna, 18: botCalzini, 19: botIntruso, 20: botPuntale,
 };
@@ -710,6 +865,10 @@ function provaCaos(n: number, bot: Bot, riferimento: number, massimo: (media: nu
   provaCaos(6, ((s: StatoTazze, m: Mondo, caso: () => number, bravura: number) => botTazze(s, m, caso, bravura, "caos")) as Bot, 0, (m) => m < 0.45 * media(6), "tazze scelte a caso");
   provaCaos(7, ((s: StatoTrenino, m: Mondo, caso: () => number, bravura: number) => botTrenino(s, m, caso, bravura, "caos")) as Bot, 0, (m) => m < 0.4 * media(7), "strisciate a caso");
   provaCaos(8, ((s: StatoVassoio, m: Mondo, caso: () => number, bravura: number) => botVassoio(s, m, caso, bravura, "caos")) as Bot, 0, (m) => m < 0.3 * media(8), "vassoio portato a caso");
+  provaCaos(9, ((s: StatoGhiaccio, m: Mondo, caso: () => number, bravura: number) => botGhiaccio(s, m, caso, bravura, "caos")) as Bot, 0, (m) => m < 0.45 * media(9), "guanto mosso a caso");
+  provaCaos(10, ((s: StatoLuci, m: Mondo, caso: () => number, bravura: number) => botLuci(s, m, caso, bravura, "caos")) as Bot, 0, (m) => m < 0.2 * media(10), "fili tirati a caso");
+  provaCaos(11, ((s: StatoPacchi, m: Mondo, caso: () => number, bravura: number) => botPacchi(s, m, caso, bravura, "caos")) as Bot, 0, (m) => m < 0.4 * media(11), "strisciate a caso");
+  provaCaos(12, ((s: StatoParole, m: Mondo, caso: () => number, bravura: number) => botParole(s, m, caso, bravura, "caos")) as Bot, 0, (m) => m < 0.25 * media(12), "lettere toccate a caso");
   provaCaos(4, caosBiscotti, 0, (m) => m < 60, "pasticcia sul biscotto");
 }
 

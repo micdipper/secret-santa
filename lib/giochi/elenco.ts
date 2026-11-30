@@ -9,10 +9,14 @@ import { biscotti } from "./biscotti.ts";
 import { calzini } from "./calzini.ts";
 import { dolcetti } from "./dolcetti.ts";
 import { campanelli } from "./campanelli.ts";
+import { ghiaccio } from "./ghiaccio.ts";
 import { intruso } from "./intruso.ts";
+import { luci } from "./luci.ts";
 import { neve } from "./neve.ts";
+import { pacchi } from "./pacchi.ts";
 import { palline } from "./palline.ts";
 import { panettone } from "./panettone.ts";
+import { parole } from "./parole.ts";
 import { puntale } from "./puntale.ts";
 import { regali } from "./regali.ts";
 import { renna } from "./renna.ts";
@@ -192,6 +196,50 @@ export const GIOCHI_NUOVI: InfoGioco[] = [
     gioco: vassoio,
   },
   {
+    n: 9,
+    nome: "Rompi il ghiaccio",
+    indizio: "Un dono in arrivo (da definire).",
+    storia:
+      "Un muro di ghiaccio blocca la strada della slitta: rompilo a palle di neve! Trascina il dito sulla barra per muovere il guanto di lana e far rimbalzare la palla: dove la prendi sul guanto decide dove va (al centro dritta, ai bordi di traverso). I cubetti più scuri si rompono al secondo colpo. Hai tre cuori; ogni muro rotto porta un livello più veloce, con il guanto più stretto.",
+    premio: "da_definire",
+    nomePremio: "Dono da definire",
+    durataMax: 125,
+    gioco: ghiaccio,
+  },
+  {
+    n: 10,
+    nome: "Luci sull'albero",
+    indizio: "Un dono in arrivo (da definire).",
+    storia:
+      "Le lucine dell'albero sono tutte aggrovigliate! Ce ne sono due per ogni colore: trascina il dito dall'una all'altra per collegarle con un filo. I fili non possono incrociarsi: se ne attraversi uno, lo tagli. Quando tutte le coppie sono collegate l'albero si accende e ne arriva uno più grande, con più colori. Hai 100 secondi: più sei veloce, più punti fai.",
+    premio: "da_definire",
+    nomePremio: "Dono da definire",
+    durataMax: 105,
+    gioco: luci,
+  },
+  {
+    n: 11,
+    nome: "Pacchi sul nastro",
+    indizio: "Un dono in arrivo (da definire).",
+    storia:
+      "Alla fabbrica dei regali il nastro non si ferma mai: striscia il dito sul pacco verso sinistra o destra per mandarlo nello scatolone del suo colore. Più è in alto quando lo smisti, più punti fai. Attento ai pezzi di carbone: quelli non si toccano, lasciali cadere! E ogni tanto gli elfi scambiano gli scatoloni di posto. Un pacco sbagliato, caduto o un carbone toccato ti toglie un cuore: ne hai tre.",
+    premio: "da_definire",
+    nomePremio: "Dono da definire",
+    durataMax: 85,
+    gioco: pacchi,
+  },
+  {
+    n: 12,
+    nome: "Parole ricamate",
+    indizio: "Un dono in arrivo (da definire).",
+    storia:
+      "La nonna ha ricamato le parole di Natale, ma il gatto ha mescolato tutti i fili! Tocca le lettere nell'ordine giusto per rimettere insieme la parola: più sono lunghe, più punti valgono, e più sei veloce, più ne fai. Una parola sbagliata ti costa 3 secondi, se salti ne perdi 5. Hai 75 secondi.",
+    premio: "da_definire",
+    nomePremio: "Dono da definire",
+    durataMax: 80,
+    gioco: parole,
+  },
+  {
     n: 16,
     nome: "Affetta il panettone",
     indizio: "Per chi ha sempre freddo alle orecchie.",
@@ -269,6 +317,10 @@ export const REGOLE_SERVER: Record<number, { durataMin: number; durataMax: numbe
   6: { durataMin: 5, durataMax: 135, scoreMax: 2500, puntiAlSecondo: 120 },
   7: { durataMin: 2, durataMax: 105, scoreMax: 1500, puntiAlSecondo: 30 },
   8: { durataMin: 3, durataMax: 105, scoreMax: 5000, puntiAlSecondo: 70 },
+  9: { durataMin: 3, durataMax: 125, scoreMax: 3500, puntiAlSecondo: 40 },
+  10: { durataMin: 4, durataMax: 105, scoreMax: 4000, puntiAlSecondo: 90 },
+  11: { durataMin: 3, durataMax: 85, scoreMax: 5000, puntiAlSecondo: 90 },
+  12: { durataMin: 3, durataMax: 80, scoreMax: 2500, puntiAlSecondo: 80 },
   // blocco E (giochi 16-20): da scrivere in private.regole_gioco con la migrazione F8
   16: { durataMin: 1, durataMax: 50, scoreMax: 4000, puntiAlSecondo: 80 },
   17: { durataMin: 2, durataMax: 600, scoreMax: 15000, puntiAlSecondo: 30 },
