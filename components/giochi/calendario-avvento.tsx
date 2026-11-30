@@ -7,6 +7,7 @@ import { Pacchetto } from "@/components/giochi/pacchetto";
 import { StellaNordica } from "@/components/ornamenti";
 import { Icone, TastoTondo } from "@/components/ui";
 import { GIORNO } from "@/lib/giochi/avvento";
+import { fraseVincitore, type Esito } from "@/lib/giochi/frasi";
 import { suoni } from "@/lib/suoni";
 
 /*
@@ -26,6 +27,7 @@ export type GiornoAvvento = {
   stato: "passato" | "oggi" | "futuro";
   nome: string; // nome del gioco (si scopre solo scartando)
   vincitore: string | null; // nome di chi ha vinto (giorni passati)
+  esito: Esito; // come è andata a chi guarda (vinto, perso dopo aver giocato, neutro)
   href: string | null; // dove porta il pacchetto scartato (null = gioco non ancora pronto)
 };
 type Vista = "pagine" | "griglia" | "fila";
@@ -35,13 +37,6 @@ const MEMORIA = "calendario-vista";
 const settimana = (t: number) => new Date(t + GIORNO / 2).toLocaleDateString("it-IT", { ...ROMA, weekday: "short" });
 const numero = (t: number) => new Date(t + GIORNO / 2).toLocaleDateString("it-IT", { ...ROMA, day: "numeric" });
 const mese = (t: number) => new Date(t + GIORNO / 2).toLocaleDateString("it-IT", { ...ROMA, month: "long" });
-
-// "ha vinto Giulia" e "Marco vi ha stracciato", alternati
-function chiHaVinto(g: GiornoAvvento) {
-  if (!g.vincitore) return "nessun vincitore";
-  const nome = g.vincitore.split(" ")[0];
-  return g.n % 2 ? `ha vinto ${nome}` : `${nome} vi ha stracciato`;
-}
 
 // Il pacchetto: passato = aperto e spento; futuro = piatto; oggi (o tutti, in sala prove) = da scartare, poi porta al gioco
 function PacchettoGiorno({ g, scartato, onScarta, sempreAperti }: { g: GiornoAvvento; scartato: boolean; onScarta: () => void; sempreAperti: boolean }) {
@@ -101,7 +96,7 @@ function PacchettoGiorno({ g, scartato, onScarta, sempreAperti }: { g: GiornoAvv
 
 function piedino(g: GiornoAvvento, oggi: number, scartato: boolean) {
   if (scartato) return <span className="font-medium text-abete">{g.href ? g.nome : `${g.nome} · presto`}</span>;
-  if (g.stato === "passato") return chiHaVinto(g);
+  if (g.stato === "passato") return fraseVincitore(g.esito, g.n, g.vincitore);
   if (g.stato === "oggi") return <span className="font-medium text-vermiglio-scuro">Oggi! Scartami</span>;
   return `tra ${g.n - oggi} g`;
 }

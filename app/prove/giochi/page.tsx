@@ -33,7 +33,9 @@ function giorniFinti(): GiornoAvvento[] {
       data: mezzanotte.getTime() + (n - OGGI) * GIORNO,
       stato: n < OGGI ? "passato" : n === OGGI ? "oggi" : "futuro",
       nome: pronto ? GIOCHI[n - 21].nome : NOMI_NUOVI[n - 1],
-      vincitore: n < OGGI ? NOMI_PROVA[(n - 1) % NOMI_PROVA.length] : null,
+      vincitore: n < OGGI ? (n === 2 || n === 5 ? "Tu" : NOMI_PROVA[(n - 1) % NOMI_PROVA.length]) : null,
+      // in prova: il 2 e il 5 li "vinci" tu, l'1 e il 3 li perdi, il 4 non l'hai giocato
+      esito: n === 2 || n === 5 ? "vinto" : n === 4 ? "neutro" : "perso",
       href: pronto ? `/prove/giochi/${n - 20}` : null,
     };
   });

@@ -157,7 +157,7 @@ Tutti: verticale, una mano, un solo tipo di controllo, partite brevi, risposta i
 
 ---
 
-## 10. I 5 giochi del blocco E (approvati il 22/11, invariati; da costruire, diventano i giorni 16-20)
+## 10. I 5 giochi del blocco E (approvati il 22/11, invariati; già fatti e provati nel ramo `ccr-9a1a5214-wltzfq`, non ancora in `main`; diventano i giorni 16-20)
 | gioco | gesto | idea |
 |---|---|---|
 | Affetta il panettone | strisciare | panettoni e pandori lanciati in aria da tagliare, mai il carbone; 45 s, 3 cuori |
@@ -208,4 +208,4 @@ Tre viste a scelta di chi guarda, tre tasti tondi piccoli con l'icona al centro 
 Nessun doppione di gesto con i giochi già sul sito.
 
 ### Ordine dei lavori
-F1 i 5 giochi della sezione 10 → F2-F5 i 15 nuovi, 3-4 alla volta, ognuno col suo bot in `giochi-logica.ts` e la sua sala prove → F6 doni (personaggio, card, simbolo/parola in più, nuova sezione) → F7 calendario vero + pop-up + regola dei 26 giorni + fine al 31 gennaio → F8 migrazione unica (rinumerazione, calendario per gruppo, `regole_gioco` 1-25, premi, trigger della data, fine) con collaudo SQL e viaggio nel tempo; **migrazione e pubblicazione insieme**.
+F1 **portare nel ramo di lavoro i 5 giochi della sezione 10, già fatti e provati** (ramo `ccr-9a1a5214-wltzfq`: E1-E3 + bozza della migrazione E4 non applicata; da unire e rinumerare 6-10 → 16-20, niente da rifare) → F2-F5 i 15 nuovi, 3-4 alla volta, ognuno col suo bot in `giochi-logica.ts` e la sua sala prove → F6 doni (personaggio, card, simbolo/parola in più, nuova sezione) → F7 calendario vero + pop-up + regola dei 26 giorni + fine al 31 gennaio → F8 migrazione unica (rinumerazione, calendario per gruppo, `regole_gioco` 1-25, premi, trigger della data, fine) con collaudo SQL e viaggio nel tempo; **migrazione e pubblicazione insieme**.
