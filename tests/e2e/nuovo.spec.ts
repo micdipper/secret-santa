@@ -6,6 +6,13 @@ const GRUPPO = "55555555-5555-4555-8555-555555555555";
 const SESSIONE_OK = (route: Route) =>
   route.fulfill({ status: 200, json: SESSIONE("66666666-6666-4666-8666-666666666666") });
 
+// Apre la pagina e aspetta che i posti del sito siano arrivati: i controlli sul numero di persone li usano.
+async function apriNuovo(page: Page) {
+  const posti = page.waitForResponse(/rest\/v1\/rpc\/posti_sito/);
+  await page.goto("/nuovo");
+  await (await posti).finished();
+}
+
 async function aggiungi(page: Page, nomi: string[]) {
   for (const n of nomi) {
     await page.getByLabel("Aggiungi una persona").fill(n);
@@ -99,7 +106,7 @@ test.describe("elenco dei partecipanti", () => {
   });
   test("il gruppo non supera il massimo di persone dato dal sito", async ({ page }) => {
     await simulaSupabase(page, { rpc: { posti_sito: { ...POSTI_OK, persone_per_gruppo: 3 } } });
-    await page.goto("/nuovo");
+    await apriNuovo(page);
     await page.getByLabel("Il tuo nome").fill("Marzia");
     await aggiungi(page, ["Giulia", "Marco", "Sara"]);
     await expect(page.locator("p[role=alert]")).toHaveText("Il gruppo è al completo: al massimo 3 persone, te compreso.");
@@ -107,7 +114,7 @@ test.describe("elenco dei partecipanti", () => {
   });
   test("se il sito ha pochi posti lo dice e non fa aggiungere oltre", async ({ page }) => {
     await simulaSupabase(page, { rpc: { posti_sito: { ...POSTI_OK, posti_liberi: 3 } } });
-    await page.goto("/nuovo");
+    await apriNuovo(page);
     await page.getByLabel("Il tuo nome").fill("Marzia");
     await aggiungi(page, ["Giulia", "Marco", "Sara"]);
     await expect(page.getByText("Il sito è quasi al completo")).toBeVisible();

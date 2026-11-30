@@ -527,6 +527,7 @@ test.describe("chi non deve pescarsi", () => {
     await pulsante(page, "Marco Verdi").click();
     await expect(page.getByText(/A chi l'ha fatto Marco\?/)).toBeVisible();
     await pulsante(page, "Giulia Bianchi").click();
+    await expect.poll(() => richiesteA(chiamate, "exclusions", "POST").length).toBe(2); // la seconda può essere ancora in viaggio
     const corpi = richiesteA(chiamate, "exclusions", "POST").map((c) => c.corpo);
     expect(corpi).toEqual([
       { group_id: ID, member_a: "m-giulia", member_b: "m-marco", reason: "odio" }, // ordinata

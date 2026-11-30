@@ -136,6 +136,11 @@ async function apriChat(page: Page, context: BrowserContext, o: Opzioni = {}) {
   return { chiamate, stato };
 }
 const campo = (page: Page) => page.locator("#messaggio");
+// Il fumetto compare subito, ancora "provvisorio" (Invio…): il messaggio è davvero partito quando "Invio…" sparisce.
+const confermato = async (page: Page, classe: "babbo" | "pescato", testo: string) => {
+  await expect(page.locator(`.fumetto-${classe}`, { hasText: testo })).toHaveCount(1);
+  await expect(page.getByText("Invio…")).toHaveCount(0);
+};
 const scrivi = async (page: Page, testo: string) => {
   await campo(page).fill(testo);
   await campo(page).press("Enter");
@@ -231,8 +236,7 @@ test.describe("chat: scrivere", () => {
   test("Invio manda il messaggio: arriva al database con i dati giusti, compare nella chat e il campo si svuota", async ({ page, context }) => {
     const { chiamate } = await apriChat(page, context, { con: "babbo" });
     await scrivi(page, "Ciao Babbo, che regalo mi fai?");
-    // per un attimo c'è il fumetto provvisorio ("Invio…") e quello vero: alla fine ne resta uno solo
-    await expect(page.locator(".fumetto-pescato", { hasText: "Ciao Babbo, che regalo mi fai?" })).toHaveCount(1);
+    await confermato(page, "pescato", "Ciao Babbo, che regalo mi fai?");
     await expect(campo(page)).toHaveValue("");
     expect(chiamateA(chiamate, "invia_santa_message")[0].corpo).toEqual({ p_group: ID, p_dal_babbo: false, p_testo: "Ciao Babbo, che regalo mi fai?" });
     await expect(page.getByText(/inviato ✓/)).toBeVisible();
@@ -240,7 +244,7 @@ test.describe("chat: scrivere", () => {
   test("chi scrive alla persona pescata manda il messaggio come Babbo", async ({ page, context }) => {
     const { chiamate } = await apriChat(page, context, { con: "pescato" });
     await scrivi(page, "Ti piace il cioccolato?");
-    await expect(page.locator(".fumetto-babbo", { hasText: "Ti piace il cioccolato?" })).toHaveCount(1);
+    await confermato(page, "babbo", "Ti piace il cioccolato?");
     expect(chiamateA(chiamate, "invia_santa_message")[0].corpo).toEqual({ p_group: ID, p_dal_babbo: true, p_testo: "Ti piace il cioccolato?" });
   });
   test("il tasto di invio è spento con il campo vuoto o con soli spazi, acceso con del testo, e funziona col tocco", async ({ page, context }) => {
@@ -252,7 +256,7 @@ test.describe("chat: scrivere", () => {
     await campo(page).fill("Ciao");
     await expect(invia).toBeEnabled();
     await invia.click();
-    await expect(page.locator(".fumetto-pescato", { hasText: "Ciao" })).toHaveCount(1);
+    await confermato(page, "pescato", "Ciao");
     expect(chiamateA(chiamate, "invia_santa_message")).toHaveLength(1);
   });
   test("Maiusc+Invio va a capo e non manda", async ({ page, context }) => {
@@ -370,10 +374,11 @@ test.describe("chat: messaggi nuovi e premi", () => {
     });
     await apriChat(page, context);
     await scrivi(page, "primo");
-    await expect(page.locator(".fumetto-pescato", { hasText: "primo" })).toHaveCount(1);
+    await confermato(page, "pescato", "primo");
     await scrivi(page, "secondo");
-    await expect(page.locator(".fumetto-pescato", { hasText: "secondo" })).toHaveCount(1);
-    expect(await page.evaluate(() => (window as unknown as { controlli: number }).controlli)).toBe(1);
+    await confermato(page, "pescato", "secondo");
+    const controlli = () => page.evaluate(() => (window as unknown as { controlli: number }).controlli);
+    await expect.poll(controlli).toBe(1); // dopo il primo messaggio confermato, e mai di più dopo il secondo
   });
   test("se il primo messaggio non parte, i premi non vengono controllati", async ({ page, context }) => {
     await page.addInitScript(() => {

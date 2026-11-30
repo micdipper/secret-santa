@@ -13,7 +13,8 @@
     "test:e2e": "playwright test",
     "test": "npm run lint && npm run typecheck && npm run test:unit && npm run test:db",
     "test:tutto": "npm run test && npm run test:e2e",
-    "prepare": "git config core.hooksPath .githooks || true"
+    "prepare": "git config core.hooksPath .githooks || true",
+    "test:e2e:lento": "RALLENTA_MS=300 playwright test --workers=1"
   },
   "dependencies": {
     "@supabase/ssr": "0.12.7",
