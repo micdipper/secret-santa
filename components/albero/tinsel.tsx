@@ -25,7 +25,7 @@ function curva(anello: boolean, n: number, w: number, h: number): [number, numbe
   });
 }
 
-export function TinselSvg({ colore, anello = false, className, x = 0, y = 0, seme = 7 }: { colore: ColoreTinsel; anello?: boolean; className?: string; x?: number; y?: number; seme?: number }) {
+export function TinselSvg({ colore, anello = false, className, style, x = 0, y = 0, seme = 7 }: { colore: ColoreTinsel; anello?: boolean; className?: string; style?: React.CSSProperties; x?: number; y?: number; seme?: number }) {
   const W = 110;
   const H = 88;
   const base = COLORI_TINSEL[colore];
@@ -46,7 +46,7 @@ export function TinselSvg({ colore, anello = false, className, x = 0, y = 0, sem
   });
   const d = pts.map(([px, py], i) => `${i ? "L" : "M"}${px.toFixed(1)} ${py.toFixed(1)}`).join("");
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className={className} x={x} y={y} width={W} height={H} aria-hidden="true">
+    <svg viewBox={`0 0 ${W} ${H}`} className={className} style={style} x={x} y={y} width={style ? undefined : W} height={style ? undefined : H} aria-hidden="true">
       <path d={d} fill="none" stroke="#000" strokeOpacity=".3" strokeWidth="5" strokeLinecap="round" transform="translate(1 2)" />
       <path d={d} fill="none" stroke={base} strokeWidth="4" strokeLinecap="round" style={{ filter: "brightness(.7)" }} />
       <path d={scuro.join("")} stroke={base} strokeWidth="1.3" strokeLinecap="round" fill="none" />

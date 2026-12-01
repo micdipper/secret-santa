@@ -47,21 +47,36 @@ export type Pallina = { forma: FormaPallina; colore: ColorePallina | "olo" | "lu
 export const FORME: FormaPallina[] = ["tonda", "goccia", "stella", "cuore", "campana", "rombo", "fiocco", "ghiacciolo", "pigna"];
 export const COLORI: ColorePallina[] = Object.keys(COLORI_PALLINE) as ColorePallina[];
 
-// Lettere e regali (si vedono sull'albero: le lettere appese ai rami, i regali sotto, con l'etichetta di chi li riceve)
+// Lettere e regali (le lettere sono incastrate tra i rami, i regali stanno sotto l'albero: tutti con una toppa col
+// nome di chi li riceve, nello stile delle toppe-parola della bacheca)
+import type { Stoffa } from "@/lib/parole";
 export type Lettera = { id: string; per: string; mia?: boolean; perMe?: boolean };
 export const CARTE = { vermiglio: "#e5481e", abete: "#2f6b3d", senape: "#e9a81c", rosa: "#f4a9c4", crema: "#f3e8cf", azzurro: "#7fb8d8", lilla: "#b79be0", kraft: "#cdb48a" } as const;
 export const FIOCCHI = { oro: "#e4b43a", argento: "#cfd6dc", vermiglio: "#c9341a", crema: "#fff6df", abete: "#245a31", rosa: "#ee86ab" } as const;
-export const ETICHETTE = { crema: "#f3e8cf", vermiglio: "#e5481e", senape: "#e9a81c", rosa: "#f4a9c4", abete: "#2c4a32" } as const;
-export type MotivoCarta = "tinta" | "pois" | "righe" | "stelle";
+// le stoffe tra cui si sceglie la toppa col nome (le stesse della bacheca)
+export const STOFFE_REGALO: Stoffa[] = ["crema", "vermiglio", "verde", "senape", "rosa", "notte"];
+// le texture della carta: quelle dei cassetti della bacheca
+export type MotivoCarta = "tinta" | "pois" | "zucchero" | "vichy" | "tartan" | "maglia" | "velluto";
+export const MOTIVI_CARTA: { id: MotivoCarta; nome: string }[] = [
+  { id: "tinta", nome: "Tinta unita" },
+  { id: "pois", nome: "Pois" },
+  { id: "zucchero", nome: "Bastoncino" },
+  { id: "vichy", nome: "Vichy" },
+  { id: "tartan", nome: "Tartan" },
+  { id: "maglia", nome: "Maglia" },
+  { id: "velluto", nome: "Velluto" },
+];
+export const COLONNE_PUNTI = 20; // il punto croce sulla carta: una griglia 20 × 12
+export const RIGHE_PUNTI = 12;
 export type Regalo = {
   id: string;
-  per: string; // nome di chi lo riceve (sull'etichetta)
+  per: string; // nome di chi lo riceve (scritto sulla toppa)
   mio?: boolean; // l'ho fatto io
   perMe?: boolean; // è per me: solo io posso aprirlo
   carta: keyof typeof CARTE;
   motivo: MotivoCarta;
   fiocco: keyof typeof FIOCCHI;
-  etichetta: keyof typeof ETICHETTE;
+  etichetta: Stoffa;
   firma?: string; // se vuota il regalo è anonimo
-  disegno?: string; // lo scarabocchio sulla carta (immagine)
+  punti?: string; // il ricamo a punto croce sulla carta (un carattere per quadretto: 0-7 = filo, "." = vuoto)
 };

@@ -7,7 +7,8 @@
 // Con "riduci movimento" niente rotazione da sola, inerzia, dondolii o scintillii: l'albero si gira comunque
 // (è il dito a muoverlo) e coi tasti a scatti. Un solo canvas, disegnato solo quando qualcosa si muove.
 import { useEffect, useRef } from "react";
-import { CARTE, COLORI_LUCI, COLORI_TINSEL, ETICHETTE, FIOCCHI, PIANI, type ColoreLuce, type ColoreTinsel, type Lettera, type Pallina, type Regalo } from "@/lib/albero";
+import { impagina, STOFFE, type Stoffa } from "@/lib/parole";
+import { CARTE, COLORI_LUCI, COLORI_TINSEL, FIOCCHI, PIANI, type ColoreLuce, type ColoreTinsel, type Lettera, type Pallina, type Regalo } from "@/lib/albero";
 import { alone, cimaDi, disegnaPallina } from "./pallina";
 
 export const LARGHEZZA = 300;
@@ -118,8 +119,114 @@ function postiLettere(ps: Piano[]): Posto[] {
   return out;
 }
 
-// Un regalo sotto l'albero: carta, fiocco, etichetta di stoffa. (x, y) è il punto d'appoggio, s la larghezza.
-export function disegnaRegalo(ctx: CanvasRenderingContext2D, g: Pick<Regalo, "carta" | "motivo" | "fiocco" | "etichetta" | "perMe">, x: number, y: number, s: number, buio = false) {
+let famiglia: string | null = null;
+function famigliaTitolo() {
+  if (!famiglia) famiglia = getComputedStyle(document.body).getPropertyValue("--font-basteleur").trim() || "Georgia, serif";
+  return famiglia;
+}
+
+// Una toppa col nome (stesso stile e stessa impaginazione delle toppe-parola della bacheca: la misura segue il nome).
+export function disegnaToppaNome(ctx: CanvasRenderingContext2D, nome: string, stoffa: Stoffa, cx: number, cy: number, altezza: number, maxL = Infinity) {
+  const L = impagina([{ testo: nome }]);
+  const st = STOFFE[stoffa];
+  let k = altezza / L.h;
+  if (L.w * k > maxL) k = maxL / L.w;
+  const w = L.w * k;
+  const h = L.h * k;
+  const r = L.raggio * k;
+  ctx.save();
+  ctx.translate(cx - w / 2, cy - h / 2);
+  ctx.fillStyle = st.fondo;
+  ctx.beginPath();
+  ctx.roundRect(0, 0, w, h, r);
+  ctx.fill();
+  ctx.strokeStyle = "rgba(0,0,0,.22)";
+  ctx.lineWidth = Math.max(0.5, 2 * k);
+  ctx.stroke();
+  ctx.strokeStyle = st.filo;
+  ctx.lineWidth = Math.max(0.5, 2.4 * k);
+  ctx.setLineDash([6 * k, 5 * k]);
+  ctx.beginPath();
+  ctx.roundRect(9 * k, 9 * k, w - 18 * k, h - 18 * k, Math.max(0, r - 9 * k));
+  ctx.stroke();
+  ctx.setLineDash([]);
+  const rg = L.righe[0];
+  ctx.fillStyle = st.testo;
+  ctx.font = `${rg.corpo * k}px ${famigliaTitolo()}`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(nome, w / 2, rg.y * k + rg.corpo * k * 0.04);
+  ctx.restore();
+}
+
+// Le texture della carta sono quelle dei cassetti della bacheca (pois, bastoncino, vichy, tartan, maglia, velluto).
+function texture(ctx: CanvasRenderingContext2D, motivo: Regalo["motivo"], x: number, y: number, w: number, h: number) {
+  if (motivo === "tinta") return;
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(x, y, w, h);
+  ctx.clip();
+  const u = w / 100;
+  if (motivo === "pois") {
+    ctx.fillStyle = "rgba(243,232,207,.9)";
+    for (let j = 0; j < 4; j++) for (let i = 0; i < 5; i++) {
+      ctx.beginPath();
+      ctx.arc(x + (10 + i * 20 + (j % 2) * 10) * u, y + (10 + j * 22) * u * (h / w) * 1.2, 3.2 * u, 0, 7);
+      ctx.fill();
+    }
+  } else if (motivo === "zucchero") {
+    ctx.strokeStyle = "rgba(255,255,255,.75)";
+    ctx.lineWidth = 7 * u;
+    for (let i = -4; i < 10; i++) {
+      ctx.beginPath();
+      ctx.moveTo(x + i * 18 * u, y);
+      ctx.lineTo(x + i * 18 * u - h, y + h);
+      ctx.stroke();
+    }
+  } else if (motivo === "vichy") {
+    ctx.fillStyle = "rgba(44,74,50,.4)";
+    for (let i = 0; i < 6; i++) {
+      ctx.fillRect(x + (6 + i * 18) * u, y, 8 * u, h);
+      ctx.fillRect(x, y + (6 + i * 18) * u * (h / w) * 1.4, w, 8 * u);
+    }
+  } else if (motivo === "tartan") {
+    ctx.fillStyle = "rgba(44,74,50,.5)";
+    for (const p of [22, 46, 70]) {
+      ctx.fillRect(x + p * u, y, 10 * u, h);
+      ctx.fillRect(x, y + p * u * (h / w) * 1.4, w, 10 * u);
+    }
+    ctx.strokeStyle = "rgba(233,168,28,.9)";
+    ctx.lineWidth = 1.4 * u;
+    for (const p of [38, 62, 86]) {
+      ctx.beginPath();
+      ctx.moveTo(x + p * u, y);
+      ctx.lineTo(x + p * u, y + h);
+      ctx.moveTo(x, y + p * u * (h / w) * 1.4);
+      ctx.lineTo(x + w, y + p * u * (h / w) * 1.4);
+      ctx.stroke();
+    }
+  } else if (motivo === "maglia") {
+    ctx.strokeStyle = "rgba(243,232,207,.85)";
+    ctx.lineWidth = 2.4 * u;
+    ctx.lineCap = "round";
+    for (let j = 0; j < 5; j++) for (let i = 0; i < 7; i++) {
+      const cx = x + (8 + i * 14) * u;
+      const cy = y + (14 + j * 17) * u * (h / w) * 1.3;
+      ctx.beginPath();
+      ctx.moveTo(cx - 4.5 * u, cy - 4 * u);
+      ctx.lineTo(cx, cy + 3 * u);
+      ctx.lineTo(cx + 4.5 * u, cy - 4 * u);
+      ctx.stroke();
+    }
+  } else if (motivo === "velluto") {
+    ctx.fillStyle = "rgba(0,0,0,.2)";
+    for (let i = 0; i < 14; i++) ctx.fillRect(x + (4 + i * 8) * u, y, 3 * u, h);
+  }
+  ctx.restore();
+}
+
+// Un regalo sotto l'albero: carta con la sua texture, fiocco e la toppa col nome. (x, y) è il punto d'appoggio, s la larghezza.
+export function disegnaRegalo(ctx: CanvasRenderingContext2D, g: Pick<Regalo, "carta" | "motivo" | "fiocco" | "etichetta" | "per">, x: number, y: number, s: number, buio = false) {
   const w = s;
   const h = s * 0.8;
   const t = s * 0.24;
@@ -130,56 +237,13 @@ export function disegnaRegalo(ctx: CanvasRenderingContext2D, g: Pick<Regalo, "ca
   ctx.beginPath();
   ctx.ellipse(x + 2, y + 1, w * 0.62, w * 0.14, 0, 0, 7);
   ctx.fill();
-  if (g.perMe) {
-    // un regalo per me: un chiarore dorato (c'è qualcosa da aprire)
-    ctx.save();
-    ctx.globalCompositeOperation = "lighter";
-    ctx.globalAlpha = 0.7;
-    ctx.drawImage(alone("#ffd45a"), x - w * 1.1, y - h - w * 0.7, w * 2.2, w * 2.2);
-    ctx.restore();
-  }
-  // faccia davanti
+  // faccia davanti con la texture
   ctx.fillStyle = carta;
   ctx.fillRect(x - w / 2, y - h, w, h);
-  ctx.strokeStyle = "rgba(0,0,0,.2)";
+  texture(ctx, g.motivo, x - w / 2, y - h, w, h);
+  ctx.strokeStyle = "rgba(0,0,0,.22)";
   ctx.lineWidth = 0.8;
   ctx.strokeRect(x - w / 2, y - h, w, h);
-  // motivo
-  ctx.save();
-  ctx.beginPath();
-  ctx.rect(x - w / 2, y - h, w, h);
-  ctx.clip();
-  ctx.fillStyle = "rgba(255,255,255,.55)";
-  ctx.strokeStyle = "rgba(255,255,255,.5)";
-  ctx.lineWidth = Math.max(0.8, s * 0.05);
-  if (g.motivo === "pois") {
-    for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) {
-      ctx.beginPath();
-      ctx.arc(x - w / 2 + w * (0.17 + i * 0.33 + (j % 2) * 0.16), y - h + h * (0.17 + j * 0.33), s * 0.05, 0, 7);
-      ctx.fill();
-    }
-  } else if (g.motivo === "righe") {
-    for (let i = -2; i < 6; i++) {
-      ctx.beginPath();
-      ctx.moveTo(x - w / 2 + i * s * 0.2, y);
-      ctx.lineTo(x - w / 2 + i * s * 0.2 + h, y - h);
-      ctx.stroke();
-    }
-  } else if (g.motivo === "stelle") {
-    for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) {
-      const cx = x - w / 2 + w * (0.2 + i * 0.3 + (j % 2) * 0.15);
-      const cy = y - h + h * (0.28 + j * 0.42);
-      const r = s * 0.07;
-      ctx.beginPath();
-      ctx.moveTo(cx, cy - r);
-      ctx.quadraticCurveTo(cx, cy, cx + r, cy);
-      ctx.quadraticCurveTo(cx, cy, cx, cy + r);
-      ctx.quadraticCurveTo(cx, cy, cx - r, cy);
-      ctx.quadraticCurveTo(cx, cy, cx, cy - r);
-      ctx.fill();
-    }
-  }
-  ctx.restore();
   // faccia sopra
   ctx.fillStyle = carta;
   ctx.beginPath();
@@ -195,13 +259,13 @@ export function disegnaRegalo(ctx: CanvasRenderingContext2D, g: Pick<Regalo, "ca
   // nastro: in verticale, in orizzontale e sopra
   const nastro = FIOCCHI[g.fiocco];
   ctx.fillStyle = nastro;
-  ctx.fillRect(x - w * 0.09, y - h, w * 0.18, h);
-  ctx.fillRect(x - w / 2, y - h * 0.56, w, h * 0.17);
+  ctx.fillRect(x - w * 0.08, y - h, w * 0.16, h);
+  ctx.fillRect(x - w / 2, y - h * 0.58, w, h * 0.14);
   ctx.beginPath();
-  ctx.moveTo(x - w * 0.09, y - h);
-  ctx.lineTo(x + w * 0.09, y - h);
-  ctx.lineTo(x + w * 0.07, y - h - t);
-  ctx.lineTo(x - w * 0.07, y - h - t);
+  ctx.moveTo(x - w * 0.08, y - h);
+  ctx.lineTo(x + w * 0.08, y - h);
+  ctx.lineTo(x + w * 0.06, y - h - t);
+  ctx.lineTo(x - w * 0.06, y - h - t);
   ctx.closePath();
   ctx.fill();
   // fiocco
@@ -214,18 +278,25 @@ export function disegnaRegalo(ctx: CanvasRenderingContext2D, g: Pick<Regalo, "ca
   ctx.beginPath();
   ctx.arc(x, y - h - t * 0.65, w * 0.065, 0, 7);
   ctx.fill();
-  // etichetta di stoffa appesa all'angolo davanti
-  ctx.save();
-  ctx.translate(x + w * 0.3, y - h * 0.42);
-  ctx.rotate(0.16);
-  ctx.fillStyle = ETICHETTE[g.etichetta];
-  ctx.fillRect(-w * 0.17, 0, w * 0.34, w * 0.22);
-  ctx.strokeStyle = g.etichetta === "abete" || g.etichetta === "vermiglio" ? "rgba(243,232,207,.8)" : "rgba(44,74,50,.55)";
-  ctx.lineWidth = 0.7;
-  ctx.setLineDash([2, 1.6]);
-  ctx.strokeRect(-w * 0.14, w * 0.03, w * 0.28, w * 0.16);
+  // la toppa col nome di chi lo riceve, sul davanti (scritta davvero)
+  disegnaToppaNome(ctx, g.per, g.etichetta, x, y - h * 0.24, h * 0.34, w * 0.92);
   ctx.restore();
-  ctx.restore();
+}
+
+// un ciuffo di aghi di abete: copre un po' la busta, così sembra incastrata tra i rami
+function ciuffo(ctx: CanvasRenderingContext2D, x: number, y: number, verso: 1 | -1, sc: number, buio: boolean) {
+  const cols = buio ? ["#16301d", "#1d3a25"] : ["#2f6a3b", "#3f7d4a", "#356e41"];
+  for (let i = 0; i < 7; i++) {
+    const a = -Math.PI / 2 + verso * (0.25 + i * 0.22) + (i % 2 ? 0.08 : -0.06);
+    const l = (9 + (i % 3) * 2.6) * sc;
+    ctx.fillStyle = cols[i % cols.length];
+    ctx.beginPath();
+    ctx.moveTo(x - Math.cos(a + 1.57) * 1.7 * sc, y - Math.sin(a + 1.57) * 1.7 * sc);
+    ctx.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l);
+    ctx.lineTo(x + Math.cos(a + 1.57) * 1.7 * sc, y + Math.sin(a + 1.57) * 1.7 * sc);
+    ctx.closePath();
+    ctx.fill();
+  }
 }
 
 // Gli otto fili si alternano: luce, tinsel, luce, tinsel… e ALTERNANO ANCHE IL VERSO (sia le luci sia i tinsel ne hanno
@@ -367,7 +438,7 @@ export default function AlberoGira({ piani = PIANI, decorazioni, notte = false, 
       tratto(s, P, dietro);
       ctx.setLineDash([]);
     };
-    const disegnaLuci = (s: Sentiero, P: { x: number; y: number; z: number }[], colore: ColoreLuce | null | undefined, vediPosti: boolean, dietro: boolean, buio: boolean, crema: string, forte: boolean, mia = false, spento = false) => {
+    const disegnaLuci = (s: Sentiero, P: { x: number; y: number; z: number }[], colore: ColoreLuce | null | undefined, vediPosti: boolean, dietro: boolean, buio: boolean, crema: string, forte: boolean, spento = false) => {
       if (!colore) {
         if (vediPosti || forte) posto(s, P, dietro, crema, forte, false);
         return;
@@ -395,18 +466,10 @@ export default function AlberoGira({ piani = PIANI, decorazioni, notte = false, 
         ctx.ellipse(P[i].x, P[i].y + 3, 2.7 * sc, 3.4 * sc, 0, 0, 7);
         ctx.fill();
         ctx.stroke();
-        if (mia) {
-          // le mie: un anellino dorato, sottile
-          ctx.strokeStyle = "rgba(255,212,90,.85)";
-          ctx.lineWidth = 0.9;
-          ctx.beginPath();
-          ctx.ellipse(P[i].x, P[i].y + 3, 5.6 * sc, 6.4 * sc, 0, 0, 7);
-          ctx.stroke();
-        }
       }
       ctx.restore();
     };
-    const disegnaTinsel = (s: Sentiero, P: { x: number; y: number; z: number }[], colore: ColoreTinsel | null | undefined, vediPosti: boolean, dietro: boolean, buio: boolean, crema: string, forte: boolean, mia = false, spento = false) => {
+    const disegnaTinsel = (s: Sentiero, P: { x: number; y: number; z: number }[], colore: ColoreTinsel | null | undefined, vediPosti: boolean, dietro: boolean, buio: boolean, crema: string, forte: boolean, spento = false) => {
       if (!colore) {
         if (vediPosti || forte) posto(s, P, dietro, crema, forte, true);
         return;
@@ -421,14 +484,6 @@ export default function AlberoGira({ piani = PIANI, decorazioni, notte = false, 
       ctx.strokeStyle = hex;
       ctx.lineWidth = 3.4;
       tratto(s, P, dietro);
-      if (mia) {
-        // il mio: un filo dorato sottile che corre lungo il tinsel
-        ctx.strokeStyle = "rgba(255,212,90,.9)";
-        ctx.lineWidth = 0.9;
-        ctx.setLineDash([2, 4]);
-        tratto(s, P, dietro, 0, -3.4);
-        ctx.setLineDash([]);
-      }
       const colori = [hex, "#00000055", "#ffffffcc"];
       ctx.lineWidth = 1.1;
       for (const c of [0, 1, 2] as const) {
@@ -533,53 +588,44 @@ export default function AlberoGira({ piani = PIANI, decorazioni, notte = false, 
       const lt = (lettere ?? []).slice(0, MAX_LETTERE).map((l, i) => {
         const p = g.lett[i];
         if (!p) return null;
-        const pr = proietta(p.Rb, p.th, p.y + 5);
-        const at = proietta(p.Rs, p.th, p.y - 7);
-        return { l, i, ...pr, ax: at.x, ay: at.y };
+        const pr = proietta(p.Rs + 4, p.th, p.y + 2);
+        return { l, i, ...pr };
       });
       visti.lettere = lt.map((q) => (q ? { x: q.x, y: q.y, z: q.z } : { x: -999, y: -999, z: -1 }));
+      const STOFFE_LETTERE: Stoffa[] = ["crema", "senape", "rosa", "verde", "notte", "vermiglio"];
       const letterePass = (dietro: boolean) => {
         for (const q of lt) {
           if (!q || (dietro ? q.z >= 0 : q.z < 0)) continue;
-          const sc = 0.85 + 0.15 * q.z;
+          const sc = 0.88 + 0.12 * q.z;
+          const W = 30 * sc;
+          const Hh = 21 * sc;
+          const rot = ((q.i * 37) % 100) / 100 - 0.5;
           ctx.save();
-          if (soloMie && !q.l.mia && !q.l.perMe) ctx.globalAlpha = 0.4;
-          if (q.l.perMe) {
-            ctx.save();
-            ctx.globalCompositeOperation = "lighter";
-            ctx.globalAlpha = 0.8;
-            ctx.drawImage(alone("#ffd45a"), q.x - 20 * sc, q.y - 20 * sc, 40 * sc, 40 * sc);
-            ctx.restore();
-          }
-          ctx.strokeStyle = q.l.mia ? "#ffd45a" : "rgba(243,232,207,.9)";
-          ctx.lineWidth = q.l.mia ? 1.2 : 0.9;
-          ctx.beginPath();
-          ctx.moveTo(q.ax, q.ay);
-          ctx.lineTo(q.x, q.y - 5.5 * sc);
-          ctx.stroke();
-          // la busta
+          if (soloMie && !q.l.mia && !q.l.perMe) ctx.globalAlpha = 0.38;
+          ctx.translate(q.x, q.y);
+          ctx.rotate(rot * 0.5);
+          // ombra e busta, infilate tra i rami (niente filo)
+          ctx.fillStyle = "rgba(0,0,0,.28)";
+          ctx.fillRect(-W / 2 + 1.5, -Hh / 2 + 2, W, Hh);
           ctx.fillStyle = "#f8efd8";
           ctx.strokeStyle = "#b59a6a";
           ctx.lineWidth = 0.9;
-          ctx.fillRect(q.x - 8 * sc, q.y - 5.5 * sc, 16 * sc, 11 * sc);
-          ctx.strokeRect(q.x - 8 * sc, q.y - 5.5 * sc, 16 * sc, 11 * sc);
+          ctx.fillRect(-W / 2, -Hh / 2, W, Hh);
+          ctx.strokeRect(-W / 2, -Hh / 2, W, Hh);
           ctx.beginPath();
-          ctx.moveTo(q.x - 8 * sc, q.y - 5.5 * sc);
-          ctx.lineTo(q.x, q.y + 1 * sc);
-          ctx.lineTo(q.x + 8 * sc, q.y - 5.5 * sc);
+          ctx.moveTo(-W / 2, -Hh / 2);
+          ctx.lineTo(0, Hh * 0.12);
+          ctx.lineTo(W / 2, -Hh / 2);
           ctx.stroke();
-          // sigillo vermiglio e l'etichetta col nome del destinatario, appesa sotto
-          ctx.fillStyle = "#e5481e";
-          ctx.beginPath();
-          ctx.arc(q.x, q.y + 0.5 * sc, 1.8 * sc, 0, 7);
-          ctx.fill();
-          ctx.fillStyle = q.l.perMe ? "#e5481e" : "#f1e4c8";
-          ctx.fillRect(q.x - 6 * sc, q.y + 7 * sc, 12 * sc, 5.5 * sc);
-          ctx.strokeStyle = q.l.perMe ? "rgba(243,232,207,.9)" : "rgba(44,74,50,.6)";
-          ctx.lineWidth = 0.6;
-          ctx.setLineDash([1.5, 1.2]);
-          ctx.strokeRect(q.x - 5 * sc, q.y + 8 * sc, 10 * sc, 3.5 * sc);
-          ctx.setLineDash([]);
+          // la toppa col nome del destinatario sulla busta
+          disegnaToppaNome(ctx, q.l.per, STOFFE_LETTERE[(q.l.per.length + q.i) % STOFFE_LETTERE.length], 0, Hh * 0.2, Hh * 0.52, W * 0.86);
+          ctx.restore();
+          // gli aghi davanti: la busta resta incastrata
+          ctx.save();
+          if (soloMie && !q.l.mia && !q.l.perMe) ctx.globalAlpha = 0.38;
+          ciuffo(ctx, q.x - W * 0.5, q.y + Hh * 0.55, 1, sc, buio);
+          ciuffo(ctx, q.x + W * 0.5, q.y + Hh * 0.5, -1, sc, buio);
+          ciuffo(ctx, q.x + (rot > 0 ? -1 : 1) * W * 0.12, q.y + Hh * 0.58, rot > 0 ? 1 : -1, sc * 0.8, buio);
           ctx.restore();
         }
       };
@@ -591,8 +637,8 @@ export default function AlberoGira({ piani = PIANI, decorazioni, notte = false, 
           const idx = i >> 1;
           const forte = !!mira && mira.tipo === (luce ? "luce" : "tinsel") && mira.indice === idx;
           const mia = !!(luce ? mie?.luci[idx] : mie?.tinsel[idx]);
-          if (luce) disegnaLuci(s, Pf[i], luci[idx], vL, dietro, buio, crema, forte, mia, soloMie && !mia);
-          else disegnaTinsel(s, Pf[i], tins[idx], vT, dietro, buio, crema, forte, mia, soloMie && !mia);
+          if (luce) disegnaLuci(s, Pf[i], luci[idx], vL, dietro, buio, crema, forte, soloMie && !mia);
+          else disegnaTinsel(s, Pf[i], tins[idx], vT, dietro, buio, crema, forte, soloMie && !mia);
         });
       };
       const pallinePass = (dietro: boolean) => {
@@ -609,17 +655,8 @@ export default function AlberoGira({ piani = PIANI, decorazioni, notte = false, 
             const bx = s.x + Math.sin(sw) * 14 * sc;
             const by = s.y - (1 - Math.cos(sw)) * 6;
             // il filo dal fianco dell'albero al cappuccio
-            if (mia) {
-              // le mie: un chiarore caldo dietro e il filo dorato (discreto, ma si riconosce)
-              ctx.save();
-              ctx.globalCompositeOperation = "lighter";
-              ctx.globalAlpha = soloMie ? 0.9 : 0.55;
-              const gs = RP * sc * (soloMie ? 4.4 : 3.4);
-              ctx.drawImage(alone("#ffd45a"), bx - gs / 2, by - gs / 2, gs, gs);
-              ctx.restore();
-            }
-            ctx.strokeStyle = mia ? "#ffd45a" : "rgba(243,232,207,.9)";
-            ctx.lineWidth = mia ? 1.2 : 0.9;
+            ctx.strokeStyle = "rgba(243,232,207,.9)";
+            ctx.lineWidth = 0.9;
             ctx.beginPath();
             ctx.moveTo(s.ax, s.ay);
             ctx.lineTo(bx, by - cimaDi(pal.forma) * RP * sc - RP * 0.45 * sc);
@@ -831,11 +868,11 @@ export default function AlberoGira({ piani = PIANI, decorazioni, notte = false, 
       const d = prop.current.decorazioni;
       let migliore: Toccato | null = null;
       visti.regali.forEach((r, i) => {
-        if (Math.hypot(r.x - p.x, r.y - p.y) < 17) migliore = { tipo: "regalo", indice: i };
+        if (Math.hypot(r.x - p.x, r.y - p.y) < 20) migliore = { tipo: "regalo", indice: i };
       });
       if (migliore) return migliore;
       visti.lettere.forEach((r, i) => {
-        if (r.z >= 0 && Math.hypot(r.x - p.x, r.y + 3 - p.y) < 12) migliore = { tipo: "lettera", indice: i };
+        if (r.z >= 0 && Math.hypot(r.x - p.x, r.y - p.y) < 17) migliore = { tipo: "lettera", indice: i };
       });
       if (migliore) return migliore;
       let dist = RP + 6;
@@ -939,6 +976,7 @@ export default function AlberoGira({ piani = PIANI, decorazioni, notte = false, 
     });
 
     richiedi.current();
+    void document.fonts?.ready.then(() => richiedi.current());
     return () => {
       cancelAnimationFrame(raf);
       ro.disconnect();
@@ -952,7 +990,7 @@ export default function AlberoGira({ piani = PIANI, decorazioni, notte = false, 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [alto, interattivo]);
 
-  const stile = adatta ? { height: "100%", width: "auto", maxWidth: "100%" } : { width: "100%" };
+  const stile = adatta ? { height: "100%", width: "auto", flexShrink: 0 } : { width: "100%" };
   return (
     <canvas
       ref={ref}
