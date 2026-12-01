@@ -104,7 +104,7 @@ export function disegnaPallina(ctx: CanvasRenderingContext2D, p: Pallina, x: num
   if (p.forma === "fiocco") {
     if (contorno) {
       ctx.strokeStyle = "#000";
-      ctx.lineWidth = 0.56;
+      ctx.lineWidth = 0.4;
       ctx.lineCap = "round";
       ctx.stroke(path);
     }
@@ -121,7 +121,7 @@ export function disegnaPallina(ctx: CanvasRenderingContext2D, p: Pallina, x: num
     ctx.fill(path);
     // il contorno nero (le mie cose, quando le evidenzio) è un po' più spesso di quello normale
     ctx.strokeStyle = contorno ? "#000" : "rgba(0,0,0,.22)";
-    ctx.lineWidth = contorno ? 0.24 : 0.07;
+    ctx.lineWidth = contorno ? 0.16 : 0.07;
     ctx.stroke(path);
     if (p.forma === "pigna") {
       ctx.strokeStyle = "rgba(0,0,0,.3)";

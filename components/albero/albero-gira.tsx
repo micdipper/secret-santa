@@ -440,7 +440,7 @@ export default function AlberoGira({ piani = PIANI, decorazioni, notte = false, 
       }
       ctx.save();
       ctx.strokeStyle = evid ? "#000" : buio ? "#0b130d" : "#1c241d";
-      ctx.lineWidth = evid ? 2.6 : 1.3;
+      ctx.lineWidth = evid ? 1.9 : 1.3;
       tratto(s, P, dietro);
       const hex = COLORI_LUCI[colore];
       for (const i of s.lampade) {
@@ -455,7 +455,7 @@ export default function AlberoGira({ piani = PIANI, decorazioni, notte = false, 
         ctx.restore();
         ctx.fillStyle = hex;
         ctx.strokeStyle = evid ? "#000" : "rgba(28,36,29,.6)";
-        ctx.lineWidth = evid ? 1.5 : 0.6;
+        ctx.lineWidth = evid ? 1.1 : 0.6;
         ctx.beginPath();
         ctx.ellipse(P[i].x, P[i].y + 3, 2.7 * sc, 3.4 * sc, 0, 0, 7);
         ctx.fill();
@@ -473,7 +473,7 @@ export default function AlberoGira({ piani = PIANI, decorazioni, notte = false, 
       ctx.globalAlpha = buio ? 0.5 : 1;
       ctx.lineCap = "round";
       ctx.strokeStyle = evid ? "#000" : "rgba(0,0,0,.3)";
-      ctx.lineWidth = evid ? 7 : 4.5;
+      ctx.lineWidth = evid ? 5.6 : 4.5;
       tratto(s, P, dietro, evid ? 0 : 0.6, evid ? 0 : 1.2);
       ctx.strokeStyle = hex;
       ctx.lineWidth = 3.4;
