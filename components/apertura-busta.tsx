@@ -185,6 +185,9 @@ export function AperturaBusta({
     if (ridotto === null) return; // "riduci movimento" non ancora letto
     // eslint-disable-next-line react-hooks/set-state-in-effect -- si sa solo nel browser
     setBusta3d(!ridotto && webglDisponibile());
+    // con "riduci movimento" la busta disegnata appare subito, senza animazione: e senza animazione
+    // framer-motion non chiama onAnimationComplete, quindi il tasto "Apri la busta" non comparirebbe mai
+    if (ridotto) setBustaPronta(true);
   }, [ridotto]);
 
   // il riquadro di feltro ha un "buco" dietro la finestrella: da lì si vede la busta vera, che sta dietro
