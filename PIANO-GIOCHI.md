@@ -210,33 +210,42 @@ Nessun doppione di gesto con i giochi già sul sito.
 ### Ordine dei lavori
 F1 **portare nel ramo di lavoro i 5 giochi della sezione 10, già fatti e provati** (ramo `ccr-9a1a5214-wltzfq`: E1-E3 + bozza della migrazione E4 non applicata; da unire e rinumerare 6-10 → 16-20, niente da rifare) → F2-F5 i 15 nuovi, 3-4 alla volta, ognuno col suo bot in `giochi-logica.ts` e la sua sala prove → F6 doni (personaggio, card, simbolo/parola in più, nuova sezione) → F7 calendario vero + pop-up + regola dei 26 giorni + fine al 31 gennaio → F8 migrazione unica (rinumerazione, calendario per gruppo, `regole_gioco` 1-25, premi, trigger della data, fine) con collaudo SQL e viaggio nel tempo; **migrazione e pubblicazione insieme**.
 
-## 12. Doni dei 25 giochi – proposta di tabella (1/12, in attesa dell'ok di Marzia)
-Regole: al vincitore un dono per il **personaggio o utile** (simbolo, parola, card); più il gioco è difficile, più il dono è bello/utile. Giochi 16-25 hanno già il dono (invariato). **NUOVO** = da disegnare (SVG, in stile feltro). Le 3 card sono i temi **Vintage, Nordica, Olografica**: valgono per la card "Il tuo regalo è per…" e per le carte collezionabili. I doni dell'albero (palline, luci, tinsel) vanno al podio, vedi `PIANO-ALBERO.md` (ramo `claude/inspiring-noether-oy4x3b`).
+## 12. Doni dei 25 giochi – bozza v2 (1/12, in attesa dell'ok di Marzia)
+Regole di Marzia (1/12): **non esagerare con la quantità**; doni **coerenti col gioco**; un dono per vincitore; i doni "utili" (parola, simbolo, 3 card) vanno ai giochi dove hanno senso; **il copricapo è uno solo** (la matita dietro l'orecchio conta come cappello: niente altro cappello insieme). Stellina e fiocco non contano più come doni (nel codice sono ancora in `ACCESSORI`: da togliere in F6 se confermato). **Il maglione con le palline è scartato** (troppo simile alle lucine); niente lettere a punto croce (c'è già GODO).
+Le 3 card sono i temi **Vintage, Nordica, Olografica** (card "Il tuo regalo è per…" e carte collezionabili).
 
-| gioco | nome | dono |
-|---|---|---|
-| 1 | Il barattolo delle palline | NUOVO maglione "Palline di Natale" |
-| 2 | La tombola | NUOVO taglio "Bigodini" |
-| 3 | Il vetro appannato | NUOVO **parola personale in più** |
-| 4 | Biscotti allo zenzero | NUOVO **card olografica** |
-| 5 | Dolcetti in fila | NUOVO cucitura "Caramelle" |
-| 6 | Le tre tazze | NUOVO occhiali "a spirale" |
-| 7 | Il trenino | NUOVO berretto da capotreno (cappello) |
-| 8 | Il vassoio dell'elfo | NUOVO **card nordica** |
-| 9 | Rompi il ghiaccio | NUOVO **card vintage** |
-| 10 | Luci sull'albero | NUOVO corona di lucine (accessorio) |
-| 11 | Pacchi sul nastro | NUOVO **simbolo personale in più** |
-| 12 | Parole ricamate | NUOVO maglione "Lettere a punto croce" |
-| 13 | Il gomitolo | NUOVO maglione "A trecce" |
-| 14 | Il francobollo | NUOVO cucitura "Dentellata" |
-| 15 | Il conto dell'elfo | NUOVO matita dietro l'orecchio (accessorio) |
-| 16 | Affetta il panettone | paraorecchie di pelo |
-| 17 | La renna saltatrice | cerchietto con le corna di renna |
-| 18 | Calzini spaiati | maglione con le lucine |
-| 19 | Trova l'intruso | capelli "brina" |
-| 20 | Il puntale | cornice di lucine (cucitura 5) |
-| 21 | Palline al volo | capelli neon |
-| 22 | Campanelli | taglio "Esplosione" |
-| 23 | Impila i regali | maglione "GODO" |
-| 24 | Slitta slalom | 3 cornici ricamate (tulipano, felce, punto croce) |
-| 25 | Palle di neve | cappello da cowboy |
+| gioco | nome | dono | tipo |
+|---|---|---|---|
+| 1 | Il barattolo delle palline | orecchini a pallina | accessorio (nuovo) |
+| 2 | La tombola | taglio "Bigodini" | capelli (nuovo) |
+| 3 | Il vetro appannato | occhiali appannati | accessorio, gruppo occhiali (nuovo) |
+| 4 | Biscotti allo zenzero | colore capelli "Zenzero" | colore (nuovo) |
+| 5 | Dolcetti in fila | **simbolo personale in più** | utile |
+| 6 | Le tre tazze | baffi di panna | barba (nuovo) |
+| 7 | Il trenino | cucitura "Binari" | cucitura (nuova) |
+| 8 | Il vassoio dell'elfo | grembiule da pasticcere | maglione (nuovo) |
+| 9 | Rompi il ghiaccio | capelli brina (spostati dal gioco 19) | colore (esiste) |
+| 10 | Luci sull'albero | **card olografica** | utile |
+| 11 | Pacchi sul nastro | spilla a pacchetto | accessorio (nuovo) |
+| 12 | Parole ricamate | **parola personale in più** | utile |
+| 13 | Il gomitolo | **card nordica** | utile |
+| 14 | Il francobollo | **card vintage** | utile |
+| 15 | Il conto dell'elfo | matita dietro l'orecchio | accessorio-cappello (nuovo) |
+| 16 | Affetta il panettone | paraorecchie di pelo | esiste |
+| 17 | La renna saltatrice | cerchietto con le corna di renna | esiste |
+| 18 | Calzini spaiati | maglione con le lucine | esiste |
+| 19 | Trova l'intruso | ciuffo "Intruso" (una ciocca di un altro colore) | capelli (nuovo, al posto di brina) |
+| 20 | Il puntale | cornice di lucine | esiste |
+| 21 | Palline al volo | capelli neon | esiste |
+| 22 | Campanelli | taglio "Esplosione" | esiste |
+| 23 | Impila i regali | maglione "GODO" | esiste |
+| 24 | Slitta slalom | 3 cornici ricamate | esiste |
+| 25 | Palle di neve | cappello da cowboy | esiste |
+Doni nuovi da disegnare: 10 (orecchini, bigodini, occhiali appannati, zenzero, baffi di panna, binari, grembiule, spilla, matita, ciuffo intruso) + i 2 limiti (simbolo, parola) + 3 card.
+
+### Albero (regole di Marzia, 1/12, valide solo se i doni sopra convincono)
+- **Palline**: circa 90 combinazioni (9 forme × 10 colori), 60 al massimo sull'albero.
+- **Partecipazione**: una pallina a chiunque faccia **tutti e tre i tentativi** del gioco.
+- **Podio**: due palline a testa (colori e forme diversi, regola del piano dell'albero).
+- **Vincitore**: ogni tanto (non sempre) una pallina **speciale** (olografica, oro, argento…), in più del dono del gioco.
+- **Carte collezionabili**: doni ulteriori, da spacchettare; si decide più avanti.

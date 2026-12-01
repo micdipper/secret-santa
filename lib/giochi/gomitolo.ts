@@ -1,12 +1,18 @@
 // Gioco 13 · IL GOMITOLO (PIANO-GIOCHI.md sezione 11)
 // Un gomitolo rotola in un labirinto fino al cesto dei ricami. Il dito lo tira (come un filo): lui ti segue, ma i muri lo
-// fermano e le punte degli aghi lo pungono (−3 secondi e una spinta indietro). Labirinti sempre più grandi e più
-// pieni di aghi. A ogni labirinto finito guadagni qualche secondo. La logica lavora in "caselle" (1 casella = 1 unità).
+// fermano e le punte degli aghi lo pungono (spinta indietro e filo tagliato). Il filo però SI RITIRA di continuo, anche
+// quando il gomitolo sta fermo: se la coda del filo arriva al gomitolo, hai perso. Ogni casella nuova allunga il filo.
+// Labirinti sempre più grandi e più pieni di aghi (e il filo si ritira sempre più in fretta).
+// La logica lavora in "caselle" (1 casella = 1 unità).
 import { casuale, limita, stile, type Evento, type Gioco, type Mondo, type Tocco } from "./base.ts";
 
 // ----- costanti (taratura) -----
-const TEMPO_INIZIALE = 70; // s
-const TEMPO_PER_LABIRINTO = 6; // s guadagnati a ogni labirinto
+const FILO_MAX = 8; // caselle di filo al massimo
+const RITIRO = (livello: number, t: number) => 1.7 + 0.2 * livello + 0.02 * t; // caselle al secondo che il filo si ritira: cresce con i labirinti e col tempo, così la partita finisce sempre (verso i 3 minuti il filo scappa più in fretta di quanto il gomitolo possa correre)
+const FILO_PER_CASELLA = 1.8; // caselle di filo che regala una casella nuova del labirinto
+const GRAZIA = 1.2; // s all'inizio di ogni labirinto senza ritiro
+const PENA_AGO = 2.2; // caselle di filo tagliate da una puntura
+const BARRA = 24; // px in alto per la barra del filo
 const LIVELLI: [number, number, number][] = [[5, 7, 2], [6, 8, 4], [7, 10, 6], [8, 12, 8]]; // [colonne, righe, aghi]
 const SPESSORE = 0.14; // spessore dei muri
 const RAGGIO = 0.2; // il gomitolo
@@ -17,18 +23,18 @@ const ATTRITO = 3.2;
 const ATTRITO_LIBERO = 7; // senza dito: si ferma presto
 const VMAX = 6; // caselle al secondo
 const RIMBALZO = 0.25;
-const MALUS_AGO = 3; // s
 const SPINTA_AGO = 4; // caselle/s di spinta all'indietro
 const PAUSA_AGO = 0.7; // s prima che lo stesso ago punga ancora
 const PUNTI = 100; // + 30 per livello
-const PUNTI_TEMPO = 3; // per ogni secondo che resta
+const PUNTI_FILO = 12; // per ogni casella di filo che resta al cesto
 const SOTTOPASSI = 3;
 
 type Rett = [number, number, number, number]; // x0, y0, x1, y1
 export type StatoGomitolo = {
   caso: () => number;
   t: number;
-  fine_t: number;
+  filo: number; // caselle di filo che restano
+  visitate: Set<number>; // caselle già visitate in questo labirinto
   livello: number;
   cols: number;
   righe: number;
@@ -48,9 +54,9 @@ export type StatoGomitolo = {
 };
 
 export function geometria(cols: number, righe: number, m: Mondo) {
-  const lato = Math.min((m.w - 24) / cols, (m.h - m.sopra - m.sotto - 16) / righe);
+  const lato = Math.min((m.w - 24) / cols, (m.h - m.sopra - m.sotto - 16 - BARRA) / righe);
   const x0 = (m.w - lato * cols) / 2;
-  const y0 = m.sopra + 8 + (m.h - m.sopra - m.sotto - 16 - lato * righe) / 2;
+  const y0 = m.sopra + 8 + BARRA + (m.h - m.sopra - m.sotto - 16 - BARRA - lato * righe) / 2;
   return { lato, x0, y0, sx: (x: number) => x0 + x * lato, sy: (y: number) => y0 + y * lato, cx: (px: number) => (px - x0) / lato, cy: (py: number) => (py - y0) / lato };
 }
 
@@ -112,6 +118,8 @@ function generaLabirinto(s: StatoGomitolo) {
       metti(c, lati.length ? lati[Math.floor(s.caso() * lati.length)] : 0);
     }
   }
+  s.filo = FILO_MAX;
+  s.visitate = new Set([0]);
   s.p = { x: 0.5, y: 0.5 };
   s.v = { x: 0, y: 0 };
   s.scia = [];
@@ -147,7 +155,8 @@ export const gomitolo: Gioco<StatoGomitolo> = {
     const s: StatoGomitolo = {
       caso: casuale(seme),
       t: 0,
-      fine_t: TEMPO_INIZIALE,
+      filo: FILO_MAX,
+      visitate: new Set(),
       livello: 0,
       cols: 5,
       righe: 7,
@@ -236,40 +245,46 @@ export const gomitolo: Gioco<StatoGomitolo> = {
       const d = Math.hypot(s.p.x - a.x, s.p.y - a.y);
       if (d < RAGGIO + RAGGIO_AGO) {
         a.ultimo = s.t;
-        s.fine_t -= MALUS_AGO;
+        s.filo -= PENA_AGO;
         s.conti.punture++;
         const nx = (s.p.x - a.x) / (d || 1);
         const ny = (s.p.y - a.y) / (d || 1);
         s.v.x = nx * SPINTA_AGO;
         s.v.y = ny * SPINTA_AGO;
-        s.eventi.push({ tipo: "punta", x: g.sx(s.p.x), y: g.sy(s.p.y), testo: `−${MALUS_AGO} s` });
+        s.eventi.push({ tipo: "punta", x: g.sx(s.p.x), y: g.sy(s.p.y), testo: "filo tagliato!" });
       }
     }
-    // la scia di filo
+    // la scia di filo (la parte che si vede è lunga quanto il filo che resta)
     const ultimo = s.scia[s.scia.length - 1];
     if (!ultimo || Math.hypot(ultimo[0] - s.p.x, ultimo[1] - s.p.y) > 0.12) {
       s.scia.push([s.p.x, s.p.y]);
-      if (s.scia.length > 70) s.scia.shift();
+      if (s.scia.length > 120) s.scia.shift();
     }
+    // una casella nuova allunga il filo; intanto si ritira sempre, anche a gomitolo fermo
+    const cella = Math.min(s.righe - 1, Math.floor(s.p.y)) * s.cols + Math.min(s.cols - 1, Math.floor(s.p.x));
+    if (!s.visitate.has(cella)) {
+      s.visitate.add(cella);
+      s.filo = Math.min(FILO_MAX, s.filo + FILO_PER_CASELLA);
+    }
+    if (s.t - s.nato > GRAZIA) s.filo -= RITIRO(s.livello, s.t) * dt;
     // il cesto
     if (Math.hypot(s.p.x - (s.cols - 0.5), s.p.y - (s.righe - 0.5)) < 0.4) {
-      const resto = Math.max(0, s.fine_t - s.t);
-      const p = PUNTI + 30 * s.livello + Math.round(resto * PUNTI_TEMPO);
+      const p = PUNTI + 30 * s.livello + Math.round(Math.max(0, s.filo) * PUNTI_FILO);
       s.punti += p;
       s.conti.labirinti++;
-      s.fine_t += TEMPO_PER_LABIRINTO;
       s.eventi.push({ tipo: "cesto", x: m.w / 2, y: m.h / 2, testo: `+${p}` });
       s.livello++;
       generaLabirinto(s);
     }
-    if (s.t >= s.fine_t) {
+    if (s.filo <= 0) {
       s.fine = true;
+      s.eventi.push({ tipo: "finito", x: g.sx(s.p.x), y: g.sy(s.p.y), testo: "il filo è finito!" });
       s.eventi.push({ tipo: "fine" });
     }
   },
 
   finito: (s) => s.fine,
-  hud: (s) => ({ punteggio: s.punti, tempo: Math.max(0, s.fine_t - s.t) }),
+  hud: (s) => ({ punteggio: s.punti }),
   eventi: (s) => s.eventi,
   stats: (s) => ({ ...s.conti }),
 
@@ -326,17 +341,42 @@ export const gomitolo: Gioco<StatoGomitolo> = {
       ctx.arc(x, y, r * 0.55, 0, Math.PI * 2);
       ctx.fill();
     }
-    // il filo
+    // il filo: solo la parte che resta (dal gomitolo all'indietro, lunga quanto il filo); quando è poco diventa più acceso
+    const poco = s.filo < 2.5;
     if (s.scia.length > 1) {
-      ctx.strokeStyle = "rgba(229,72,30,.75)";
-      ctx.lineWidth = Math.max(2, g.lato * 0.07);
+      const punti: [number, number][] = [[s.p.x, s.p.y]];
+      let resta = Math.max(0, s.filo);
+      for (let i = s.scia.length - 1; i >= 0 && resta > 0; i--) {
+        const [px0, py0] = punti[punti.length - 1];
+        const seg = Math.hypot(s.scia[i][0] - px0, s.scia[i][1] - py0);
+        if (seg <= resta) {
+          punti.push(s.scia[i]);
+          resta -= seg;
+        } else {
+          punti.push([px0 + ((s.scia[i][0] - px0) * resta) / seg, py0 + ((s.scia[i][1] - py0) * resta) / seg]);
+          resta = 0;
+        }
+      }
+      ctx.strokeStyle = poco && !riduci ? `rgba(255,${120 + 80 * Math.sin(s.t * 10)},40,.95)` : "rgba(229,72,30,.8)";
+      ctx.lineWidth = Math.max(2.5, g.lato * 0.08);
       ctx.lineCap = "round";
       ctx.lineJoin = "round";
       ctx.beginPath();
-      s.scia.forEach(([x, y], i) => ctx[i ? "lineTo" : "moveTo"](g.sx(x), g.sy(y)));
-      ctx.lineTo(g.sx(s.p.x), g.sy(s.p.y));
+      punti.forEach(([x, y], i) => ctx[i ? "lineTo" : "moveTo"](g.sx(x), g.sy(y)));
       ctx.stroke();
     }
+    // la barra del filo, in alto: quanto ne resta
+    const bx = 16;
+    const bw = m.w - 32;
+    const by = m.sopra + 6;
+    ctx.fillStyle = "rgba(251,246,234,.2)";
+    ctx.beginPath();
+    ctx.roundRect(bx, by, bw, 10, 5);
+    ctx.fill();
+    ctx.fillStyle = poco ? "#e5481e" : "#f6c94a";
+    ctx.beginPath();
+    ctx.roundRect(bx, by, Math.max(10, bw * limita(s.filo / FILO_MAX, 0, 1)), 10, 5);
+    ctx.fill();
     // il dito (il filo che tira)
     if (s.dito) {
       ctx.strokeStyle = "rgba(251,246,234,.5)";
@@ -377,7 +417,7 @@ export const gomitolo: Gioco<StatoGomitolo> = {
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       const ly = g.y0 + g.lato * s.righe * 0.5;
-      for (const [riga, dy] of [["tieni il dito premuto:", -14], ["il gomitolo ti segue", 14]] as const) {
+      for (const [riga, dy] of [["tieni il dito premuto:", -30], ["il gomitolo ti segue,", -2], ["ma il filo si ritira!", 26]] as const) {
         ctx.strokeText(riga, m.w / 2, ly + dy);
         ctx.fillText(riga, m.w / 2, ly + dy);
       }
@@ -389,6 +429,10 @@ export const gomitolo: Gioco<StatoGomitolo> = {
       fx.trema(6);
       fx.testo(e.x!, e.y! - 16, e.testo!, "#e5481e", 20);
       fx.suono("sbaglio");
+    } else if (e.tipo === "finito") {
+      fx.trema(8);
+      fx.testo(e.x!, e.y! - 20, e.testo!, "#e5481e", 24);
+      fx.suono("urto");
     } else if (e.tipo === "cesto") {
       fx.scoppio(e.x!, e.y!, ["#f6c94a", "#fbf6ea", "#e5481e"], 36, { velocita: 300 });
       fx.testo(e.x!, e.y! - 20, e.testo!, "#f6c94a", 30);

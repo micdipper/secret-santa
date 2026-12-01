@@ -247,7 +247,7 @@ export const GIOCHI_NUOVI: InfoGioco[] = [
     nome: "Il gomitolo",
     indizio: "Un dono in arrivo (da definire).",
     storia:
-      "Il gomitolo della nonna è scappato in un labirinto di feltro e deve tornare nel suo cesto! Tieni il dito sullo schermo: il gomitolo ti segue come tirato da un filo, ma i muri lo fermano. Attento agli aghi: ti pungono e ti costano 3 secondi. Ogni labirinto finito ti regala qualche secondo, e il prossimo è più grande e più pieno di aghi.",
+      "Il gomitolo della nonna è scappato in un labirinto di feltro e deve tornare nel suo cesto! Tieni il dito sullo schermo: il gomitolo ti segue come tirato da un filo, ma i muri lo fermano. Il filo però si ritira sempre, anche quando stai fermo: se la sua coda raggiunge il gomitolo, hai perso! Ogni casella nuova lo allunga. Attento agli aghi: ti pungono e tagliano un pezzo di filo. Ogni labirinto è più grande e più pieno di aghi, e il filo si ritira sempre più in fretta.",
     premio: "da_definire",
     nomePremio: "Dono da definire",
     durataMax: 200,
