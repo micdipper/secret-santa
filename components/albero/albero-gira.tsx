@@ -14,6 +14,7 @@ import { alone, cimaDi, disegnaPallina } from "./pallina";
 export const LARGHEZZA = 300;
 export const ALTEZZA = 366;
 export const SOPRA = 36; // spazio sopra la cima per la stella
+export const REGALO_S = 45; // larghezza di un regalo sotto l'albero (1,5 volte la prima versione)
 const CX = 150;
 const BASE_Y = 304;
 const POT_Y = 318;
@@ -49,6 +50,7 @@ export type Props = {
   interattivo?: boolean;
   riduciMovimento?: boolean;
   adatta?: boolean; // riempie l'altezza del contenitore invece della larghezza
+  altezza?: string; // con `adatta`: altezza del disegno (di base tutto il contenitore); può essere un calc()/min() CSS
   ritaglia?: number; // inquadra solo la parte alta quanto serve a un albero di N piani (miniature)
   evidenzia?: Mira | null; // il posto su cui sta per cadere quello che trascini
   onTocca?: (m: Toccato) => void; // tocco su una cosa già appesa
@@ -346,7 +348,7 @@ function sentiero(ps: Piano[], s: Spec, extra: number, setole: boolean, seme: nu
 }
 
 // ---------------------------------------------------------------- il componente
-export default function AlberoGira({ piani = PIANI, decorazioni, notte = false, posti: mostraPosti = null, mie, evidenziaMie = false, lettere, regali, stella = false, giraDaSolo = false, interattivo = true, riduciMovimento = false, adatta = false, ritaglia, evidenzia = null, onTocca, registraComandi, className }: Props) {
+export default function AlberoGira({ piani = PIANI, decorazioni, notte = false, posti: mostraPosti = null, mie, evidenziaMie = false, lettere, regali, stella = false, giraDaSolo = false, interattivo = true, riduciMovimento = false, adatta = false, altezza, ritaglia, evidenzia = null, onTocca, registraComandi, className }: Props) {
   const ref = useRef<HTMLCanvasElement>(null);
   const prop = useRef({ piani, decorazioni, notte, mostraPosti, mie, evidenziaMie, lettere, regali, stella, giraDaSolo, riduciMovimento, evidenzia, onTocca });
   const richiedi = useRef<() => void>(() => {});
@@ -516,12 +518,12 @@ export default function AlberoGira({ piani = PIANI, decorazioni, notte = false, 
       // i regali sotto l'albero (quelli dietro al vaso prima, quelli davanti dopo l'albero)
       const regaliPos = (regali ?? []).slice(0, 10).map((r, i) => {
         const a = i * 2.39996 + 0.5;
-        const R = 92 + (i % 2) * 20;
+        const R = 94 + (i % 2) * 24;
         const pr = proietta(R, a, ALTEZZA - 20);
         return { r, i, ...pr, sc: 0.85 + 0.15 * pr.z };
       });
-      visti.regali = regaliPos.map((g) => ({ x: g.x, y: g.y - 15.6 * g.sc, z: g.z, w: 30 * g.sc, h: 31.2 * g.sc }));
-      for (const g of regaliPos.filter((g) => g.z < 0)) disegnaRegalo(ctx, g.r, g.x, g.y, 30 * g.sc, buio);
+      visti.regali = regaliPos.map((g) => ({ x: g.x, y: g.y - REGALO_S * 0.52 * g.sc, z: g.z, w: REGALO_S * g.sc, h: REGALO_S * 1.04 * g.sc }));
+      for (const g of regaliPos.filter((g) => g.z < 0)) disegnaRegalo(ctx, g.r, g.x, g.y, REGALO_S * g.sc, buio);
       ctx.fillStyle = buio ? "#3b2c1a" : "#8a6b3f";
       ctx.fillRect(CX - 6, BASE_Y - 4, 12, 22);
       if (n === 0) {
@@ -716,7 +718,7 @@ export default function AlberoGira({ piani = PIANI, decorazioni, notte = false, 
         ctx.lineDashOffset = 0;
       }
 
-      for (const g of regaliPos.filter((g) => g.z >= 0)) disegnaRegalo(ctx, { ...g.r }, g.x, g.y, 30 * g.sc, buio);
+      for (const g of regaliPos.filter((g) => g.z >= 0)) disegnaRegalo(ctx, { ...g.r }, g.x, g.y, REGALO_S * g.sc, buio);
       filiPass(false);
       pallinePass(false);
       letterePass(false);
@@ -991,7 +993,7 @@ export default function AlberoGira({ piani = PIANI, decorazioni, notte = false, 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [alto, interattivo]);
 
-  const stile = adatta ? { height: "100%", width: "auto", flexShrink: 0 } : { width: "100%" };
+  const stile = adatta ? { height: altezza ?? "100%", width: "auto", flexShrink: 0 } : { width: "100%" };
   return (
     <canvas
       ref={ref}

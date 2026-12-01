@@ -4,12 +4,13 @@
 // L'albero occupa tutta la schermata; in alto, centrati, chi c'è e i conti; a destra i comandi; in basso sbuca
 // lo scatolone (si tocca e si alza); dal bordo destro sbuca una busta per scrivere una lettera.
 // Lettere incastrate tra i rami, regali sotto l'albero: tutti con la toppa col nome di chi li riceve.
-import { motion } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
 import Link from "next/link";
-import { useCallback, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import AlberoGira, { type Comandi, type Mira, type Toccato, type Tipo } from "@/components/albero/albero-gira";
-import { ApriRegalo, PERSONE_PROVA, PreparaRegalo, Pillola } from "@/components/albero/regalo";
-import { ALTEZZA_SCATOLONE, Scatolone, VOCI_PROVA, type Voce } from "@/components/albero/scatolone";
+import { ApriRegalo, PERSONE_PROVA, PreparaRegalo } from "@/components/albero/regalo";
+import { Scatolone, vociProva, type Voce } from "@/components/albero/scatolone";
 import { ToppaAvatar, lookIniziale } from "@/components/avatar";
 import { PopUp } from "@/components/pop-up";
 import { Tasto, Icone } from "@/components/ui";
@@ -18,9 +19,17 @@ import { useRiduciMovimento } from "@/lib/movimento";
 
 type Messa<T> = { cosa: T; mia: boolean; voce?: string } | null;
 const IO = "Marzia";
-const PRESENTI = ["Anna", "Bruno", "Carla", "Dario", "Elisa"];
+// chi guarda l'albero in questo momento (in prova: i primi N di questa lista; il primo sono io)
+const TUTTI = [IO, "Anna", "Bruno", "Carla", "Dario", "Elisa", "Fabio", "Gaia", "Hanna", "Ivo", "Luca", "Mara", "Nino", "Orso", "Pia", "Rita", "Sara", "Teo", "Ugo", "Vera", "Zoe", "Aldo", "Bea", "Ciro", "Dina", "Enzo"];
+const MAX_AVATAR = 5; // nella pillola in alto si vedono al massimo 5 avatar; gli altri sono il «+N»
+const ATTESA_SALUTO = 60; // secondi tra un saluto e il prossimo (uno al minuto, a testa)
 const NASCONDI_SCROLL = "[scrollbar-width:none] [&::-webkit-scrollbar]:hidden";
-const VOCE_REGALO: Voce = { id: "x", tipo: "pallina", pallina: { forma: "fiocco", colore: "oro" } };
+// cosa c'è dentro il regalo che si scarta (in prova si sceglie)
+const SCARTI: Record<Tipo, Voce> = {
+  pallina: { id: "x", tipo: "pallina", pallina: { forma: "fiocco", colore: "oro" } },
+  luce: { id: "x", tipo: "luce", luce: "oro" },
+  tinsel: { id: "x", tipo: "tinsel", tinsel: "argento" },
+};
 
 function iniziale() {
   const palline: Messa<Pallina>[] = Array.from({ length: POSTI }, (_, i) => (i % 3 === 0 || i % 7 === 2 ? { cosa: { forma: FORME[(i * 5) % 9], colore: COLORI[(i * 7) % 10] }, mia: false } : null));
@@ -43,6 +52,57 @@ const LETTERE0: Lettera[] = [
   { id: "l5", per: "Dario" },
   { id: "l6", per: "Gaia" },
 ];
+
+const Chip = ({ attivo, onClick, children }: { attivo: boolean; onClick: () => void; children: React.ReactNode }) => (
+  <button onClick={onClick} aria-pressed={attivo} className={`min-h-11 min-w-11 rounded-full px-3 text-[15px] ${attivo ? "bg-vermiglio text-crema" : "bg-abete/10 text-abete"}`}>{children}</button>
+);
+
+// la pillola in alto: chi sta guardando l'albero ADESSO. Al massimo 5 avatar; se sono di più, un cerchio «+N» ne mostra gli altri.
+function PillolaPresenti({ nomi, onClick }: { nomi: string[]; onClick: () => void }) {
+  const visibili = nomi.slice(0, MAX_AVATAR);
+  const altri = nomi.length - visibili.length;
+  return (
+    <button onClick={onClick} className="cucitura cliccabile stoffa-chiara relative flex h-14 items-center gap-2 rounded-full pr-4 pl-4" aria-label={`${nomi.length} ${nomi.length === 1 ? "persona sta guardando" : "persone stanno guardando"} l'albero ora: vedi chi c'è`}>
+      <span className="flex items-center">
+        {visibili.map((p, i) => <span key={p} className={`${i ? "-ml-2" : ""} rounded-full ring-2 ring-[#fbf6ea]`}><ToppaAvatar look={lookIniziale(p)} dimensione={26} nome={p} /></span>)}
+        {altri > 0 && <span className="-ml-2 flex size-[26px] items-center justify-center rounded-full bg-vermiglio text-[11px] leading-none font-bold text-crema ring-2 ring-[#fbf6ea]">+{altri}</span>}
+      </span>
+      <span className="flex flex-col items-start leading-none">
+        <span className="text-[18px] font-bold">{nomi.length}</span>
+        <span className="mt-0.5 text-[12px] font-medium opacity-70">ora</span>
+      </span>
+    </button>
+  );
+}
+
+// quando qualcuno ti saluta: una striscia vermiglio grande, con la sua toppa e una mano che saluta (più vistosa dell'avviso bianco)
+function AvvisoSaluto({ chi, onChiudi }: { chi: string; onChiudi: () => void }) {
+  useEffect(() => {
+    try { navigator.vibrate?.([70, 50, 70]); } catch { /* alcuni telefoni non vibrano */ }
+    const t = setTimeout(onChiudi, 5200);
+    return () => clearTimeout(t);
+  }, [chi, onChiudi]);
+  return (
+    <motion.button
+      onClick={onChiudi}
+      role="status"
+      aria-label={`${chi} ti ha salutato. Tocca per chiudere`}
+      className="cucitura cliccabile stoffa-vermiglio fixed inset-x-4 z-[70] mx-auto flex min-h-[76px] max-w-sm items-center gap-3 rounded-full py-2 pr-6 pl-3 text-left"
+      style={{ top: "calc(env(safe-area-inset-top) + 12px)" }}
+      initial={{ y: -140, opacity: 0, scale: 0.9 }}
+      animate={{ y: 0, opacity: 1, scale: 1 }}
+      exit={{ y: -140, opacity: 0 }}
+      transition={{ type: "spring", stiffness: 300, damping: 22 }}
+    >
+      <span className="relative rounded-full ring-4 ring-crema"><ToppaAvatar look={lookIniziale(chi)} dimensione={52} nome={chi} /></span>
+      <span className="relative flex-1 leading-tight">
+        <span className="block font-titolo text-[20px]">{chi} ti saluta!</span>
+        <span className="block text-[14px] opacity-90">Sta guardando l&apos;albero con te</span>
+      </span>
+      <motion.span className="relative text-[34px] leading-none" style={{ transformOrigin: "70% 80%" }} animate={{ rotate: [0, 22, -14, 22, -8, 0] }} transition={{ duration: 1.1, repeat: 3, ease: "easeInOut" }} aria-hidden="true">👋</motion.span>
+    </motion.button>
+  );
+}
 
 const Mini = ({ children }: { children: React.ReactNode }) => <span className="etichetta-stoffa bg-abete px-3 py-0.5 text-[12px] leading-snug text-crema">{children}</span>;
 
@@ -70,7 +130,14 @@ export default function ProvaDecora() {
   const [sheet, setSheet] = useState(false); // lo scatolone è alzato
   const [inVolo, setInVolo] = useState<Tipo | null>(null);
   const [dec, setDec] = useState(iniziale);
-  const [voci, setVoci] = useState<Voce[]>(VOCI_PROVA);
+  const [conti, setConti] = useState({ palline: 16, luci: 2, tinsel: 2 });
+  const [voci, setVoci] = useState<Voce[]>(() => vociProva(16, 2, 2));
+  const [nPresenti, setNPresenti] = useState(5);
+  const [scartoTipo, setScartoTipo] = useState<Tipo>("pallina");
+  const [prove, setProve] = useState(false);
+  const [ricevuto, setRicevuto] = useState<{ chi: string; n: number } | null>(null);
+  const [prossimoSaluto, setProssimoSaluto] = useState(0); // quando posso salutare di nuovo (ms)
+  const [adesso, setAdesso] = useState(0);
   const [mira, setMira] = useState<Mira | null>(null);
   const [avviso, setAvviso] = useState<string | null>(null);
   const [regali, setRegali] = useState<Regalo[]>(REGALI0);
@@ -79,6 +146,8 @@ export default function ProvaDecora() {
   const [apriR, setApriR] = useState<Regalo | null>(null);
   const [presenti, setPresenti] = useState(false);
   const [trill, setTrill] = useState<{ chi: string; n: number } | null>(null);
+  const nomiPresenti = TUTTI.slice(0, nPresenti);
+  const attesa = Math.max(0, Math.ceil((prossimoSaluto - adesso) / 1000));
   const [scrivi, setScrivi] = useState(false);
   const [leggi, setLeggi] = useState<Lettera | null>(null);
   const [aCui, setACui] = useState<string | null>(null);
@@ -86,6 +155,28 @@ export default function ProvaDecora() {
   const [firmaL, setFirmaL] = useState(false);
   const comandi = useRef<Comandi | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // il conto alla rovescia del saluto gira solo finché serve
+  useEffect(() => {
+    if (prossimoSaluto <= Date.now()) return;
+    setAdesso(Date.now());
+    const t = setInterval(() => {
+      setAdesso(Date.now());
+      if (Date.now() >= prossimoSaluto) clearInterval(t);
+    }, 500);
+    return () => clearInterval(t);
+  }, [prossimoSaluto]);
+  const saluta = (chi: string) => {
+    if (Date.now() < prossimoSaluto) return;
+    setProssimoSaluto(Date.now() + ATTESA_SALUTO * 1000);
+    setTrill((t) => ({ chi, n: (t?.chi === chi ? t.n : 0) + 1 }));
+  };
+  const chiudiSaluto = useCallback(() => setRicevuto(null), []);
+  const cambiaConti = (c: Partial<typeof conti>) => {
+    const n = { ...conti, ...c };
+    setConti(n);
+    setVoci(vociProva(n.palline, n.luci, n.tinsel));
+  };
 
   const quotaP = pallinePerPersona(persone);
   const quotaF = filiPerPersona(persone);
@@ -168,19 +259,17 @@ export default function ProvaDecora() {
   );
 
   return (
-    <main className={`relative mx-auto h-[100dvh] w-full max-w-md overflow-hidden transition-colors duration-500 ${notte ? "bg-[#0d1a11]" : "bg-feltro"}`}>
-      {/* l'albero: tutta la schermata, dal cielo al vaso (le palline si vedono fino ai bordi) */}
-      <div className="absolute inset-x-0 top-[84px] flex items-end justify-center" style={{ bottom: ALTEZZA_SCATOLONE * 0.5 }} onClick={() => sheet && !inVolo && setSheet(false)}>
-        <AlberoGira adatta decorazioni={decorazioni} notte={notte} posti={inVolo} mie={mie} evidenziaMie={mieEvidenti} lettere={lettere} regali={regali} evidenzia={mira} onTocca={tocca} riduciMovimento={fermo} registraComandi={(c) => (comandi.current = c)} />
+    <main className={`relative mx-auto h-[100dvh] w-full max-w-md overflow-clip transition-colors duration-500 ${notte ? "bg-[#0d1a11]" : "bg-feltro"}`} style={{ "--testata": "calc(env(safe-area-inset-top) + 80px)" } as React.CSSProperties}>
+      {/* l'albero: 1,3 volte più grande di prima. Se in altezza non c'è posto (la stella deve restare sotto la testata) si ferma al massimo che ci sta;
+          sta un po' più in basso: il vaso e il suolo finiscono dietro lo scatolone chiuso, i regali restano in vista */}
+      <div className="absolute inset-x-0 top-0 bottom-[44px] flex items-end justify-center" onClick={() => sheet && !inVolo && setSheet(false)}>
+        <AlberoGira adatta altezza="min(calc((100% - 186px) * 1.3), calc((100% - var(--testata) - 8px) / 0.955))" decorazioni={decorazioni} notte={notte} posti={inVolo} mie={mie} evidenziaMie={mieEvidenti} lettere={lettere} regali={regali} evidenzia={mira} onTocca={tocca} riduciMovimento={fermo} registraComandi={(c) => (comandi.current = c)} />
       </div>
 
       {/* in alto, come nello schizzo: indietro, la toppa con chi guarda l'albero (e quanti sono), il suono (è quello del sito, a destra) */}
       <header className="absolute inset-x-0 top-0 z-20 flex items-center justify-between px-5" style={{ paddingTop: "calc(env(safe-area-inset-top) + 24px)" }}>
         <Link href="/prove/albero" aria-label="Torna alla bozza" title="Torna alla bozza" className="tasto-tondo cucitura cliccabile stoffa-chiara">{Icone.indietro}</Link>
-        <button onClick={() => setPresenti(true)} className="cucitura cliccabile stoffa-chiara relative flex h-14 items-center gap-2 rounded-full px-4" aria-label={`${PRESENTI.length} persone sull'albero: vedi chi c'è`}>
-          <span className="flex">{PRESENTI.map((p, i) => <span key={p} className={`${i ? "-ml-2.5" : ""} rounded-full ring-2 ring-[#fbf6ea]`}><ToppaAvatar look={lookIniziale(p)} dimensione={26} nome={p} /></span>)}</span>
-          <span className="text-[17px] font-semibold">{PRESENTI.length}</span>
-        </button>
+        <PillolaPresenti nomi={nomiPresenti} onClick={() => setPresenti(true)} />
         <span className="size-14" aria-hidden="true" />
       </header>
       {/* i tre conti, in colonna a sinistra sotto il tasto indietro */}
@@ -188,6 +277,7 @@ export default function ProvaDecora() {
         <Mini>Palline {n.palline}/{quotaP}</Mini>
         <Mini>Luci {n.luci}/{quotaF}</Mini>
         <Mini>Tinsel {n.tinsel}/{quotaF}</Mini>
+        <button onClick={() => setProve(true)} className="cliccabile stoffa-chiara mt-1 min-h-11 rounded-full px-4 text-[15px]">Prove</button>
       </div>
 
       {/* a destra: evidenzia le mie cose (pennarello) e la luce */}
@@ -207,38 +297,76 @@ export default function ProvaDecora() {
 
       {avviso && <div role="status" className="pointer-events-none absolute inset-x-5 top-[84px] z-30 mx-auto w-fit max-w-[90%] rounded-full bg-crema px-4 py-2 text-center text-sm leading-snug text-abete shadow-[0_6px_16px_-6px_rgba(0,0,0,.6)]">{avviso}</div>}
 
-      {/* lo scatolone: sbuca dal basso con la scritta e una freccia; toccandolo si alza e la prima volta si taglia lo scotch */}
-      <motion.section className="absolute inset-x-0 bottom-0 z-30 flex flex-col items-center px-3" animate={{ y: sheet ? 0 : "calc(100% - 92px)" }} transition={{ type: "spring", stiffness: 240, damping: 28 }} initial={false}>
-        {/* la scritta c'è solo finché lo scatolone è giù; toccandolo scompare, e ricompare quando si tocca fuori */}
-        <button onClick={() => !inVolo && setSheet(true)} className={`mr-auto ml-3 flex h-9 items-center gap-2 font-titolo text-[18px] leading-none transition-opacity duration-200 ${colore} ${notte ? "[text-shadow:0_0_6px_#0d1a11,0_0_3px_#0d1a11]" : "[text-shadow:0_0_6px_#f1e4c8,0_0_3px_#f1e4c8,0_0_2px_#f1e4c8]"}`} aria-label="Il tuo scatolone: apri" style={{ opacity: sheet ? 0 : 1, pointerEvents: sheet ? "none" : "auto" }}>
-          Il tuo scatolone
-          <motion.svg viewBox="0 0 40 28" className="h-7 w-10 fill-none stroke-current stroke-[2.4]" strokeLinecap="round" strokeLinejoin="round" animate={fermo ? {} : { y: [0, 4, 0] }} transition={{ duration: 1.4, repeat: Infinity }}>
-            <path d="M4 4C16 2 28 8 31 20" /><path d="M24 17l7 5 3-8" />
-          </motion.svg>
-        </button>
-        <div className="w-full pb-[calc(env(safe-area-inset-bottom)+6px)]" onClick={() => !sheet && setSheet(true)}>
+      {/* lo scatolone: sbuca dal basso con la scritta sulla scatola; toccandolo si alza e la prima volta si taglia lo scotch */}
+      <motion.section className="absolute inset-x-0 bottom-0 z-30 flex flex-col items-center px-3" animate={{ y: sheet ? 0 : "calc(100% - 64px)" }} transition={{ type: "spring", stiffness: 240, damping: 28 }} initial={false}>
+        <div className="relative w-full pb-[calc(env(safe-area-inset-bottom)+6px)]" onClick={() => !sheet && setSheet(true)}>
           <Scatolone voci={voci} aperto={aperto} onApri={() => setAperto(true)} onTrascina={trascina} onRegala={setFaRegalo} />
+          {/* la scritta c'è solo finché lo scatolone è giù (sta scritta sul cartone); toccandolo scompare */}
+          <button onClick={() => !inVolo && setSheet(true)} className="absolute top-[34px] left-7 z-30 flex h-6 items-center gap-2 font-titolo text-[18px] leading-none text-abete transition-opacity duration-200" aria-label="Il tuo scatolone: apri" style={{ opacity: sheet ? 0 : 1, pointerEvents: sheet ? "none" : "auto" }}>
+            Il tuo scatolone
+            <motion.svg viewBox="0 0 40 28" className="h-5 w-7 fill-none stroke-current stroke-[3]" strokeLinecap="round" strokeLinejoin="round" animate={fermo ? {} : { y: [0, -3, 0] }} transition={{ duration: 1.4, repeat: Infinity }}>
+              <path d="M6 22L20 6l14 16" />
+            </motion.svg>
+          </button>
         </div>
       </motion.section>
 
-      {/* chi sta guardando l'albero, e il saluto */}
+      {/* chi sta guardando l'albero, e il saluto (uno al minuto) */}
+      {/* nel body (fuori dalla pagina) così sta sopra a tutto, anche al tasto dell'audio */}
+      {typeof document !== "undefined" && createPortal(<AnimatePresence>{ricevuto && <AvvisoSaluto key={ricevuto.n} chi={ricevuto.chi} onChiudi={chiudiSaluto} />}</AnimatePresence>, document.body)}
       <PopUp aperto={presenti} etichetta="titolo-presenti">
-        <h2 id="titolo-presenti" className="font-titolo text-2xl leading-tight text-abete">Chi sta guardando l&apos;albero</h2>
-        <p className="mt-1 text-[15px] text-inchiostro/75">Saluta: la sua toppa trema e suona un campanellino.</p>
-        <ul className="mt-4 flex flex-col gap-2">
-          {PRESENTI.map((p) => (
+        <h2 id="titolo-presenti" className="font-titolo text-2xl leading-tight text-abete">Chi guarda l&apos;albero</h2>
+        <p className="mt-1 text-[15px] leading-snug text-inchiostro/75">{nomiPresenti.length === 1 ? "Ci sei solo tu, per ora." : "Saluta: a lei o a lui arriva un avviso grande sullo schermo. Puoi salutare una persona al minuto."}</p>
+        <ul className={`mt-4 flex max-h-[44dvh] flex-col gap-3 overflow-y-auto pr-1 ${NASCONDI_SCROLL}`}>
+          {nomiPresenti.map((p) => (
             <li key={p} className="flex items-center gap-3">
               <motion.span key={`${p}-${trill?.chi === p ? trill.n : 0}`} animate={trill?.chi === p ? { rotate: [0, -14, 14, -10, 10, -5, 0], y: [0, -4, 0] } : {}} transition={{ duration: 0.6 }}><ToppaAvatar look={lookIniziale(p)} dimensione={48} nome={p} /></motion.span>
-              <span className="flex-1 text-[17px] text-abete">{p}</span>
-              <button onClick={() => setTrill((t) => ({ chi: p, n: (t?.chi === p ? t.n : 0) + 1 }))} className="cucitura cliccabile stoffa-chiara relative flex h-14 items-center justify-center rounded-full px-6 text-[17px] font-medium">{trill?.chi === p ? "Salutato ✓" : "Saluta"}</button>
+              <span className="min-w-0 flex-1 truncate text-[17px] text-abete">{p}{p === IO && " (tu)"}</span>
+              {p !== IO && (
+                <button onClick={() => saluta(p)} disabled={attesa > 0} className="cucitura cliccabile stoffa-chiara relative flex h-14 min-w-[104px] items-center justify-center rounded-full px-5 text-[17px] font-medium">
+                  {attesa > 0 ? (trill?.chi === p ? `Salutato ✓` : `${attesa} s`) : "Saluta"}
+                </button>
+              )}
             </li>
           ))}
         </ul>
-        <div className="mt-4 flex flex-wrap items-center justify-center gap-1.5 text-[13px] text-inchiostro/70">
-          <span>(solo prova) gruppo di</span>
-          {[5, 12, 20, 50].map((q) => <button key={q} onClick={() => setPersone(q)} className={`min-h-9 min-w-9 rounded-full px-2.5 ${persone === q ? "bg-vermiglio text-crema" : "bg-abete/10 text-abete"}`}>{q}</button>)}
-        </div>
+        {attesa > 0 && <p className="mt-3 text-center text-[14px] text-inchiostro/70">Potrai salutare di nuovo tra {attesa} secondi.</p>}
         <Tasto className="mt-4" onClick={() => setPresenti(false)}>Ho finito</Tasto>
+      </PopUp>
+
+      {/* sala prove: simulare quello che nel sito vero cambia da solo (nessuno di questi comandi esisterà) */}
+      <PopUp aperto={prove} etichetta="titolo-prove">
+        <h2 id="titolo-prove" className="font-titolo text-2xl leading-tight text-abete">Prove</h2>
+        <div className={`mt-3 flex max-h-[58dvh] flex-col gap-4 overflow-y-auto pr-1 ${NASCONDI_SCROLL}`}>
+          <section>
+            <p className="font-medium text-abete">Palline nello scatolone: <b>{conti.palline}</b></p>
+            <input type="range" min={0} max={92} value={conti.palline} onChange={(e) => cambiaConti({ palline: Number(e.target.value) })} className="h-11 w-full accent-vermiglio" aria-label="Quante palline" />
+            <div className="flex flex-wrap gap-2">{[1, 2, 5, 14, 30, 60, 92].map((q) => <Chip key={q} attivo={conti.palline === q} onClick={() => cambiaConti({ palline: q })}>{q}</Chip>)}</div>
+          </section>
+          <section>
+            <p className="font-medium text-abete">Luci nello scatolone</p>
+            <div className="mt-1 flex gap-2">{[0, 1, 2, 3, 4].map((q) => <Chip key={q} attivo={conti.luci === q} onClick={() => cambiaConti({ luci: q })}>{q}</Chip>)}</div>
+          </section>
+          <section>
+            <p className="font-medium text-abete">Tinsel nello scatolone</p>
+            <div className="mt-1 flex gap-2">{[0, 1, 2, 3, 4].map((q) => <Chip key={q} attivo={conti.tinsel === q} onClick={() => cambiaConti({ tinsel: q })}>{q}</Chip>)}</div>
+          </section>
+          <section>
+            <p className="font-medium text-abete">Dentro il regalo che scarti (quello per te sotto l&apos;albero)</p>
+            <div className="mt-1 flex gap-2">{(["pallina", "luce", "tinsel"] as Tipo[]).map((q) => <Chip key={q} attivo={scartoTipo === q} onClick={() => setScartoTipo(q)}>{q === "pallina" ? "Pallina" : q === "luce" ? "Luci" : "Tinsel"}</Chip>)}</div>
+          </section>
+          <section>
+            <p className="font-medium text-abete">Persone nel gruppo (cambia le quote)</p>
+            <div className="mt-1 flex flex-wrap gap-2">{[5, 12, 20, 50].map((q) => <Chip key={q} attivo={persone === q} onClick={() => setPersone(q)}>{q}</Chip>)}</div>
+          </section>
+          <section>
+            <p className="font-medium text-abete">Persone che guardano l&apos;albero ora: <b>{nPresenti}</b></p>
+            <div className="mt-1 flex flex-wrap gap-2">{[1, 3, 5, 6, 8, 12, 25].map((q) => <Chip key={q} attivo={nPresenti === q} onClick={() => setNPresenti(q)}>{q}</Chip>)}</div>
+          </section>
+          <Tasto tipo="secondario" onClick={() => { const r = regali.find((x) => x.perMe); setProve(false); if (r) setTimeout(() => setApriR(r), 300); }}>Scarta il regalo per me</Tasto>
+          <Tasto tipo="secondario" onClick={() => { setProve(false); setTimeout(() => setRicevuto((r) => ({ chi: TUTTI[1 + ((r?.n ?? 0) % 6)], n: (r?.n ?? 0) + 1 })), 300); }}>Simula un saluto ricevuto</Tasto>
+        </div>
+        <Tasto className="mt-4" onClick={() => setProve(false)}>Ho finito</Tasto>
       </PopUp>
 
       {/* una lettera sull'albero */}
@@ -252,7 +380,7 @@ export default function ProvaDecora() {
           {PERSONE_PROVA.filter((p) => p !== IO).map((p) => <button key={p} onClick={() => setACui(p)} aria-pressed={aCui === p} className={`flex w-14 flex-none flex-col items-center rounded-xl p-1 text-[12px] text-abete ${aCui === p ? "bg-senape" : ""}`}><ToppaAvatar look={lookIniziale(p)} dimensione={40} nome={p} />{p}</button>)}
         </div>
         <div className="mt-3 flex flex-col items-center gap-1">
-          <Pillola attiva={firmaL} onClick={() => setFirmaL(!firmaL)}>{firmaL ? `Firmata: da ${IO}` : "Firma con il mio nome"}</Pillola>
+          <Chip attivo={firmaL} onClick={() => setFirmaL(!firmaL)}>{firmaL ? `Firmata: da ${IO}` : "Firma con il mio nome"}</Chip>
           <span className="text-[13px] text-inchiostro/65">{firmaL ? "Chi la apre vedrà chi l'ha scritta" : "Senza: la lettera è anonima"}</span>
         </div>
         <Tasto className="mt-4" disabled={!aCui || !testo.trim()} onClick={() => { setLettere((l) => [...l, { id: `l${l.length + 9}`, per: aCui!, mia: true }]); setScrivi(false); dai(`Lettera incastrata tra i rami per ${aCui}.`); setACui(null); setTesto(""); setFirmaL(false); }}>Appendi all&apos;albero</Tasto>
@@ -284,14 +412,14 @@ export default function ProvaDecora() {
       {apriR && (
         <ApriRegalo
           r={apriR}
-          voce={VOCE_REGALO}
+          voce={SCARTI[scartoTipo]}
           da={apriR.firma}
           onChiudi={() => setApriR(null)}
           onPrendi={() => {
             setRegali((g) => g.filter((x) => x.id !== apriR.id));
-            setVoci((vs) => [...vs, { id: `nuovo${vs.length}`, tipo: "pallina", pallina: { forma: "fiocco", colore: "oro" } }]);
+            setVoci((vs) => [...vs, { ...SCARTI[scartoTipo], id: `nuovo${vs.length}` }]);
             setApriR(null);
-            dai("Fiocco di neve · oro è nel tuo scatolone.");
+            dai("È nel tuo scatolone.");
           }}
         />
       )}

@@ -11,6 +11,13 @@ Richiesta di Marzia del 30/11/2026, stato al 1/12. Documento di passaggio. Non a
 - `lib/albero.ts`: costanti, quote, colori/forme, tipi lettera/regalo, texture carta, griglia ricamo.
 - `components/albero/`: `albero-gira.tsx` (albero, hit test), `pallina.tsx`, `tinsel.tsx`, `annaffia.tsx`, `scatolone.tsx`, `regalo.tsx` (impacchetta/apri).
 
+## Revisione del 1/12 (sala prove `/prove/albero/decora`)
+- Pillola presenti: numero reale + «ora», max 5 avatar e cerchio «+N». Saluto: avviso vermiglio grande (portale nel body), un saluto al minuto a testa (conto alla rovescia nei tasti); lato server basterà anche un limite in ricezione.
+- Albero 1,3× (fino a dove la stella resta sotto la testata), scatolone chiuso più basso con la scritta sul cartone; regali sotto l'albero 1,5×.
+- Scatolone: scotch su tutta la linea, scritta piccola; alette in due tempi (destra/sinistra poi sopra/sotto) con rotazione oltre 180° (`ANGOLO_FINALE`); cose dentro scalate col numero (`dimensioneCose`), sovrapposte oltre il minimo.
+- «Fai un regalo» rifatto: riquadri come il guardaroba, regalo grande fisso che si rimpicciolisce scorrendo, timbro con l'avatar, anonimo/firma illustrati, ricamo a tasto; cosa dentro il pacco ~3× (`DIM_DENTRO`).
+- Pulsante «Prove» in sala prove: quantità nello scatolone, tipo di regalo scartato, persone, saluto simulato. Da fare: avviso al primo scatolone aperto (testo ironico di Marzia), pulsante «Regala» più vicino alla foto, sfondo baita (solo prove in immagine).
+
 ## Regole decise
 - **Sblocco**: card sotto Santa Chat e Mini giochi; si apre quando tutti gli *entrati* hanno fatto sondaggio e messo qualcosa in bacheca; prima lucchetto e chi manca. Scriverlo nella sezione bacheca/sondaggio.
 - **Albero uguale per tutti**: 60 palline, 4 luci, 4 tinsel. Cresce in 10 giorni, 2 annaffiate al giorno a persona (ora italiana); una annaffiata vale 1/(persone×20); bonus del podio (3/2/1) valgono metà e solo finché cresce.
