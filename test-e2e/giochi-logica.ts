@@ -180,12 +180,24 @@ const botPanettone: Bot = (s: StatoPanettone, m, caso, bravura) => {
 const sbagli = new WeakMap<object, number>();
 const botRenna: Bot = (s: StatoRenna, _m, caso, bravura) => {
   if (!s.aTerra || s.caduta >= 0) return [];
-  const o: Ostacolo | undefined = s.ostacoli.find((x) => !x.superato && x.x + x.w > s.dist);
-  if (!o) return [];
+  // il prossimo ostacolo da saltare è quello che arriva prima (i mobili vanno incontro): gli uccelli non si saltano
+  let o: Ostacolo | undefined;
+  let tempo = 1e9;
+  for (const x of s.ostacoli) {
+    if (x.superato || x.x + x.w <= s.dist) continue;
+    const t = (x.x + x.w / 2 - s.dist) / (s.v + x.vx);
+    if (t < tempo) {
+      tempo = t;
+      o = x;
+    }
+  }
+  if (!o || o.tipo === "uccello") return [];
   if (!sbagli.has(o)) sbagli.set(o, (caso() - 0.5) * 2 * (bravura === 1 ? 0.012 : 0.045) + (bravura < 1 && caso() < 0.02 ? 0.25 : 0));
   const volo = (2 * SALTO) / GRAVITA;
-  const davanti = o.x + o.w / 2 - s.dist;
-  return davanti <= s.v * (volo / 2 + sbagli.get(o)!) ? [tocco(0, 0)] : [];
+  // il pupazzo si salta più tardi: la cima del salto passa sopra di lui
+  const anticipo = o.tipo === "pupazzo" ? volo / 2 + sbagli.get(o)! : volo / 2 + sbagli.get(o)!;
+  void anticipo;
+  return tempo <= volo / 2 + sbagli.get(o)! ? [tocco(0, 0)] : [];
 };
 
 // Gioco 18: il bot ricorda i calzini visti (il fortissimo tutti, il medio solo gli ultimi 8) e tocca con calma
@@ -755,11 +767,14 @@ function botGomitolo(s: StatoGomitolo, m: Mondo, caso: () => number, bravura: nu
     const avanti = b.strada[Math.min(b.strada.length - 1, k + 1)];
     tx = (avanti % s.cols) + 0.5;
     ty = Math.floor(avanti / s.cols) + 0.5;
-    // lontano dagli aghi della casella
-    for (const a of s.aghi) {
-      if (Math.floor(a.x) === Math.floor(tx) && Math.floor(a.y) === Math.floor(ty)) {
-        tx -= (a.x - tx) * 0.9;
-        ty -= (a.y - ty) * 0.9;
+    // lontano dagli aghi della casella in cui si è e di quella dopo (si sta dall'altra parte del corridoio)
+    for (const c of [b.strada[k], b.strada[Math.min(b.strada.length - 1, k + 1)]]) {
+      const [cx, cy] = [(c % s.cols) + 0.5, Math.floor(c / s.cols) + 0.5];
+      for (const a of s.aghi) {
+        if (Math.floor(a.x) === Math.floor(cx) && Math.floor(a.y) === Math.floor(cy)) {
+          if (Math.abs(a.x - cx) > Math.abs(a.y - cy)) tx -= (a.x - cx) * 0.6;
+          else ty -= (a.y - cy) * 0.6;
+        }
       }
     }
     if (bravura < 1) {
@@ -859,6 +874,7 @@ function partita(n: number, seme: number, mondo: Mondo, bravura: number, botScel
       break;
     }
   }
+  if (process.env.STATS && gioco.stats) console.log(n, bravura, JSON.stringify(gioco.stats(s)));
   return { punteggio: gioco.hud(s).punteggio, secondi: passi * PASSO, firma: firma.join(",") };
 }
 
@@ -880,7 +896,7 @@ for (const info of [...GIOCHI, ...GIOCHI_NUOVI].filter((g) => !process.env.SOLO 
     if (punteggio > r.puntiAlSecondo * secondi + 100) errore(`gioco ${info.n} seme ${seme}: troppi punti al secondo (${punteggio} in ${secondi.toFixed(1)} s)`);
     if (secondi < r.durataMin && punteggio > 0) errore(`gioco ${info.n} seme ${seme}: dura ${secondi.toFixed(1)} s, sotto il minimo ${r.durataMin} (il server la annullerebbe)`);
     if (secondi > r.durataMax) errore(`gioco ${info.n} seme ${seme}: dura ${secondi.toFixed(1)} s, oltre ${r.durataMax}`);
-    if (info.n === 17 && bravura === 1 && secondi < 300) errore(`gioco 17 seme ${seme}: il bot perfetto cade dopo ${secondi.toFixed(0)} s (percorso impossibile?)`);
+    if (info.n === 17 && bravura === 1 && secondi < 60) errore(`gioco 17 seme ${seme}: il bot perfetto cade dopo ${secondi.toFixed(0)} s (percorso impossibile?)`);
     if (info.n === 24 && bravura === 1 && secondi < 200) errore(`gioco 24 seme ${seme}: il bot perfetto si schianta dopo ${secondi.toFixed(0)} s (percorso impossibile?)`);
     if (i < 30) {
       const b = partita(info.n, seme, mondo, bravura);

@@ -9,8 +9,9 @@ const TEMPO_INIZIALE = 70; // s
 const TEMPO_PER_LABIRINTO = 6; // s guadagnati a ogni labirinto
 const LIVELLI: [number, number, number][] = [[5, 7, 2], [6, 8, 4], [7, 10, 6], [8, 12, 8]]; // [colonne, righe, aghi]
 const SPESSORE = 0.14; // spessore dei muri
-const RAGGIO = 0.27; // il gomitolo
-const RAGGIO_AGO = 0.1;
+const RAGGIO = 0.2; // il gomitolo
+const RAGGIO_AGO = 0.06;
+const LATO_AGO = 0.38; // distanza dell'ago dal centro della casella: è piantato contro il muro, dall'altra parte si passa
 const TIRO = 16; // quanto forte il dito tira il gomitolo (1/s²)
 const ATTRITO = 3.2;
 const ATTRITO_LIBERO = 7; // senza dito: si ferma presto
@@ -37,6 +38,7 @@ export type StatoGomitolo = {
   p: { x: number; y: number };
   v: { x: number; y: number };
   dito: { id: number; x: number; y: number } | null; // in caselle
+  toccato: boolean; // il dito ha già toccato lo schermo (serve al suggerimento)
   scia: [number, number][];
   nato: number;
   punti: number;
@@ -85,18 +87,29 @@ function generaLabirinto(s: StatoGomitolo) {
     if (c === cols - 1 && m[1]) s.rett.push([c + 1 - t, r - t, c + 1 + t, r + 1 + t]);
     if (r === righe - 1 && m[2]) s.rett.push([c - t, r + 1 - t, c + 1 + t, r + 1 + t]);
   }
-  // gli aghi: piantati contro un lato di una casella (né la prima né l'ultima)
+  // gli aghi: sempre piantati contro un muro, così nel corridoio resta uno spazio libero per passare.
+  // Metà sulla strada giusta (solo nei tratti dritti, dove c'è posto), metà nelle strade sbagliate (trappole per chi sbaglia).
   s.aghi = [];
-  const usate = new Set<number>([0, cols * righe - 1]);
+  const arrivo = cols * righe - 1;
+  const giusta = new Set(stradaDi(s.muri, cols, righe));
+  const dritta = (c: number) => (!s.muri[c][0] && !s.muri[c][2] && s.muri[c][1] && s.muri[c][3] ? "v" : !s.muri[c][1] && !s.muri[c][3] && s.muri[c][0] && s.muri[c][2] ? "o" : "");
+  const sulPercorso = [...giusta].filter((c) => c !== 0 && c !== arrivo && c !== 1 && dritta(c));
+  const fuori = Array.from({ length: cols * righe }, (_, i) => i).filter((c) => !giusta.has(c));
+  const metti = (cella: number, lato: number) => {
+    const [dx, dy] = DXY[lato];
+    s.aghi.push({ x: (cella % cols) + 0.5 + dx * LATO_AGO, y: Math.floor(cella / cols) + 0.5 + dy * LATO_AGO, ultimo: -10 });
+  };
+  const scegli = <T,>(a: T[]) => a.splice(Math.floor(s.caso() * a.length), 1)[0];
   for (let k = 0; k < nAghi; k++) {
-    for (let prova = 0; prova < 50; prova++) {
-      const cella = Math.floor(s.caso() * cols * righe);
-      if (usate.has(cella)) continue;
-      usate.add(cella);
-      const lato = Math.floor(s.caso() * 4);
-      const [dx, dy] = DXY[lato];
-      s.aghi.push({ x: (cella % cols) + 0.5 + dx * 0.3, y: Math.floor(cella / cols) + 0.5 + dy * 0.3, ultimo: -10 });
-      break;
+    const dalPercorso = k % 2 === 0 && sulPercorso.length > 0;
+    if (dalPercorso) {
+      const c = scegli(sulPercorso);
+      const v = dritta(c) === "v";
+      metti(c, v ? (s.caso() < 0.5 ? 1 : 3) : s.caso() < 0.5 ? 0 : 2); // il lato è perpendicolare alla corsa
+    } else if (fuori.length > 0) {
+      const c = scegli(fuori);
+      const lati = [0, 1, 2, 3].filter((l) => s.muri[c][l]);
+      metti(c, lati.length ? lati[Math.floor(s.caso() * lati.length)] : 0);
     }
   }
   s.p = { x: 0.5, y: 0.5 };
@@ -105,18 +118,19 @@ function generaLabirinto(s: StatoGomitolo) {
   s.nato = s.t;
 }
 
-// La strada dal via al cesto (per il bot): elenco di caselle
-export function strada(s: StatoGomitolo): number[] {
-  const arrivo = s.cols * s.righe - 1;
+// La strada dal via al cesto: elenco di caselle (serve per mettere gli aghi e per il bot)
+export const strada = (s: StatoGomitolo) => stradaDi(s.muri, s.cols, s.righe);
+function stradaDi(muri: boolean[][], cols: number, righe: number): number[] {
+  const arrivo = cols * righe - 1;
   const prima = new Map<number, number>([[0, -1]]);
   const coda = [0];
   while (coda.length) {
     const cur = coda.shift()!;
     if (cur === arrivo) break;
-    const [c, r] = [cur % s.cols, Math.floor(cur / s.cols)];
+    const [c, r] = [cur % cols, Math.floor(cur / cols)];
     for (let i = 0; i < 4; i++) {
-      if (s.muri[cur][i]) continue;
-      const n = (r + [-1, 0, 1, 0][i]) * s.cols + c + [0, 1, 0, -1][i];
+      if (muri[cur][i]) continue;
+      const n = (r + [-1, 0, 1, 0][i]) * cols + c + [0, 1, 0, -1][i];
       if (!prima.has(n)) {
         prima.set(n, cur);
         coda.push(n);
@@ -143,6 +157,7 @@ export const gomitolo: Gioco<StatoGomitolo> = {
       p: { x: 0.5, y: 0.5 },
       v: { x: 0, y: 0 },
       dito: null,
+      toccato: false,
       scia: [],
       nato: 0,
       punti: 0,
@@ -159,6 +174,7 @@ export const gomitolo: Gioco<StatoGomitolo> = {
     s.t += dt;
     const g = geometria(s.cols, s.righe, m);
     for (const tc of tocchi) {
+      if (tc.tipo === "giu") s.toccato = true;
       if (tc.tipo === "giu" || (tc.tipo === "muovi" && s.dito?.id === tc.id)) s.dito = { id: tc.id, x: g.cx(tc.x), y: g.cy(tc.y) };
       else if (tc.tipo === "su" && s.dito?.id === tc.id) s.dito = null;
     }
@@ -351,11 +367,20 @@ export const gomitolo: Gioco<StatoGomitolo> = {
       ctx.stroke();
     }
     ctx.globalAlpha = 1;
-    if (!s.dito && s.livello === 0 && s.conti.labirinti === 0 && s.t < 7) {
-      ctx.fillStyle = "rgba(251,246,234,.9)";
-      ctx.font = `700 17px ${stile.fontTitoli}`;
+    if (!s.toccato && s.livello === 0) {
+      // il suggerimento sta dentro lo schermo, su un cartellino al centro, e sparisce al primo tocco
+      const lx = m.w / 2;
+      const ly = g.y0 + g.lato * s.righe * 0.5;
+      ctx.fillStyle = "#f3e8cf";
+      ctx.beginPath();
+      ctx.roundRect(lx - 150, ly - 34, 300, 68, 18);
+      ctx.fill();
+      ctx.fillStyle = "#1e3826";
+      ctx.font = `700 18px ${stile.fontTitoli}`;
       ctx.textAlign = "center";
-      ctx.fillText("tieni il dito sullo schermo: il gomitolo ti segue", m.w / 2, g.y0 + g.lato * s.righe + 26);
+      ctx.textBaseline = "middle";
+      ctx.fillText("tieni il dito premuto:", lx, ly - 12);
+      ctx.fillText("il gomitolo ti segue", lx, ly + 14);
     }
   },
 

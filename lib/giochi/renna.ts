@@ -1,30 +1,35 @@
 // Gioco 17 · LA RENNA SALTATRICE (PIANO-GIOCHI.md sezione 10, blocco E)
-// La renna corre sui tetti: un tocco = un salto. Salta i comignoli (sempre più fitti, a volte due attaccati)
-// e i vuoti tra una casa e l'altra. Va sempre più veloce. Si gioca finché non cade.
+// La renna corre sui tetti: un tocco = un salto. Salta i comignoli (sempre più fitti, a volte due attaccati),
+// i vuoti tra una casa e l'altra, i pupazzi di neve alti (si saltano solo al volo, dal punto giusto), le palle di neve
+// che rotolano incontro e gli uccelli che volano bassi (quelli NON si saltano: bisogna restare a terra).
+// Va sempre più veloce. Si gioca finché non cade.
 // Punteggio = metri percorsi + 5 per ogni campanella presa al volo (sopra alcuni comignoli).
 import { casuale, limita, mescola, type Evento, type Gioco, type Mondo } from "./base.ts";
 
 // ----- costanti (taratura) -----
 export const GRAVITA = 2600; // px/s²
 export const SALTO = 900; // px/s verso l'alto (cima a ~155 px, 0,69 s in aria)
-const VELOCITA = [270, 560]; // px/s: all'inizio e dopo ACCELERA secondi
-const ACCELERA = 100; // s
-const POI = 1.5; // px/s in più ogni secondo dopo ACCELERA…
-const VELOCITA_MAX = 780; // …fino a qui
+const VELOCITA = [300, 620]; // px/s: all'inizio e dopo ACCELERA secondi
+const ACCELERA = 80; // s
+const POI = 2.2; // px/s in più ogni secondo dopo ACCELERA…
+const VELOCITA_MAX = 860; // …fino a qui
 const PX_METRO = 40;
 const PRIMO = 2.2; // s prima del primo ostacolo
 const DISTANZA = [
-  [1.7, 2.7],
-  [0.98, 1.45],
+  [1.5, 2.4],
+  [0.85, 1.25],
 ]; // s tra un ostacolo e il successivo [min, max], dall'inizio a fine accelerazione
-const DOPPI_DA = 25; // s: da qui due comignoli attaccati
-const P_DOPPIO = 0.25;
-const VUOTI_DA = 15; // s: da qui i vuoti tra le case
-const P_VUOTO = [0.18, 0.32];
+const DOPPI_DA = 14; // s: da qui due comignoli attaccati
+const P_DOPPIO = 0.3;
+const VUOTI_DA = 10; // s: da qui i vuoti tra le case
 const VUOTO = [0.22, 0.36]; // larghezza del vuoto in secondi di corsa
 const P_CAMPANELLA = 0.3;
 const PUNTI_CAMPANELLA = 5;
 const ALTEZZA = [38, 72]; // px dei comignoli
+const PUPAZZO = { w: 38, h: 104, da: 7 }; // alto e stretto: si salta solo vicino alla cima del salto
+const PALLA = { w: 28, h: 28, da: 26, vx: 210 }; // rotola incontro alla renna, più in fretta del tetto
+const UCCELLO = { w: 44, h: 22, da: 16, vx: 150, basso: [46, 92] }; // vola sopra il tetto: se si salta nel momento sbagliato lo si prende
+const PAUSA_MOBILI = 1.1; // s tra un uccello o una palla e l'ostacolo dopo
 export const LARGO_COMIGNOLO = 34;
 const STACCO_DOPPIO = 18; // px tra due comignoli attaccati
 const RENNA = { w: 36, h: 34 }; // area dell'urto (più piccola del disegno: le corna non contano)
@@ -32,7 +37,7 @@ const MEMORIA_TOCCO = 0.12; // s: un tocco appena prima di atterrare vale come s
 const TEMPO_BONUS = 0.08; // s: si può ancora saltare appena finito il tetto
 const DURATA_MAX = 560; // s (tetto di sicurezza: nessuno ci arriva)
 
-export type Ostacolo = { tipo: "comignolo" | "vuoto"; x: number; w: number; h: number; campanella: boolean; presa: boolean; doppio: boolean; superato: boolean };
+export type Ostacolo = { tipo: "comignolo" | "vuoto" | "pupazzo" | "palla" | "uccello"; x: number; w: number; h: number; campanella: boolean; presa: boolean; doppio: boolean; superato: boolean; vx: number; y0: number }; // vx = velocità verso la renna, y0 = altezza del fondo (solo uccelli)
 
 export type StatoRenna = {
   caso: () => number;
@@ -48,8 +53,8 @@ export type StatoRenna = {
   prossimo: number; // dove (in px del mondo) nasce il prossimo ostacolo
   campanelle: number;
   caduta: number; // istante dello schianto (-1 = corre)
-  come: "" | "comignolo" | "vuoto";
-  conti: { salti: number; comignoli: number; vuoti: number; campanelle: number };
+  come: "" | "comignolo" | "vuoto" | "uccello";
+  conti: { salti: number; comignoli: number; vuoti: number; campanelle: number; speciali: number };
   fine: boolean;
   eventi: Evento[];
 };
@@ -67,20 +72,50 @@ function velocita(t: number) {
 function nuovoOstacolo(s: StatoRenna) {
   const k = limita(s.t / ACCELERA, 0, 1);
   const v = s.v;
-  if (s.t >= VUOTI_DA && s.caso() < mescola(P_VUOTO[0], P_VUOTO[1], k)) {
+  const base = { campanella: false, presa: false, doppio: false, superato: false, vx: 0, y0: 0 };
+  // quali ostacoli ci sono, a seconda di quanto si è andati avanti (più peso a quelli nuovi)
+  const pool: [string, number][] = [["comignolo", 5]];
+  if (s.t >= VUOTI_DA) pool.push(["vuoto", 2 + 2 * k]);
+  if (s.t >= PUPAZZO.da) pool.push(["pupazzo", 2]);
+  if (s.t >= UCCELLO.da) pool.push(["uccello", 2]);
+  if (s.t >= PALLA.da) pool.push(["palla", 2]);
+  let r = s.caso() * pool.reduce((somma, p) => somma + p[1], 0);
+  let tipo = "comignolo";
+  for (const [nome, peso] of pool) {
+    r -= peso;
+    if (r < 0) {
+      tipo = nome;
+      break;
+    }
+  }
+  const statico = s.prossimo; // dove sarebbe se fosse fermo: da qui si calcola la distanza dal prossimo
+  let larghezza: number;
+  let mobile = false;
+  if (tipo === "vuoto") {
     const w = v * mescola(VUOTO[0], VUOTO[1], s.caso());
-    s.ostacoli.push({ tipo: "vuoto", x: s.prossimo, w, h: 0, campanella: false, presa: false, doppio: false, superato: false });
+    s.ostacoli.push({ ...base, tipo: "vuoto", x: s.prossimo, w, h: 0 });
+    larghezza = w;
+  } else if (tipo === "pupazzo") {
+    s.ostacoli.push({ ...base, tipo: "pupazzo", x: s.prossimo, w: PUPAZZO.w, h: PUPAZZO.h });
+    larghezza = PUPAZZO.w;
+  } else if (tipo === "palla" || tipo === "uccello") {
+    mobile = true;
+    const d = tipo === "palla" ? PALLA : UCCELLO;
+    // parte più lontano, così arriva alla renna quando ci arriverebbe un ostacolo fermo al posto previsto
+    const x0 = s.dist + (statico - s.dist) * ((v + d.vx) / v);
+    s.ostacoli.push({ ...base, tipo, x: x0, w: d.w, h: d.h, vx: d.vx, y0: tipo === "uccello" ? mescola(UCCELLO.basso[0], UCCELLO.basso[1], s.caso()) : 0 });
+    larghezza = d.w;
   } else {
     const doppio = s.t >= DOPPI_DA && s.caso() < P_DOPPIO;
     // due comignoli attaccati: più bassi, si saltano in un colpo solo
     const h = doppio ? mescola(ALTEZZA[0], 50, s.caso()) : mescola(ALTEZZA[0], ALTEZZA[1], s.caso());
-    const w = doppio ? LARGO_COMIGNOLO * 2 + STACCO_DOPPIO : LARGO_COMIGNOLO;
-    s.ostacoli.push({ tipo: "comignolo", x: s.prossimo, w, h, campanella: s.caso() < P_CAMPANELLA, presa: false, doppio, superato: false });
+    larghezza = doppio ? LARGO_COMIGNOLO * 2 + STACCO_DOPPIO : LARGO_COMIGNOLO;
+    s.ostacoli.push({ ...base, tipo: "comignolo", x: s.prossimo, w: larghezza, h, campanella: s.caso() < P_CAMPANELLA, doppio });
   }
-  const ult = s.ostacoli[s.ostacoli.length - 1];
   const [a, b] = [mescola(DISTANZA[0][0], DISTANZA[1][0], k), mescola(DISTANZA[0][1], DISTANZA[1][1], k)];
   // la distanza si misura dalla fine dell'ostacolo: c'è sempre il tempo di atterrare e risaltare
-  s.prossimo = ult.x + ult.w + v * mescola(a, b, s.caso());
+  const attesa = Math.max(mescola(a, b, s.caso()), mobile ? PAUSA_MOBILI : 0, tipo === "pupazzo" ? 1.0 : 0);
+  s.prossimo = statico + larghezza + v * attesa;
 }
 
 // altezza della campanella sopra un comignolo (la si prende solo saltando bene, al centro)
@@ -103,7 +138,7 @@ export const renna: Gioco<StatoRenna> = {
       campanelle: 0,
       caduta: -1,
       come: "",
-      conti: { salti: 0, comignoli: 0, vuoti: 0, campanelle: 0 },
+      conti: { salti: 0, comignoli: 0, vuoti: 0, campanelle: 0, speciali: 0 },
       fine: false,
       eventi: [],
     };
@@ -121,7 +156,7 @@ export const renna: Gioco<StatoRenna> = {
       s.vy -= GRAVITA * dt;
       s.y += s.vy * dt;
       // contro il comignolo rimbalza indietro e resta stesa sul tetto; nel vuoto cade giù
-      if (s.come === "comignolo" && s.y < 0) {
+      if (s.come !== "vuoto" && s.y < 0) {
         s.y = 0;
         s.vy = 0;
       }
@@ -131,6 +166,7 @@ export const renna: Gioco<StatoRenna> = {
 
     s.v = velocita(s.t);
     s.dist += s.v * dt;
+    for (const o of s.ostacoli) if (o.vx) o.x -= o.vx * dt;
     // nuovi ostacoli appena fuori dallo schermo a destra
     while (s.prossimo < s.dist + (m.w - xr) + 60) nuovoOstacolo(s);
     s.ostacoli = s.ostacoli.filter((o) => o.x + o.w > s.dist - xr - 40);
@@ -177,16 +213,18 @@ export const renna: Gioco<StatoRenna> = {
     }
 
     for (const o of s.ostacoli) {
-      if (o.tipo !== "comignolo") continue;
-      // urto: la renna (rettangolo) contro il comignolo (o i due comignoli attaccati)
+      if (o.tipo === "vuoto") continue;
+      // urto: la renna (rettangolo) contro l'ostacolo (o i due comignoli attaccati)
       const sinistra = s.dist + RENNA.w / 2 > o.x && s.dist - RENNA.w / 2 < o.x + o.w;
-      if (sinistra && s.y < o.h) {
+      const colpito = o.tipo === "uccello" ? s.y + RENNA.h > o.y0 && s.y < o.y0 + o.h : s.y < o.h;
+      if (sinistra && colpito) {
         s.caduta = s.t;
-        s.come = "comignolo";
+        s.come = o.tipo === "uccello" ? "uccello" : "comignolo";
         s.vy = 500;
-        s.eventi.push({ tipo: "urto", x: xr, y: yTetto(m) - o.h });
+        s.eventi.push({ tipo: "urto", x: xr, y: yTetto(m) - (o.tipo === "uccello" ? o.y0 : o.h) });
         return;
       }
+      if (o.tipo !== "comignolo") continue;
       // campanella sopra il comignolo, presa passando vicino
       if (o.campanella && !o.presa && Math.abs(s.dist - (o.x + o.w / 2)) < 26 && Math.abs(s.y + RENNA.h / 2 - altezzaCampanella(o)) < 40) {
         o.presa = true;
@@ -200,7 +238,8 @@ export const renna: Gioco<StatoRenna> = {
       if (!o.superato && o.x + o.w < s.dist - RENNA.w / 2) {
         o.superato = true;
         if (o.tipo === "vuoto") s.conti.vuoti++;
-        else s.conti.comignoli++;
+        else if (o.tipo === "comignolo") s.conti.comignoli++;
+        else s.conti.speciali++;
       }
     }
     if (s.t >= DURATA_MAX) s.fine = true;
@@ -244,9 +283,13 @@ export const renna: Gioco<StatoRenna> = {
     disegnaTetti(ctx, m, yt, vuoti, dist);
 
     for (const o of s.ostacoli) {
-      if (o.tipo !== "comignolo") continue;
-      const x = o.x - dist + xr;
+      if (o.tipo === "vuoto") continue;
+      const x = o.x - dist + xr - (o.vx ? o.vx * anticipo * (1 / 60) : 0);
       if (x > m.w + 20 || x + o.w < -20) continue;
+      if (o.tipo === "pupazzo") disegnaPupazzo(ctx, x, yt, o.w, o.h);
+      else if (o.tipo === "palla") disegnaPalla(ctx, x, yt, o.w, dist);
+      else if (o.tipo === "uccello") disegnaUccello(ctx, x, yt - o.y0 - o.h, o.w, o.h, s.t);
+      if (o.tipo !== "comignolo") continue;
       disegnaComignolo(ctx, x, yt, LARGO_COMIGNOLO, o.h, s.t, riduci);
       if (o.doppio) disegnaComignolo(ctx, x + LARGO_COMIGNOLO + STACCO_DOPPIO, yt, LARGO_COMIGNOLO, o.h * 0.9, s.t + 1, riduci);
       if (o.campanella && !o.presa) disegnaCampanella(ctx, x + o.w / 2, yt - altezzaCampanella(o), s.t);
@@ -281,6 +324,103 @@ export const renna: Gioco<StatoRenna> = {
 };
 
 // ---------- disegni ----------
+function disegnaPupazzo(ctx: CanvasRenderingContext2D, x: number, yt: number, w: number, h: number) {
+  const cx = x + w / 2;
+  ctx.fillStyle = "#fbf6ea";
+  ctx.strokeStyle = "rgba(30,56,38,.55)";
+  ctx.lineWidth = 2;
+  for (const [cy, r] of [[yt - h * 0.2, w * 0.62], [yt - h * 0.55, w * 0.46], [yt - h * 0.84, w * 0.34]]) {
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  }
+  ctx.fillStyle = "#2a2a2e";
+  ctx.fillRect(cx - w * 0.3, yt - h - 2, w * 0.6, h * 0.12);
+  ctx.fillRect(cx - w * 0.42, yt - h + h * 0.08, w * 0.84, h * 0.04);
+  ctx.fillStyle = "#e9781c";
+  ctx.beginPath();
+  ctx.moveTo(cx, yt - h * 0.84);
+  ctx.lineTo(cx - w * 0.5, yt - h * 0.8);
+  ctx.lineTo(cx, yt - h * 0.78);
+  ctx.fill();
+  ctx.fillStyle = "#1c1c1c";
+  for (const dy of [0.5, 0.58]) {
+    ctx.beginPath();
+    ctx.arc(cx, yt - h * dy, 2.2, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+function disegnaPalla(ctx: CanvasRenderingContext2D, x: number, yt: number, w: number, dist: number) {
+  const cx = x + w / 2;
+  const cy = yt - w / 2;
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(-dist / 14);
+  const gr = ctx.createRadialGradient(-w * 0.15, -w * 0.15, 2, 0, 0, w / 2);
+  gr.addColorStop(0, "#ffffff");
+  gr.addColorStop(1, "#bcd0e0");
+  ctx.fillStyle = gr;
+  ctx.strokeStyle = "rgba(30,56,80,.6)";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(0, 0, w / 2, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = "rgba(30,56,80,.35)";
+  ctx.beginPath();
+  ctx.arc(w * 0.15, -w * 0.05, 2.4, 0, Math.PI * 2);
+  ctx.arc(-w * 0.1, w * 0.18, 2, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+function disegnaUccello(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, t: number) {
+  const cx = x + w / 2;
+  const cy = y + h / 2;
+  const ali = Math.sin(t * 14) * 10;
+  ctx.fillStyle = "#4f86c0";
+  ctx.strokeStyle = "rgba(30,56,38,.7)";
+  ctx.lineWidth = 2;
+  // ala
+  ctx.beginPath();
+  ctx.moveTo(cx - 4, cy);
+  ctx.lineTo(cx + 6, cy - 14 - ali);
+  ctx.lineTo(cx + 12, cy);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  // corpo
+  ctx.fillStyle = "#e5481e";
+  ctx.beginPath();
+  ctx.ellipse(cx, cy + 2, w * 0.38, h * 0.38, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  // testa col becco (guarda verso la renna, a sinistra)
+  ctx.beginPath();
+  ctx.arc(cx - w * 0.34, cy - 2, h * 0.3, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = "#f6c94a";
+  ctx.beginPath();
+  ctx.moveTo(cx - w * 0.5, cy - 3);
+  ctx.lineTo(cx - w * 0.64, cy);
+  ctx.lineTo(cx - w * 0.5, cy + 3);
+  ctx.fill();
+  ctx.fillStyle = "#1c1c1c";
+  ctx.beginPath();
+  ctx.arc(cx - w * 0.36, cy - 5, 1.6, 0, Math.PI * 2);
+  ctx.fill();
+  // coda
+  ctx.fillStyle = "#a82d10";
+  ctx.beginPath();
+  ctx.moveTo(cx + w * 0.34, cy);
+  ctx.lineTo(cx + w * 0.55, cy - 6);
+  ctx.lineTo(cx + w * 0.55, cy + 8);
+  ctx.fill();
+}
+
 function disegnaCaseLontane(ctx: CanvasRenderingContext2D, m: Mondo, scorre: number, yt: number) {
   const passo = 70;
   const base = yt - 20;

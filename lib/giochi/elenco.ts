@@ -291,7 +291,7 @@ export const GIOCHI_NUOVI: InfoGioco[] = [
     nome: "La renna saltatrice",
     indizio: "Qualcosa da mettere in testa, ma non un cappello.",
     storia:
-      "Una renna si è persa e corre sui tetti per tornare alla slitta. Tocca lo schermo per farla saltare i comignoli e i vuoti tra le case: più va lontano, più punti fai, e le campanelle in cima ai salti valgono qualcosa in più. Corre sempre più veloce, e basta un comignolo per finire nella neve.",
+      "Una renna si è persa e corre sui tetti per tornare alla slitta. Tocca lo schermo per farla saltare: comignoli, vuoti tra le case, pupazzi di neve altissimi (si saltano solo vicino alla cima del salto) e palle di neve che rotolano incontro. Attenti agli uccelli che volano bassi: quelli non si saltano, bisogna restare a terra! Più va lontano, più punti fai, e le campanelle in cima ai comignoli valgono qualcosa in più. Corre sempre più veloce, e un solo errore la fa finire nella neve.",
     premio: "corna",
     nomePremio: "Cerchietto con le corna di renna",
     durataMax: 600,
@@ -357,7 +357,7 @@ export const REGOLE_SERVER: Record<number, { durataMin: number; durataMax: numbe
   10: { durataMin: 4, durataMax: 125, scoreMax: 4000, puntiAlSecondo: 90 },
   11: { durataMin: 3, durataMax: 85, scoreMax: 5000, puntiAlSecondo: 90 },
   12: { durataMin: 3, durataMax: 80, scoreMax: 2500, puntiAlSecondo: 80 },
-  13: { durataMin: 4, durataMax: 200, scoreMax: 5000, puntiAlSecondo: 120 },
+  13: { durataMin: 4, durataMax: 200, scoreMax: 12000, puntiAlSecondo: 200 },
   14: { durataMin: 5, durataMax: 125, scoreMax: 3500, puntiAlSecondo: 90 },
   15: { durataMin: 3, durataMax: 95, scoreMax: 3000, puntiAlSecondo: 90 },
   // blocco E (giochi 16-20): da scrivere in private.regole_gioco con la migrazione F8
