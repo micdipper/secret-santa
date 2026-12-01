@@ -209,3 +209,34 @@ Nessun doppione di gesto con i giochi già sul sito.
 
 ### Ordine dei lavori
 F1 **portare nel ramo di lavoro i 5 giochi della sezione 10, già fatti e provati** (ramo `ccr-9a1a5214-wltzfq`: E1-E3 + bozza della migrazione E4 non applicata; da unire e rinumerare 6-10 → 16-20, niente da rifare) → F2-F5 i 15 nuovi, 3-4 alla volta, ognuno col suo bot in `giochi-logica.ts` e la sua sala prove → F6 doni (personaggio, card, simbolo/parola in più, nuova sezione) → F7 calendario vero + pop-up + regola dei 26 giorni + fine al 31 gennaio → F8 migrazione unica (rinumerazione, calendario per gruppo, `regole_gioco` 1-25, premi, trigger della data, fine) con collaudo SQL e viaggio nel tempo; **migrazione e pubblicazione insieme**.
+
+## 12. Doni dei 25 giochi – proposta di tabella (1/12, in attesa dell'ok di Marzia)
+Regole: al vincitore un dono per il **personaggio o utile** (simbolo, parola, card); più il gioco è difficile, più il dono è bello/utile. Giochi 16-25 hanno già il dono (invariato). **NUOVO** = da disegnare (SVG, in stile feltro). Le 3 card sono i temi **Vintage, Nordica, Olografica**: valgono per la card "Il tuo regalo è per…" e per le carte collezionabili. I doni dell'albero (palline, luci, tinsel) vanno al podio, vedi `PIANO-ALBERO.md` (ramo `claude/inspiring-noether-oy4x3b`).
+
+| gioco | nome | dono |
+|---|---|---|
+| 1 | Il barattolo delle palline | NUOVO maglione "Palline di Natale" |
+| 2 | La tombola | NUOVO taglio "Bigodini" |
+| 3 | Il vetro appannato | NUOVO **parola personale in più** |
+| 4 | Biscotti allo zenzero | NUOVO **card olografica** |
+| 5 | Dolcetti in fila | NUOVO cucitura "Caramelle" |
+| 6 | Le tre tazze | NUOVO occhiali "a spirale" |
+| 7 | Il trenino | NUOVO berretto da capotreno (cappello) |
+| 8 | Il vassoio dell'elfo | NUOVO **card nordica** |
+| 9 | Rompi il ghiaccio | NUOVO **card vintage** |
+| 10 | Luci sull'albero | NUOVO corona di lucine (accessorio) |
+| 11 | Pacchi sul nastro | NUOVO **simbolo personale in più** |
+| 12 | Parole ricamate | NUOVO maglione "Lettere a punto croce" |
+| 13 | Il gomitolo | NUOVO maglione "A trecce" |
+| 14 | Il francobollo | NUOVO cucitura "Dentellata" |
+| 15 | Il conto dell'elfo | NUOVO matita dietro l'orecchio (accessorio) |
+| 16 | Affetta il panettone | paraorecchie di pelo |
+| 17 | La renna saltatrice | cerchietto con le corna di renna |
+| 18 | Calzini spaiati | maglione con le lucine |
+| 19 | Trova l'intruso | capelli "brina" |
+| 20 | Il puntale | cornice di lucine (cucitura 5) |
+| 21 | Palline al volo | capelli neon |
+| 22 | Campanelli | taglio "Esplosione" |
+| 23 | Impila i regali | maglione "GODO" |
+| 24 | Slitta slalom | 3 cornici ricamate (tulipano, felce, punto croce) |
+| 25 | Palle di neve | cappello da cowboy |

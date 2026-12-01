@@ -10,8 +10,8 @@ const TEMPO_PER_LABIRINTO = 6; // s guadagnati a ogni labirinto
 const LIVELLI: [number, number, number][] = [[5, 7, 2], [6, 8, 4], [7, 10, 6], [8, 12, 8]]; // [colonne, righe, aghi]
 const SPESSORE = 0.14; // spessore dei muri
 const RAGGIO = 0.2; // il gomitolo
-const RAGGIO_AGO = 0.06;
-const LATO_AGO = 0.38; // distanza dell'ago dal centro della casella: è piantato contro il muro, dall'altra parte si passa
+const RAGGIO_AGO = 0.07;
+const LATO_AGO = 0.27; // distanza dell'ago dal centro della casella: sta su un lato del corridoio, dall'altra parte si passa (con poco spazio: bisogna mirare)
 const TIRO = 16; // quanto forte il dito tira il gomitolo (1/s²)
 const ATTRITO = 3.2;
 const ATTRITO_LIBERO = 7; // senza dito: si ferma presto
@@ -368,19 +368,19 @@ export const gomitolo: Gioco<StatoGomitolo> = {
     }
     ctx.globalAlpha = 1;
     if (!s.toccato && s.livello === 0) {
-      // il suggerimento sta dentro lo schermo, su un cartellino al centro, e sparisce al primo tocco
-      const lx = m.w / 2;
-      const ly = g.y0 + g.lato * s.righe * 0.5;
-      ctx.fillStyle = "#f3e8cf";
-      ctx.beginPath();
-      ctx.roundRect(lx - 150, ly - 34, 300, 68, 18);
-      ctx.fill();
-      ctx.fillStyle = "#1e3826";
-      ctx.font = `700 18px ${stile.fontTitoli}`;
+      // il suggerimento, su due righe, dentro lo schermo (sparisce al primo tocco)
+      ctx.fillStyle = "rgba(251,246,234,.95)";
+      ctx.strokeStyle = "rgba(30,56,38,.9)";
+      ctx.lineWidth = 5;
+      ctx.lineJoin = "round";
+      ctx.font = `700 19px ${stile.fontTitoli}`;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.fillText("tieni il dito premuto:", lx, ly - 12);
-      ctx.fillText("il gomitolo ti segue", lx, ly + 14);
+      const ly = g.y0 + g.lato * s.righe * 0.5;
+      for (const [riga, dy] of [["tieni il dito premuto:", -14], ["il gomitolo ti segue", 14]] as const) {
+        ctx.strokeText(riga, m.w / 2, ly + dy);
+        ctx.fillText(riga, m.w / 2, ly + dy);
+      }
     }
   },
 
