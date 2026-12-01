@@ -15,6 +15,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Avatar, ToppaAvatar, type Look } from "@/components/avatar";
 import { BigliettoOlografico } from "@/components/biglietto-olografico";
 import {
+  Feltro,
   Icone,
   Tasto,
   TastoLink,
@@ -139,6 +140,9 @@ export function AperturaBusta({
 }) {
   const supabase = clientSoloBrowser();
   const ridotto = useRiduciMovimento();
+  // con "riduci movimento" si chiede una volta, a ogni ingresso: "semplice" = si prosegue col 3D più calmo
+  const [scelta, setScelta] = useState<"semplice" | null>(null);
+  const [ancoraAttivo, setAncoraAttivo] = useState(false);
   const [fase, setFase] = useState<
     "leva" | "gira" | "fermo" | "crepa" | "rotta" | "scena"
   >("leva");
@@ -183,12 +187,13 @@ export function AperturaBusta({
   // Appena si apre la pagina: c'è il 3D? Se sì preparo subito la scena (la neve scende già dietro la slot)
   useEffect(() => {
     if (ridotto === null) return; // "riduci movimento" non ancora letto
+    if (ridotto && scelta === null) return; // prima l'avviso: la persona decide se spegnerlo o proseguire in versione semplice
     // eslint-disable-next-line react-hooks/set-state-in-effect -- si sa solo nel browser
-    setBusta3d(!ridotto && webglDisponibile());
+    setBusta3d(webglDisponibile());
     // con "riduci movimento" la busta disegnata appare subito, senza animazione: e senza animazione
     // framer-motion non chiama onAnimationComplete, quindi il tasto "Apri la busta" non comparirebbe mai
     if (ridotto) setBustaPronta(true);
-  }, [ridotto]);
+  }, [ridotto, scelta]);
 
   // il riquadro di feltro ha un "buco" dietro la finestrella: da lì si vede la busta vera, che sta dietro
   useEffect(() => {
@@ -259,11 +264,12 @@ export function AperturaBusta({
     setVoci([primo ?? "?", ...mescolati.slice(0, GIRI), "?", mescolati[0] ?? "?"]);
     setFase("gira");
     setSfocato(true);
-    animaMacchina(
-      macchina.current,
-      { x: [0, -6, 6, -4, 4, 0], rotate: [0, -1, 1, -0.5, 0] },
-      { duration: 0.45 },
-    );
+    if (!ridotto)
+      animaMacchina(
+        macchina.current,
+        { x: [0, -6, 6, -4, 4, 0], rotate: [0, -1, 1, -0.5, 0] },
+        { duration: 0.45 },
+      );
 
     await new Promise((ok) => requestAnimationFrame(ok));
     const durata = ridotto ? 0.8 : DURATA_GIRO;
@@ -295,14 +301,25 @@ export function AperturaBusta({
     girando = false;
     setFase("fermo");
     suoni.fermo();
-    await animaMacchina(
-      macchina.current,
-      { scale: [1, 1.05, 1] },
-      { duration: 0.45, ease: [0.34, 1.56, 0.64, 1] },
-    );
+    if (!ridotto)
+      await animaMacchina(
+        macchina.current,
+        { scale: [1, 1.05, 1] },
+        { duration: 0.45, ease: [0.34, 1.56, 0.64, 1] },
+      );
     if (!busta3d) {
       // versione semplice: niente rottura, si passa alla busta disegnata
       setTimeout(() => setFase("scena"), 600);
+      return;
+    }
+    if (ridotto) {
+      // versione calma: niente tremore, il vetro si crepa e il riquadro sfuma (senza pezzi che volano)
+      setTimeout(() => suoni.scricchiolio(), 200);
+      setTimeout(() => setFase("crepa"), 300);
+      await new Promise((ok) => setTimeout(ok, 900));
+      setFase("rotta");
+      suoni.vetroRotto();
+      setTimeout(() => setFase("scena"), 1100);
       return;
     }
     // trema, sempre più forte, finché il vetro si crepa e si rompe
@@ -414,6 +431,51 @@ export function AperturaBusta({
         >
           Guarda la bacheca di {nomeBreve}
         </TastoLink>
+      </>
+    );
+  }
+
+  // ---------- "riduci movimento" attivo: prima si chiede, a ogni ingresso (la busta non è ancora aperta) ----------
+  if (ridotto && scelta === null) {
+    return (
+      <>
+        {testata}
+        <Feltro className="mt-6">
+          <TitoloRiquadro>Prima di aprire la busta</TitoloRiquadro>
+          <p className="mt-2">
+            Sul tuo telefono è attivo <strong>“Riduci movimento”</strong>: l’apertura della busta è piena di
+            piccoli movimenti e così perde il suo bello. Per godertela al meglio spegnilo, poi tocca “Ho
+            spento, riprova”.
+          </p>
+          <ul className="mt-3 space-y-1 text-sm text-inchiostro/80">
+            <li>
+              <strong>iPhone:</strong> Impostazioni → Accessibilità → Movimento → Riduci movimento
+            </li>
+            <li>
+              <strong>Mac:</strong> Impostazioni di Sistema → Accessibilità → Schermo → Riduci movimento
+            </li>
+          </ul>
+          {ancoraAttivo && (
+            <p className="mt-3 text-sm font-bold text-vermiglio" aria-live="polite">
+              Risulta ancora attivo. Controlla l’impostazione e riprova.
+            </p>
+          )}
+          <Tasto
+            className="mt-6"
+            onClick={() => {
+              if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) setAncoraAttivo(true);
+              else window.location.reload();
+            }}
+          >
+            Ho spento, riprova
+          </Tasto>
+          <Tasto tipo="secondario" className="mt-3" onClick={() => setScelta("semplice")}>
+            Continua con la versione calma
+          </Tasto>
+          <p className="mt-3 text-center text-sm text-inchiostro/70">
+            La versione calma è identica, ma senza tremori, giri e neve che cade.
+          </p>
+        </Feltro>
       </>
     );
   }
@@ -575,6 +637,7 @@ export function AperturaBusta({
             }}
             onPrimoTocco={chiediMovimento}
             onAperta={bustaAperta}
+            semplice={!!ridotto}
           />
         </div>
       )}
@@ -605,7 +668,13 @@ export function AperturaBusta({
           }
         >
           <motion.div
-            animate={fase === "rotta" ? { y: -260 } : { y: 0 }}
+            animate={
+              fase === "rotta"
+                ? ridotto
+                  ? { opacity: 0 }
+                  : { y: -260 }
+                : { y: 0, opacity: 1 }
+            }
             transition={{ duration: 0.8, ease: [0.5, 0, 0.75, 0] }}
           >
             {testata}
@@ -614,7 +683,11 @@ export function AperturaBusta({
             ref={feltro}
             className="mt-6"
             animate={
-              fase === "rotta" ? { y: "110vh", rotate: 6 } : { y: 0, rotate: 0 }
+              fase === "rotta"
+                ? ridotto
+                  ? { opacity: 0 }
+                  : { y: "110vh", rotate: 6 }
+                : { y: 0, rotate: 0, opacity: 1 }
             }
             transition={{ duration: 0.9, ease: CADE, delay: 0.2 }}
           >
@@ -653,7 +726,7 @@ export function AperturaBusta({
                     <motion.div
                       className="absolute top-0 -right-[70px] z-20 h-[300px] w-[120px]"
                       animate={
-                        fase === "rotta"
+                        fase === "rotta" && !ridotto
                           ? { x: 220, y: [0, -80, 700], rotate: 120 }
                           : {}
                       }

@@ -362,6 +362,7 @@ export default function ScenaBusta({
   parti,
   sigilloSulloSchermo,
   postoCard,
+  semplice,
 }: {
   nome: string;
   avatarSvg: () => string | null;
@@ -373,7 +374,9 @@ export default function ScenaBusta({
   sigilloSulloSchermo: () => DOMRect | null; // dov'era il sigillo nella slot (la busta parte da lì)
   postoCard: () => DOMRect | null; // dove sta la card finale (il biglietto 3D ci vola esattamente sopra)
   onAperta: () => void;
+  semplice?: boolean; // con "riduci movimento": niente giri, dondolii, tremori e neve che cade (resta la storia, ferma e dolce)
 }) {
+  const sempliceRef = useRef(!!semplice); // si decide prima di montare la scena e non cambia più
   const contenitore = useRef<HTMLDivElement>(null);
   const callback = useRef({ onFase, onPrimoTocco, onAperta, onPronta, onFotoBusta });
   const dati = useRef({ nome, avatarSvg, sigilloSulloSchermo, postoCard }); // letti dalla scena quando servono
@@ -388,6 +391,7 @@ export default function ScenaBusta({
 
   useEffect(() => {
     const box = contenitore.current!;
+    const M = sempliceRef.current ? 0 : 1; // moltiplicatore dei movimenti "decorativi": 0 = spenti
     // trasparente: il cielo è lo sfondo della pagina (così il colore non cambia mai)
     const renderer = new THREE.WebGLRenderer({ antialias: window.devicePixelRatio < 2, alpha: true, powerPreference: "high-performance" });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5)); // un po' meno pixel: molto più leggero, a occhio uguale
@@ -742,7 +746,7 @@ export default function ScenaBusta({
     let inizioGiro = -1;
     let toccoBiglietto: { x: number; y: number } | null = null;
     let bam = false;
-    const TREMA = 0.9; // secondi di tremolio prima del giro
+    const TREMA = M ? 0.9 : 0.15; // secondi di tremolio prima del giro
     const GIRA = 0.38; // il giro: veloce, BAM
     let ultimaGrattata = 0;
     let sigilloVia = -1;
@@ -819,8 +823,8 @@ export default function ScenaBusta({
         sbuffi.emetti(punto3, 30 + tocchi * 15, 1.6 + tocchi * 0.5, 1);
         if (tocchi >= 3) vaiA("vola");
         else {
-          velSalto = tocchi === 1 ? 2.2 : 3.4;
-          dondolio = tocchi === 1 ? 0.25 : 0.45;
+          velSalto = (tocchi === 1 ? 2.2 : 3.4) * M;
+          dondolio = (tocchi === 1 ? 0.25 : 0.45) * M;
           callback.current.onFase("neve", tocchi);
         }
       } else if (fase === "sigillo") {
@@ -945,12 +949,12 @@ export default function ScenaBusta({
         const fc = Math.max(0, f - SOSPESA); // tempo di caduta
         // un solo giro morbido che rallenta, più un dondolio leggero (come un foglio che cade)
         const giro = new THREE.Quaternion().setFromEuler(
-          new THREE.Euler(Math.sin(fc * 3) * 0.3 * (1 - k), Math.PI * 2 * (1 - morbido(k)), Math.sin(fc * 2.2) * 0.25 * (1 - k)),
+          new THREE.Euler(Math.sin(fc * 3) * 0.3 * (1 - k) * M, Math.PI * 2 * (1 - morbido(k)) * M, Math.sin(fc * 2.2) * 0.25 * (1 - k) * M),
         );
         busta.quaternion.copy(partenzaBusta.quat).slerp(finale, morbido(k)).multiply(giro);
-        if (f < SOSPESA) busta.rotateZ(Math.sin(f * 18) * 0.05 * (1 - f / SOSPESA));
+        if (f < SOSPESA) busta.rotateZ(Math.sin(f * 18) * 0.05 * (1 - f / SOSPESA) * M);
         busta.position.lerpVectors(partenzaBusta.pos, POSA_NEVE.pos, caduta);
-        busta.position.x += Math.sin(Math.max(0, f - SOSPESA) * 3) * 0.4 * (1 - k);
+        busta.position.x += Math.sin(Math.max(0, f - SOSPESA) * 3) * 0.4 * (1 - k) * M;
         // prima si avvicina (si ingrandisce, in prospettiva), poi cade e torna alla misura della neve
         const avvicina = morbido(Math.min(1, f / SOSPESA));
         const grande = partenzaBusta.scala + (scalaVicina - partenzaBusta.scala) * avvicina;
@@ -974,7 +978,7 @@ export default function ScenaBusta({
         busta.position.copy(POSA_NEVE.pos).add(new THREE.Vector3(0, salto, 0));
         busta.rotation.set(POSA_NEVE.rot.x, POSA_NEVE.rot.y, POSA_NEVE.rot.z + Math.sin(t * 18) * dondolio);
         busta.scale.setScalar(sNeve);
-        matCera.emissiveIntensity = 0.12 + 0.12 * Math.sin(t * 4);
+        matCera.emissiveIntensity = 0.12 + 0.12 * Math.sin(t * 4) * M;
       } else if (fase === "vola") {
         // si alza in volo con una giravolta e si mette davanti
         const k = morbido(f / 1.6);
@@ -983,7 +987,7 @@ export default function ScenaBusta({
           POSA_NEVE.pos.y * (1 - k) + Math.sin(k * Math.PI) * 1.6,
           POSA_NEVE.pos.z * (1 - k),
         );
-        busta.rotation.set(POSA_NEVE.rot.x * (1 - k), POSA_NEVE.rot.y * (1 - k) + k * Math.PI * 2, POSA_NEVE.rot.z * (1 - k));
+        busta.rotation.set(POSA_NEVE.rot.x * (1 - k), POSA_NEVE.rot.y * (1 - k) + k * Math.PI * 2 * M, POSA_NEVE.rot.z * (1 - k));
         busta.scale.setScalar(sNeve + (scalaBase - sNeve) * k);
         inquadra(CAM_NEVE, CAM_DAVANTI, k);
         if (f > 0.3 && f < 1.2) scintille.emetti(busta.getWorldPosition(punto3), 2, 0.6);
@@ -996,8 +1000,8 @@ export default function ScenaBusta({
         // davanti a te: dondola appena
         inquadra(CAM_NEVE, CAM_DAVANTI, 1);
         if (fase !== "biglietto") {
-          busta.position.set(0, Math.sin(t * 1.6) * 0.05, 0);
-          busta.rotation.set(Math.sin(t * 0.9) * 0.03, Math.sin(t * 0.7) * 0.05, 0);
+          busta.position.set(0, Math.sin(t * 1.6) * 0.05 * M, 0);
+          busta.rotation.set(Math.sin(t * 0.9) * 0.03 * M, Math.sin(t * 0.7) * 0.05 * M, 0);
           busta.scale.setScalar(scalaBase);
         }
       }
@@ -1080,7 +1084,7 @@ export default function ScenaBusta({
           }
           // dopo il tocco: trema sempre di più (suspense)… poi BAM, si gira di colpo
           const tt = inizioGiro < 0 ? -1 : t - inizioGiro;
-          const trema = tt >= 0 && tt < TREMA ? Math.pow(tt / TREMA, 2) : 0;
+          const trema = tt >= 0 && tt < TREMA ? Math.pow(tt / TREMA, 2) * M : 0;
           const p = tt < TREMA ? 0 : Math.min(1, (tt - TREMA) / GIRA);
           const giro = (1 - Math.pow(1 - p, 3)) * Math.PI;
           if (p > 0 && !bam) {
@@ -1089,7 +1093,7 @@ export default function ScenaBusta({
             biglietto.getWorldPosition(punto3);
             scintille.emetti(punto3, 120, 3.2);
           }
-          const invito = aspettoGiro ? Math.sin(t * 2.4) * 0.06 : 0; // ondeggia piano: toccami!
+          const invito = aspettoGiro ? Math.sin(t * 2.4) * 0.06 * M : 0; // ondeggia piano: toccami!
           const scossa = Math.sin(t * 70) * 0.06 * trema;
           // girato, segue il giroscopio esattamente come la card vera che prende il suo posto (niente stacco)
           inclX += (inclMetaX - inclX) * Math.min(1, dt * 8);
@@ -1099,7 +1103,7 @@ export default function ScenaBusta({
           // "pop" di grandezza quando si gira
           if (p > 0) biglietto.scale.multiplyScalar(1 + Math.sin(Math.PI * p) * 0.12);
           else biglietto.scale.multiplyScalar(1 + trema * 0.04);
-          if (aspettoGiro) biglietto.position.y += Math.sin(t * 1.8) * 0.03;
+          if (aspettoGiro) biglietto.position.y += Math.sin(t * 1.8) * 0.03 * M;
         }
         if (inizioGiro >= 0 && t - inizioGiro > TREMA + GIRA + 0.12 && !finita) {
           finita = true;
@@ -1110,12 +1114,15 @@ export default function ScenaBusta({
       }
 
       // neve che cade
-      for (let i = 0; i < N_NEVE; i++) {
-        neve[i * 3 + 1] -= velNeve[i] * dt;
-        neve[i * 3] += Math.sin(t + i) * 0.002;
-        if (neve[i * 3 + 1] < SUOLO) neve[i * 3 + 1] = 9;
+      // (in versione semplice la neve resta ferma, come una cartolina)
+      if (M) {
+        for (let i = 0; i < N_NEVE; i++) {
+          neve[i * 3 + 1] -= velNeve[i] * dt;
+          neve[i * 3] += Math.sin(t + i) * 0.002;
+          if (neve[i * 3 + 1] < SUOLO) neve[i * 3 + 1] = 9;
+        }
+        geoNeve.attributes.position.needsUpdate = true;
       }
-      geoNeve.attributes.position.needsUpdate = true;
       sbuffi.aggiorna(dt);
       briciole.aggiorna(dt);
       scintille.aggiorna(dt);
@@ -1130,7 +1137,7 @@ export default function ScenaBusta({
         alone.scale.set(largo, largo * 0.5, 1);
         (alone.material as THREE.MeshBasicMaterial).opacity = Math.max(0, 1 - alto / 3.5) * (fase === "biglietto" ? 0 : 1);
       }
-      brillii.forEach((m, i) => (m.opacity = Math.max(0, Math.sin(t * 1.3 + i * 1.6)) * 0.9));
+      brillii.forEach((m, i) => (m.opacity = M ? Math.max(0, Math.sin(t * 1.3 + i * 1.6)) * 0.9 : i % 2 ? 0.7 : 0.25));
       if (bagliore.enabled && t < 4) {
         tempi += dt;
         fotogrammi++;
