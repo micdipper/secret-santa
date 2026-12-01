@@ -16,7 +16,7 @@ Richiesta di Marzia del 30/11/2026, stato al 1/12. Documento di passaggio. Non a
 - Albero 1,3× (fino a dove la stella resta sotto la testata), scatolone chiuso più basso con la scritta sul cartone; regali sotto l'albero 1,5×.
 - Scatolone: scotch su tutta la linea, scritta piccola; alette in due tempi (destra/sinistra poi sopra/sotto) con rotazione oltre 180° (`ANGOLO_FINALE`); cose dentro scalate col numero (`dimensioneCose`), sovrapposte oltre il minimo.
 - «Fai un regalo» rifatto: riquadri come il guardaroba, regalo grande fisso che si rimpicciolisce scorrendo, timbro con l'avatar, anonimo/firma illustrati, ricamo a tasto; cosa dentro il pacco ~3× (`DIM_DENTRO`).
-- Pulsante «Prove» in sala prove: quantità nello scatolone, tipo di regalo scartato, persone, saluto simulato. Da fare: avviso al primo scatolone aperto (testo ironico di Marzia), pulsante «Regala» più vicino alla foto, sfondo baita (solo prove in immagine).
+- Pulsante «Prove» in sala prove: quantità nello scatolone, tipo di regalo scartato, persone, saluto simulato. Pulsante «Fai un regalo» come nella foto e avviso alla prima apertura dello scatolone: fatti. Sfondo baita: solo due prove in immagine, non nel sito.
 
 ## Regole decise
 - **Sblocco**: card sotto Santa Chat e Mini giochi; si apre quando tutti gli *entrati* hanno fatto sondaggio e messo qualcosa in bacheca; prima lucchetto e chi manca. Scriverlo nella sezione bacheca/sondaggio.

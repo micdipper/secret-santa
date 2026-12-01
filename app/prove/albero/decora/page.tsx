@@ -135,6 +135,7 @@ export default function ProvaDecora() {
   const [nPresenti, setNPresenti] = useState(5);
   const [scartoTipo, setScartoTipo] = useState<Tipo>("pallina");
   const [prove, setProve] = useState(false);
+  const [primaVolta, setPrimaVolta] = useState(false); // avviso alla prima apertura dello scatolone
   const [ricevuto, setRicevuto] = useState<{ chi: string; n: number } | null>(null);
   const [prossimoSaluto, setProssimoSaluto] = useState(0); // quando posso salutare di nuovo (ms)
   const [adesso, setAdesso] = useState(0);
@@ -159,6 +160,7 @@ export default function ProvaDecora() {
   // il conto alla rovescia del saluto gira solo finché serve
   useEffect(() => {
     if (prossimoSaluto <= Date.now()) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- il conto alla rovescia parte quando saluti
     setAdesso(Date.now());
     const t = setInterval(() => {
       setAdesso(Date.now());
@@ -300,7 +302,7 @@ export default function ProvaDecora() {
       {/* lo scatolone: sbuca dal basso con la scritta sulla scatola; toccandolo si alza e la prima volta si taglia lo scotch */}
       <motion.section className="absolute inset-x-0 bottom-0 z-30 flex flex-col items-center px-3" animate={{ y: sheet ? 0 : "calc(100% - 64px)" }} transition={{ type: "spring", stiffness: 240, damping: 28 }} initial={false}>
         <div className="relative w-full pb-[calc(env(safe-area-inset-bottom)+6px)]" onClick={() => !sheet && setSheet(true)}>
-          <Scatolone voci={voci} aperto={aperto} onApri={() => setAperto(true)} onTrascina={trascina} onRegala={setFaRegalo} />
+          <Scatolone voci={voci} aperto={aperto} onApri={() => { setAperto(true); setPrimaVolta(true); }} onTrascina={trascina} onRegala={setFaRegalo} />
           {/* la scritta c'è solo finché lo scatolone è giù (sta scritta sul cartone); toccandolo scompare */}
           <button onClick={() => !inVolo && setSheet(true)} className="absolute top-[34px] left-7 z-30 flex h-6 items-center gap-2 font-titolo text-[18px] leading-none text-abete transition-opacity duration-200" aria-label="Il tuo scatolone: apri" style={{ opacity: sheet ? 0 : 1, pointerEvents: sheet ? "none" : "auto" }}>
             Il tuo scatolone
@@ -332,6 +334,13 @@ export default function ProvaDecora() {
         </ul>
         {attesa > 0 && <p className="mt-3 text-center text-[14px] text-inchiostro/70">Potrai salutare di nuovo tra {attesa} secondi.</p>}
         <Tasto className="mt-4" onClick={() => setPresenti(false)}>Ho finito</Tasto>
+      </PopUp>
+
+      <PopUp aperto={primaVolta} etichetta="titolo-prima">
+        <h2 id="titolo-prima" className="font-titolo text-2xl leading-tight text-abete">Lo scatolone</h2>
+        <p className="mt-3 text-[16px] leading-snug text-inchiostro">Ti sembra vuoto? È perché sei povero e non hai i soldi per permetterti le decorazioni. Puoi risolvere giocando ai minigiochi.</p>
+        <p className="mt-3 text-[16px] leading-snug text-inchiostro">Se invece è strapieno, significa che non hai avuto pietà nel giocare. Grande.</p>
+        <Tasto className="mt-6" onClick={() => setPrimaVolta(false)}>Ho capito</Tasto>
       </PopUp>
 
       {/* sala prove: simulare quello che nel sito vero cambia da solo (nessuno di questi comandi esisterà) */}
