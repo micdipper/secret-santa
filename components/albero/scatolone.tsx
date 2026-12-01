@@ -176,15 +176,21 @@ export function Scatolone({ voci, aperto, onApri, onTrascina, onRegala, onTitolo
   };
 
   const regalo = !!scelta?.doppione;
-  const ala = (l: "sx" | "dx") => ({
-    [l === "sx" ? "left" : "right"]: SX,
-    width: CORPO_L / 2,
-    transformOrigin: l === "sx" ? "left center" : "right center",
-    transform: `perspective(700px) rotateY(${apertoOra ? (l === "sx" ? -125 : 125) : 0}deg)`,
-    transformStyle: "preserve-3d" as const,
-    transition: "transform 950ms cubic-bezier(.25,1.3,.45,1)",
-  });
+  // quattro ali: a sinistra e a destra (lunghe quanto la scatola) e in alto e in basso (mezza scatola). Chiuse coprono
+  // tutto; aperte stanno FUORI, in prospettiva, senza coprire la scatola. La scritta sta sull'ala in alto.
+  const prospettiva = (rot: string) => `perspective(700px) ${rot}`;
+  const ali = {
+    sx: { style: { left: SX, top: 0, width: CORPO_L / 2, height: CORPO_A, transformOrigin: "left center", transform: prospettiva(`rotateY(${apertoOra ? -125 : 0}deg)`) }, colore: KRAFT, retro: "#bfa579", z: 3 },
+    dx: { style: { right: SX, top: 0, width: CORPO_L / 2, height: CORPO_A, transformOrigin: "right center", transform: prospettiva(`rotateY(${apertoOra ? 125 : 0}deg)`) }, colore: KRAFT_CHIARO, retro: "#cdb48a", z: 3 },
+    su: { style: { left: SX, top: 0, width: CORPO_L, height: CORPO_A / 2, transformOrigin: "center top", transform: prospettiva(`rotateX(${apertoOra ? 125 : 0}deg)`) }, colore: KRAFT_CHIARO, retro: "#c9b080", z: 2 },
+    giu: { style: { left: SX, bottom: 6, width: CORPO_L, height: CORPO_A / 2, transformOrigin: "center bottom", transform: prospettiva(`rotateX(${apertoOra ? -125 : 0}deg)`) }, colore: KRAFT, retro: "#bfa579", z: 2 },
+  } as const;
   const faccia = { position: "absolute" as const, inset: 0, backfaceVisibility: "hidden" as const, boxShadow: "inset 0 0 0 2px " + KRAFT_SCURO };
+  const scrittaSu = regalo ? (
+    <button onClick={() => { const v = scelta!; setScelta(null); onRegala?.(v); }} className="font-titolo text-[20px] leading-none text-vermiglio-scuro" style={{ padding: "8px 10px" }}>Fai un regalo</button>
+  ) : (
+    <button onClick={onTitolo} className="font-titolo text-[19px] leading-none text-inchiostro/80" style={{ padding: "8px 10px" }}>Il tuo scatolone</button>
+  );
 
   return (
     <div className={`select-none ${className ?? ""}`} style={{ width: LARG, maxWidth: "100%" }}>
@@ -221,27 +227,18 @@ export function Scatolone({ voci, aperto, onApri, onTrascina, onRegala, onTitolo
             </div>
           ))}
         </div>
-        {/* le due ali: chiuse coprono la scatola; aperte stanno FUORI, ai lati, senza coprirla */}
-        <div className="pointer-events-none absolute inset-0 z-10" style={{ transformStyle: "preserve-3d" }}>
-          {(["sx", "dx"] as const).map((l) => (
-            <div key={l} className="absolute top-0" style={{ ...ala(l), height: CORPO_A, pointerEvents: apertoOra ? "auto" : "none" }}>
-              <div style={{ ...faccia, background: l === "sx" ? KRAFT : KRAFT_CHIARO }} />
-              {/* il retro dell'ala (si vede da aperta): la scritta corre in verticale */}
-              <div style={{ ...faccia, transform: "rotateY(180deg)", background: l === "sx" ? "#bfa579" : "#cdb48a" }} className="flex items-center justify-center">
-                {l === "sx" &&
-                  (regalo ? (
-                    <button onClick={() => { const v = scelta!; setScelta(null); onRegala?.(v); }} className="font-titolo text-[18px] leading-none text-vermiglio-scuro" style={{ writingMode: "vertical-rl", transform: "rotate(180deg)", padding: "10px 6px" }}>
-                      Fai un regalo
-                    </button>
-                  ) : (
-                    <button onClick={onTitolo} className="font-titolo text-[17px] leading-none text-inchiostro/80" style={{ writingMode: "vertical-rl", transform: "rotate(180deg)", padding: "10px 6px" }}>
-                      Il tuo scatolone
-                    </button>
-                  ))}
+        {/* le quattro ali */}
+        {(Object.keys(ali) as (keyof typeof ali)[]).map((k) => {
+          const al = ali[k];
+          return (
+            <div key={k} className="absolute" style={{ ...al.style, transformStyle: "preserve-3d", transition: "transform 950ms cubic-bezier(.25,1.3,.45,1)", transitionDelay: k === "su" || k === "giu" ? "90ms" : "0ms", zIndex: al.z, pointerEvents: apertoOra && k === "su" ? "auto" : "none" }}>
+              <div style={{ ...faccia, background: al.colore }} />
+              <div style={{ ...faccia, transform: k === "su" || k === "giu" ? "rotateX(180deg)" : "rotateY(180deg)", background: al.retro }} className="flex items-center justify-center">
+                {k === "su" && <div>{scrittaSu}</div>}
               </div>
             </div>
-          ))}
-        </div>
+          );
+        })}
         {/* scritta e scotch (solo da chiuso): la parte tagliata sparisce e basta */}
         <svg
           ref={svg}

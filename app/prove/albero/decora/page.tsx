@@ -49,7 +49,7 @@ const Mini = ({ children }: { children: React.ReactNode }) => <span className="e
 // la busta che sbuca dal bordo destro dello schermo: si tocca per scrivere una lettera
 function BustaSporgente({ onClick }: { onClick: () => void }) {
   return (
-    <button onClick={onClick} aria-label="Scrivi una lettera sull'albero" className="absolute top-[40%] -right-5 z-20 block h-[52px] w-[76px] origin-right transition-transform duration-200 hover:-translate-x-1 active:-translate-x-2" style={{ transform: "rotate(-9deg)" }}>
+    <button onClick={onClick} aria-label="Scrivi una lettera sull'albero" className="absolute top-[63%] -right-5 z-20 block h-[52px] w-[76px] origin-right transition-transform duration-200 hover:-translate-x-1 active:-translate-x-2" style={{ transform: "rotate(-9deg)" }}>
       <svg viewBox="0 0 108 74" className="size-full drop-shadow-[0_4px_5px_rgba(0,0,0,.35)]" aria-hidden="true">
         <rect x="4" y="8" width="100" height="62" fill="#f8efd8" stroke="#b59a6a" strokeWidth="1.6" />
         <path d="M4 8L54 44L104 8" fill="#efe2c2" stroke="#b59a6a" strokeWidth="1.6" strokeLinejoin="round" />
@@ -170,28 +170,28 @@ export default function ProvaDecora() {
   return (
     <main className={`relative mx-auto h-[100dvh] w-full max-w-md overflow-hidden transition-colors duration-500 ${notte ? "bg-[#0d1a11]" : "bg-feltro"}`}>
       {/* l'albero: tutta la schermata, dal cielo al vaso (le palline si vedono fino ai bordi) */}
-      <div className="absolute inset-x-0 top-[96px] bottom-[96px] flex items-end justify-center">
+      <div className="absolute inset-x-0 top-[76px] bottom-[96px] flex items-end justify-center">
         <AlberoGira adatta decorazioni={decorazioni} notte={notte} posti={inVolo} mie={mie} evidenziaMie={mieEvidenti} lettere={lettere} regali={regali} evidenzia={mira} onTocca={tocca} riduciMovimento={fermo} registraComandi={(c) => (comandi.current = c)} />
       </div>
 
-      {/* in alto, tutto centrato: indietro a sinistra; la toppa dei presenti e sotto i tre conti ben distanziati */}
-      <header className="absolute inset-x-0 top-0 z-20 flex flex-col items-center gap-4 px-3" style={{ paddingTop: "calc(env(safe-area-inset-top) + 12px)" }}>
-        <div className="relative flex w-full justify-center">
-          <Link href="/prove/albero" aria-label="Torna alla bozza" title="Torna alla bozza" className="tasto-tondo cucitura cliccabile stoffa-chiara absolute top-0 left-0">{Icone.indietro}</Link>
-          <button onClick={() => setPresenti(true)} className="cucitura cliccabile stoffa-chiara relative flex h-14 items-center gap-2.5 rounded-full px-5" aria-label={`${PRESENTI.length} persone sull'albero: vedi chi c'è`}>
-            <span className="flex">{PRESENTI.map((p, i) => <span key={p} className={`${i ? "-ml-2.5" : ""} rounded-full ring-2 ring-[#fbf6ea]`}><ToppaAvatar look={lookIniziale(p)} dimensione={28} nome={p} /></span>)}</span>
-            <span className="text-[15px] font-medium">{PRESENTI.length} qui</span>
-          </button>
-        </div>
-        <div className="flex justify-center gap-3">
-          <Mini>Palline {n.palline}/{quotaP}</Mini>
-          <Mini>Luci {n.luci}/{quotaF}</Mini>
-          <Mini>Tinsel {n.tinsel}/{quotaF}</Mini>
-        </div>
+      {/* in alto, come nello schizzo: indietro, la toppa con chi guarda l'albero (e quanti sono), il suono (è quello del sito, a destra) */}
+      <header className="absolute inset-x-0 top-0 z-20 flex items-center justify-between px-3" style={{ paddingTop: "calc(env(safe-area-inset-top) + 12px)" }}>
+        <Link href="/prove/albero" aria-label="Torna alla bozza" title="Torna alla bozza" className="tasto-tondo cucitura cliccabile stoffa-chiara">{Icone.indietro}</Link>
+        <button onClick={() => setPresenti(true)} className="cucitura cliccabile stoffa-chiara relative flex h-14 items-center gap-2 rounded-full px-4" aria-label={`${PRESENTI.length} persone sull'albero: vedi chi c'è`}>
+          <span className="flex">{PRESENTI.map((p, i) => <span key={p} className={`${i ? "-ml-2.5" : ""} rounded-full ring-2 ring-[#fbf6ea]`}><ToppaAvatar look={lookIniziale(p)} dimensione={26} nome={p} /></span>)}</span>
+          <span className="text-[17px] font-semibold">{PRESENTI.length}</span>
+        </button>
+        <span className="size-14" aria-hidden="true" />
       </header>
+      {/* i tre conti, in colonna a sinistra sotto il tasto indietro */}
+      <div className="absolute top-[88px] left-3 z-20 flex flex-col items-start gap-2">
+        <Mini>Palline {n.palline}/{quotaP}</Mini>
+        <Mini>Luci {n.luci}/{quotaF}</Mini>
+        <Mini>Tinsel {n.tinsel}/{quotaF}</Mini>
+      </div>
 
       {/* a destra: evidenzia le mie cose (pennarello) e la luce */}
-      <div className="absolute top-[92px] right-3 z-20 flex flex-col items-end gap-3">
+      <div className="absolute top-[84px] right-3 z-20 flex flex-col items-end gap-3">
         <button onClick={() => setMieEvidenti(!mieEvidenti)} aria-pressed={mieEvidenti} aria-label={mieEvidenti ? "Smetti di evidenziare le mie cose" : "Evidenzia le mie cose"} title="Evidenzia le mie cose" className={`tasto-tondo cucitura cliccabile ${mieEvidenti ? "stoffa-vermiglio" : "stoffa-chiara"}`}>
           <svg viewBox="0 0 24 24"><path d="M4 20l1.2-4.2L15.6 5.4a2 2 0 0 1 2.8 0l.2.2a2 2 0 0 1 0 2.8L8.2 18.8z" /><path d="M13.5 7.5l3 3" /><path d="M4 21h6" /></svg>
         </button>
@@ -202,15 +202,15 @@ export default function ProvaDecora() {
       <BustaSporgente onClick={() => setScrivi(true)} />
 
       {/* girare l'albero: solo le frecce, senza tasto */}
-      <button onClick={() => comandi.current?.ruota(-Math.PI / 4)} aria-label="Gira a sinistra" className={`absolute top-[55%] left-0 z-20 flex size-12 items-center justify-center ${colore}`}>{freccia(-1)}</button>
-      <button onClick={() => comandi.current?.ruota(Math.PI / 4)} aria-label="Gira a destra" className={`absolute top-[55%] right-0 z-20 flex size-12 items-center justify-center ${colore}`}>{freccia(1)}</button>
+      <button onClick={() => comandi.current?.ruota(-Math.PI / 4)} aria-label="Gira a sinistra" className={`absolute top-[46%] left-0 z-20 flex size-12 items-center justify-center ${colore}`}>{freccia(-1)}</button>
+      <button onClick={() => comandi.current?.ruota(Math.PI / 4)} aria-label="Gira a destra" className={`absolute top-[46%] right-0 z-20 flex size-12 items-center justify-center ${colore}`}>{freccia(1)}</button>
 
-      {avviso && <div className="pointer-events-none absolute inset-x-3 top-[132px] z-30 rounded-2xl bg-abete px-4 py-2 text-center text-[14px] leading-snug text-crema shadow-lg">{avviso}</div>}
+      {avviso && <div className="pointer-events-none absolute inset-x-3 top-[84px] z-30 rounded-2xl bg-abete px-4 py-2 text-center text-[14px] leading-snug text-crema shadow-lg">{avviso}</div>}
 
       {/* lo scatolone: sbuca dal basso con la scritta e una freccia; toccandolo si alza e la prima volta si taglia lo scotch */}
       <motion.section className="absolute inset-x-0 bottom-0 z-30 flex flex-col items-center" animate={{ y: sheet ? 0 : "calc(100% - 96px)" }} transition={{ type: "spring", stiffness: 240, damping: 28 }} initial={false}>
         {/* da chiuso: la scritta con la freccia; da aperto la scritta sta sull'ala dello scatolone */}
-        <button onClick={() => !inVolo && setSheet(true)} className={`flex h-9 items-center gap-2 font-titolo text-[18px] leading-none ${colore} ${notte ? "[text-shadow:0_0_6px_#0d1a11,0_0_3px_#0d1a11]" : "[text-shadow:0_0_6px_#f1e4c8,0_0_3px_#f1e4c8,0_0_2px_#f1e4c8]"}`} aria-label="Il tuo scatolone: apri" style={{ visibility: sheet ? "hidden" : "visible" }}>
+        <button onClick={() => !inVolo && setSheet(true)} className={`mr-auto ml-6 flex h-9 items-center gap-2 font-titolo text-[18px] leading-none ${colore} ${notte ? "[text-shadow:0_0_6px_#0d1a11,0_0_3px_#0d1a11]" : "[text-shadow:0_0_6px_#f1e4c8,0_0_3px_#f1e4c8,0_0_2px_#f1e4c8]"}`} aria-label="Il tuo scatolone: apri" style={{ visibility: sheet ? "hidden" : "visible" }}>
           Il tuo scatolone
           <motion.svg viewBox="0 0 40 28" className="h-7 w-10 fill-none stroke-current stroke-[2.4]" strokeLinecap="round" strokeLinejoin="round" animate={fermo ? {} : { y: [0, 4, 0] }} transition={{ duration: 1.4, repeat: Infinity }}>
             <path d="M4 4C16 2 28 8 31 20" /><path d="M24 17l7 5 3-8" />

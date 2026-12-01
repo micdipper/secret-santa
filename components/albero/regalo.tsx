@@ -115,17 +115,24 @@ export function RegaloSvg({ r, anima = 0, scarta = false, voce, finito = false }
 
 // ---------------------------------------------------------------- componenti dell'editor
 const Titolo = ({ children }: { children: ReactNode }) => <p className="mt-6 mb-2 text-center font-titolo text-lg text-crema">{children}</p>;
-function Campioni<T extends string>({ valori, scelto, onScegli, nome }: { valori: Record<T, string>; scelto: T; onScegli: (v: T) => void; nome: string }) {
-  return (
-    <div className="flex flex-wrap justify-center gap-2.5" role="radiogroup" aria-label={nome}>
-      {(Object.keys(valori) as T[]).map((k) => (
-        <button key={k} role="radio" aria-checked={scelto === k} aria-label={k} onClick={() => onScegli(k)} className={`size-11 rounded-full border-2 ${scelto === k ? "border-senape ring-2 ring-senape/60" : "border-crema/40"}`} style={{ background: valori[k] }} />
-      ))}
-    </div>
-  );
-}
 export const Pillola = ({ attiva, onClick, children }: { attiva: boolean; onClick: () => void; children: ReactNode }) => (
   <button onClick={onClick} aria-pressed={attiva} className={`min-h-11 rounded-full px-4 text-[15px] ${attiva ? "bg-vermiglio text-crema" : "bg-crema/15 text-crema"}`}>{children}</button>
+);
+
+// una scheda delle opzioni (titolo + campioni in 3 colonne), come nello schizzo
+function Scheda({ titolo, children, className = "" }: { titolo: string; children: ReactNode; className?: string }) {
+  return (
+    <section className={`rounded-[24px] border-2 border-dashed border-crema/30 bg-abete-scuro/45 p-3 ${className}`}>
+      <h2 className="font-titolo text-[17px] leading-none text-crema">{titolo}</h2>
+      <div className="mt-3 grid grid-cols-3 justify-items-center gap-2">{children}</div>
+    </section>
+  );
+}
+const Campione = ({ scelto, onClick, nome, children }: { scelto: boolean; onClick: () => void; nome: string; children: ReactNode }) => (
+  <button role="radio" aria-checked={scelto} aria-label={nome} title={nome} onClick={onClick} className={`size-11 overflow-hidden rounded-full border-2 ${scelto ? "border-senape ring-2 ring-senape/60" : "border-crema/40"}`}>{children}</button>
+);
+const Tondo = ({ onClick, etichetta, attivo = false, children }: { onClick: () => void; etichetta: string; attivo?: boolean; children: ReactNode }) => (
+  <button onClick={onClick} aria-label={etichetta} title={etichetta} aria-pressed={attivo} className={`tasto-tondo cucitura cliccabile ${attivo ? "stoffa-vermiglio" : "stoffa-chiara"}`}>{children}</button>
 );
 
 export function PreparaRegalo({ voce: voceIniziale, regalabili = [], persone = PERSONE_PROVA, io = "Marzia", onChiudi, onMetti }: { voce: Voce; regalabili?: Voce[]; persone?: string[]; io?: string; onChiudi: () => void; onMetti: (r: Regalo, voce: Voce) => void }) {
@@ -137,70 +144,45 @@ export function PreparaRegalo({ voce: voceIniziale, regalabili = [], persone = P
   const [fiocco, setFiocco] = useState<Regalo["fiocco"]>("oro");
   const [etichetta, setEtichetta] = useState<Regalo["etichetta"]>("crema");
   const [firmo, setFirmo] = useState(false);
-  const [ricama, setRicama] = useState(false);
+  const [ricama, setRicama] = useState(false); // il telaio è aperto sul pacco
+  const [gomma, setGomma] = useState(false);
   const [filo, setFilo] = useState(1);
-  const [punti, setPunti] = useState(".".repeat(COLONNE_PUNTI * RIGHE_PUNTI));
+  const vuoto = ".".repeat(COLONNE_PUNTI * RIGHE_PUNTI);
+  const [punti, setPunti] = useState(vuoto);
+  const [, setStoria] = useState<string[]>([]); // per «indietro di uno»: lo stato prima di ogni tratto
   const [anima, setAnima] = useState(0);
   const [fase, setFase] = useState<"modifica" | "imp" | "pronto">("modifica");
   const sopra = useRef<HTMLDivElement>(null);
   const giu = useRef(false);
 
-  // punto croce: ogni quadretto toccato prende il filo scelto
+  // punto croce: ogni quadretto toccato prende il filo scelto (o si svuota, con la gomma)
   const segna = (e: React.PointerEvent) => {
     const b = sopra.current!.getBoundingClientRect();
     const c = Math.min(COLONNE_PUNTI - 1, Math.max(0, Math.floor(((e.clientX - b.left) / b.width) * COLONNE_PUNTI)));
     const r = Math.min(RIGHE_PUNTI - 1, Math.max(0, Math.floor(((e.clientY - b.top) / b.height) * RIGHE_PUNTI)));
     const i = r * COLONNE_PUNTI + c;
-    setPunti((p) => p.slice(0, i) + String(filo) + p.slice(i + 1));
+    setPunti((p) => p.slice(0, i) + (gomma ? "." : String(filo)) + p.slice(i + 1));
   };
   const impacchetta = () => {
+    setRicama(false);
     setFase("imp");
     setAnima((a) => a + 1);
     setTimeout(() => setFase("pronto"), 5100);
   };
 
   const r = { per: per ?? "…", carta, motivo, fiocco, etichetta, punti };
+  const nomeStoffa = (k: string) => STOFFE[k as keyof typeof STOFFE].nome;
   return (
     <div className="fixed inset-0 z-[60] overflow-y-auto bg-abete text-crema" style={{ paddingTop: "env(safe-area-inset-top)" }}>
       <div className="mx-auto flex min-h-full w-full max-w-md flex-col px-5">
-        {/* testata: indietro a sinistra, il titolo davvero al centro e su una riga */}
+        {/* testata: indietro a sinistra, il titolo al centro e su una riga (a destra c'è il suono del sito) */}
         <header className="grid grid-cols-[56px_1fr_56px] items-center pt-4">
           <button onClick={onChiudi} aria-label="Chiudi" title="Chiudi" className="tasto-tondo cucitura cliccabile stoffa-chiara">{Icone.indietro}</button>
           <h1 className="text-center font-titolo text-[30px] leading-none whitespace-nowrap">Fai un regalo</h1>
           <span />
         </header>
 
-        {/* fisso mentre scorri (come l'avatar nel guardaroba): il regalo, la persona e la cosa che regali */}
-        <div className="sticky top-[calc(env(safe-area-inset-top)+72px)] z-10 -mx-2 mt-4 flex items-center gap-3 rounded-[24px] bg-abete-scuro/95 p-3 shadow-lg backdrop-blur-sm">
-          <div className="relative w-[58%] flex-none">
-            <RegaloSvg r={r} anima={anima} voce={voce} finito={fase === "pronto"} />
-            {/* il telaio per ricamare: sta sopra la faccia davanti del pacco */}
-            {ricama && fase !== "imp" && (
-              <div
-                ref={sopra}
-                className="absolute touch-none"
-                style={{ left: "16.667%", top: "43.478%", width: "66.667%", height: "43.478%", backgroundImage: "linear-gradient(rgba(255,255,255,.22) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.22) 1px,transparent 1px)", backgroundSize: `${100 / COLONNE_PUNTI}% ${100 / RIGHE_PUNTI}%` }}
-                onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); giu.current = true; segna(e); }}
-                onPointerMove={(e) => giu.current && segna(e)}
-                onPointerUp={() => (giu.current = false)}
-                onPointerCancel={() => (giu.current = false)}
-              />
-            )}
-          </div>
-          <div className="flex min-w-0 flex-1 flex-col items-center gap-3 text-center">
-            <div className="flex flex-col items-center gap-1">
-              {per ? <ToppaAvatar look={lookIniziale(per)} dimensione={44} nome={per} /> : <span className="flex size-11 items-center justify-center rounded-full border-2 border-dashed border-crema/50 text-[18px] text-crema/60">?</span>}
-              <span className="text-[14px] leading-tight">{per ?? "A chi?"}</span>
-            </div>
-            <button onClick={() => setCambia(true)} className="flex w-full flex-col items-center gap-1 rounded-2xl bg-crema/10 px-2 py-2" aria-label={`Stai regalando ${nomeVoce(voce)}: tocca per cambiare`}>
-              <FiguraVoce v={voce} dim={34} />
-              <span className="text-[12px] leading-tight text-crema/85">{nomeVoce(voce)}</span>
-              <span className="text-[11px] font-medium text-senape">Cambia</span>
-            </button>
-          </div>
-        </div>
-
-        <Titolo>A chi lo regali?</Titolo>
+        <Titolo>A chi?</Titolo>
         <div className={`-mx-1 flex gap-3 overflow-x-auto px-1 pb-2 ${NASCONDI_SCROLL}`}>
           {persone.map((n) => (
             <button key={n} onClick={() => setPer(n)} className={`flex w-16 flex-none flex-col items-center gap-1 rounded-2xl p-1.5 ${per === n ? "bg-senape/90 text-inchiostro" : "text-crema"}`} aria-pressed={per === n}>
@@ -210,29 +192,81 @@ export function PreparaRegalo({ voce: voceIniziale, regalabili = [], persone = P
           ))}
         </div>
 
+        {/* la scheda fissa mentre scorri (come l'avatar nel guardaroba): cosa regali; la persona, il pacco con la toppa e la firma */}
+        <div className="sticky top-[calc(env(safe-area-inset-top)+72px)] z-10 mt-3 rounded-[24px] bg-abete-scuro/95 p-3 shadow-lg backdrop-blur-sm">
+          <button onClick={() => setCambia(true)} className="flex w-full items-center justify-between gap-3 rounded-2xl bg-crema/10 px-3 py-2 text-left" aria-label={`Stai regalando ${nomeVoce(voce)}: tocca per cambiare`}>
+            <span className="text-[14px] leading-tight">Stai regalando: <b>{nomeVoce(voce)}</b><span className="block text-[12px] font-medium text-senape">Tocca per cambiare</span></span>
+            <FiguraVoce v={voce} dim={34} />
+          </button>
+          <div className="mt-2 flex items-center justify-between gap-2">
+            <div className="flex w-14 flex-none flex-col items-center gap-1">
+              {per ? <ToppaAvatar look={lookIniziale(per)} dimensione={48} nome={per} /> : <span className="flex size-12 items-center justify-center rounded-full border-2 border-dashed border-crema/50 text-[20px] text-crema/60">?</span>}
+              <span className="text-[12px] leading-tight">{per ?? "A chi?"}</span>
+            </div>
+            <div className="relative w-[58%]">
+              <RegaloSvg r={r} anima={anima} voce={voce} finito={fase === "pronto"} />
+              {/* il telaio per ricamare: sta sopra la faccia davanti del pacco */}
+              {ricama && fase !== "imp" && (
+                <div
+                  ref={sopra}
+                  className="absolute touch-none"
+                  style={{ left: "16.667%", top: "43.478%", width: "66.667%", height: "43.478%", backgroundImage: "linear-gradient(rgba(255,255,255,.22) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.22) 1px,transparent 1px)", backgroundSize: `${100 / COLONNE_PUNTI}% ${100 / RIGHE_PUNTI}%` }}
+                  onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); giu.current = true; setStoria((h) => [...h, punti]); segna(e); }}
+                  onPointerMove={(e) => giu.current && segna(e)}
+                  onPointerUp={() => (giu.current = false)}
+                  onPointerCancel={() => (giu.current = false)}
+                />
+              )}
+            </div>
+            <div className="flex w-14 flex-none flex-col items-center gap-1">
+              <Tondo onClick={() => setFirmo(!firmo)} attivo={firmo} etichetta={firmo ? `Firmato: da ${io}. Tocca per toglierla` : "Firma con il tuo nome"}>
+                <svg viewBox="0 0 24 24"><path d="M3 20h4l11-11a2.8 2.8 0 0 0-4-4L3 16z" /><path d="M14 20h7" /></svg>
+              </Tondo>
+              <span className="text-[11px] leading-tight text-crema/80">{firmo ? "firmato" : "anonimo"}</span>
+            </div>
+          </div>
+        </div>
+
         {fase !== "imp" ? (
           <>
-            <Titolo>La carta</Titolo>
-            <Campioni valori={CARTE} scelto={carta} onScegli={setCarta} nome="Colore della carta" />
-            <div className="mt-3 flex flex-wrap justify-center gap-2">
-              {MOTIVI_CARTA.map((m) => <Pillola key={m.id} attiva={motivo === m.id} onClick={() => setMotivo(m.id)}>{m.nome}</Pillola>)}
+            {/* le opzioni: due per riga, ognuna con le sue sei-otto scelte */}
+            <div className="mt-4 grid grid-cols-2 gap-3" role="radiogroup">
+              <Scheda titolo="Carta">
+                {(Object.keys(CARTE) as Regalo["carta"][]).map((k) => <Campione key={k} nome={k} scelto={carta === k} onClick={() => setCarta(k)}><span className="block size-full" style={{ background: CARTE[k] }} /></Campione>)}
+              </Scheda>
+              <Scheda titolo="Texture">
+                {MOTIVI_CARTA.map((m) => (
+                  <Campione key={m.id} nome={m.nome} scelto={motivo === m.id} onClick={() => setMotivo(m.id)}>
+                    <svg viewBox="0 0 44 44" className="size-full"><rect width="44" height="44" fill={CARTE[carta]} />{m.id !== "tinta" && <rect width="44" height="44" fill={`url(#rg-${m.id})`} />}</svg>
+                  </Campione>
+                ))}
+              </Scheda>
+              <Scheda titolo="Fiocco">
+                {(Object.keys(FIOCCHI) as Regalo["fiocco"][]).map((k) => <Campione key={k} nome={k} scelto={fiocco === k} onClick={() => setFiocco(k)}><span className="block size-full" style={{ background: FIOCCHI[k] }} /></Campione>)}
+              </Scheda>
+              <Scheda titolo="Toppa">
+                {STOFFE_REGALO.map((k) => <Campione key={k} nome={nomeStoffa(k)} scelto={etichetta === k} onClick={() => setEtichetta(k)}><span className="block size-full" style={{ background: STOFFE[k].fondo }} /></Campione>)}
+              </Scheda>
             </div>
-            <Titolo>Il fiocco</Titolo>
-            <Campioni valori={FIOCCHI} scelto={fiocco} onScegli={setFiocco} nome="Colore del fiocco" />
-            <Titolo>La toppa col nome</Titolo>
-            <Campioni valori={Object.fromEntries(STOFFE_REGALO.map((s) => [s, STOFFE[s].fondo])) as Record<Regalo["etichetta"], string>} scelto={etichetta} onScegli={setEtichetta} nome="Stoffa della toppa" />
-            <div className="mt-5 flex flex-col items-center gap-1">
-              <Pillola attiva={firmo} onClick={() => setFirmo(!firmo)}>{firmo ? `Firmato: da ${io}` : "Firma con il mio nome"}</Pillola>
-              <span className="text-[13px] text-crema/70">{firmo ? "Chi lo apre vedrà chi lo ha fatto" : "Senza: il regalo è anonimo"}</span>
-            </div>
-            <Titolo>Ricama sulla carta</Titolo>
-            <div className="flex flex-wrap items-center justify-center gap-2.5">
-              <Pillola attiva={ricama} onClick={() => setRicama(!ricama)}>{ricama ? "Sto ricamando…" : "Ricama a punto croce"}</Pillola>
-              <Pillola attiva={false} onClick={() => setPunti(".".repeat(COLONNE_PUNTI * RIGHE_PUNTI))}>Cancella tutto</Pillola>
-            </div>
-            <div className="mt-3 flex flex-wrap justify-center gap-2">
-              {FILI.map((c, i) => <button key={c} onClick={() => { setFilo(i); setRicama(true); }} aria-label={`Filo ${NOMI_FILI[i]}`} className={`size-9 rounded-full border-2 ${filo === i && ricama ? "border-senape ring-2 ring-senape/60" : "border-crema/40"}`} style={{ background: c }} />)}
-            </div>
+
+            {/* il ricamo a punto croce: fili, e sotto gomma, indietro di uno, conferma */}
+            <section className="mt-3 rounded-[24px] border-2 border-dashed border-crema/30 bg-abete-scuro/45 p-3">
+              <h2 className="font-titolo text-[17px] leading-none text-crema">Ricama</h2>
+              <div className="mt-3 flex justify-between gap-1" role="radiogroup" aria-label="Filo">
+                {FILI.map((c, i) => <button key={c} role="radio" aria-checked={filo === i && ricama && !gomma} onClick={() => { setFilo(i); setRicama(true); setGomma(false); }} aria-label={`Filo ${NOMI_FILI[i]}`} className={`size-9 flex-none rounded-full border-2 ${filo === i && ricama && !gomma ? "border-senape ring-2 ring-senape/60" : "border-crema/40"}`} style={{ background: c }} />)}
+              </div>
+              <div className="mt-4 flex items-center justify-between px-1">
+                <Tondo onClick={() => { setRicama(true); setGomma(!gomma); }} attivo={gomma} etichetta="Gomma">
+                  <svg viewBox="0 0 24 24"><path d="M4 16l9-9a2.2 2.2 0 0 1 3 0l3 3a2.2 2.2 0 0 1 0 3l-6 6H8z" /><path d="M9 11l6 6" /></svg>
+                </Tondo>
+                <Tondo onClick={() => { setStoria((h) => { if (!h.length) return h; setPunti(h[h.length - 1]); return h.slice(0, -1); }); }} etichetta="Indietro di uno">
+                  <svg viewBox="0 0 24 24"><path d="M9 7L4 12l5 5" /><path d="M4 12h10a6 6 0 0 1 0 12" transform="translate(0 -3)" /></svg>
+                </Tondo>
+                <Tondo onClick={() => { setRicama(false); setGomma(false); }} etichetta="Conferma il ricamo">
+                  <svg viewBox="0 0 24 24"><path d="M5 13l4 4 10-10" /></svg>
+                </Tondo>
+              </div>
+            </section>
           </>
         ) : (
           <p className="mt-10 text-center text-crema/80">Sto impacchettando…</p>
@@ -240,7 +274,7 @@ export function PreparaRegalo({ voce: voceIniziale, regalabili = [], persone = P
 
         <div className="flex-1" />
         {/* il tasto galleggia in basso finché non si arriva in fondo, poi sta al suo posto */}
-        <div className="sticky bottom-0 z-10 -mx-5 mt-8 flex flex-col gap-3 bg-gradient-to-t from-abete via-abete/90 to-transparent px-5 pt-8 pb-[max(16px,env(safe-area-inset-bottom))]">
+        <div className="sticky bottom-0 z-10 -mx-5 mt-6 flex flex-col gap-3 bg-gradient-to-t from-abete via-abete/90 to-transparent px-5 pt-8 pb-[max(16px,env(safe-area-inset-bottom))]">
           {fase === "pronto" ? (
             <>
               <Tasto onClick={() => onMetti({ id: `r${Date.now()}`, per: per ?? "?", mio: true, carta, motivo, fiocco, etichetta, firma: firmo ? io : undefined, punti }, voce)}>Metti sotto l&apos;albero</Tasto>
