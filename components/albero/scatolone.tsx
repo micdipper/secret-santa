@@ -1,10 +1,11 @@
 "use client";
 
-// Lo scatolone «per natale», di cartone (spigoli vivi), visto dall'alto. Lo scotch si taglia col dito, poi le due
-// falde si alzano in prospettiva. Dentro gli scomparti (Palline a sinistra; Luci, Tinsel e Speciali a destra): le cose
-// stanno APPOGGIATE e, se sono tante, una sopra l'altra come nei cassetti della bacheca (niente scorrimento); i
-// cartellini di stoffa sono attaccati sul fondo come appunti e le cose li possono coprire. Una cosa si trascina fuori e
-// si lascia sull'albero (ogni cosa si appende una volta sola). Toccando un doppione compare «Fai un regalo».
+// Lo scatolone «addobbi natale», di cartone (spigoli vivi), visto dall'alto. Lo scotch si taglia col dito (la parte
+// tagliata sparisce e basta), poi le due ali si aprono VERSO L'ESTERNO in prospettiva, senza coprire la scatola. Sull'ala
+// sinistra c'è scritto «Il tuo scatolone»; toccando un doppione la scritta diventa «Fai un regalo» (e si tocca lì).
+// Dentro, tre scomparti: Palline (anche le speciali) a sinistra, Luci e Tinsel a destra. Le cose sono appoggiate sul
+// fondo (niente ombre) e, se sono tante, una sopra l'altra come nei cassetti della bacheca. I cartellini di stoffa sono
+// appunti attaccati sul fondo e le cose li possono coprire. Una cosa si trascina fuori e si lascia sull'albero.
 import { useMemo, useRef, useState } from "react";
 import { COLORI_LUCI, type ColoreLuce, type ColoreTinsel, type Pallina } from "@/lib/albero";
 import type { Tipo } from "./albero-gira";
@@ -89,45 +90,47 @@ export function FiguraVoce({ v, dim = 40 }: { v: Voce; dim?: number }) {
   return v.tipo === "pallina" ? <PallinaCanvas p={v.pallina!} dimensione={dim} /> : v.tipo === "luce" ? <Luci c={v.luce!} style={{ width: dim * 1.2, height: dim * 0.64 }} /> : <TinselSvg colore={v.tinsel!} anello style={{ width: dim * 1.2, height: dim * 0.95 }} seme={9} />;
 }
 type Fase = "inizia" | "muove" | "fine";
-const AL = 200; // altezza del disegno (la larghezza è 300): la scatola è larga 3 e alta 2
+const LARG = 316; // larghezza totale con le ali aperte
+const CORPO_L = 200; // larghezza della scatola
+const CORPO_A = 150; // altezza della scatola
+const SX = (LARG - CORPO_L) / 2;
 
-// gli scomparti (misure in px della scatola larga 300) e la dimensione delle cose dentro
+// gli scomparti (misure in px) e la dimensione delle cose dentro
 const SCOMPARTI = [
-  { nome: "Palline", w: 149, h: 174, iw: 36, ih: 40 },
-  { nome: "Luci", w: 120, h: 54, iw: 52, ih: 28 },
-  { nome: "Tinsel", w: 120, h: 54, iw: 50, ih: 40 },
-  { nome: "Speciali", w: 120, h: 54, iw: 40, ih: 44 },
+  { nome: "Palline", w: 98, h: 130, iw: 32, ih: 36, dim: 32 },
+  { nome: "Luci", w: 78, h: 63, iw: 40, ih: 22, dim: 33 },
+  { nome: "Tinsel", w: 78, h: 63, iw: 40, ih: 32, dim: 33 },
 ] as const;
-const catDi = (v: Voce) => (speciale(v) ? 3 : v.tipo === "pallina" ? 0 : v.tipo === "luce" ? 1 : 2);
-const fig = (c: number) => (c === 0 ? 34 : c === 1 ? 40 : c === 2 ? 40 : 36);
+const catDi = (v: Voce) => (v.tipo === "pallina" ? 0 : v.tipo === "luce" ? 1 : 2);
 
-export function Scatolone({ voci, aperto, onApri, onTrascina, onRegala, className }: { voci: Voce[]; aperto: boolean; onApri: () => void; onTrascina?: (fase: Fase, v: Voce, x: number, y: number) => void; onRegala?: (v: Voce) => void; className?: string }) {
-  const [taglio, setTaglio] = useState(aperto ? 1 : 0);
+export function Scatolone({ voci, aperto, onApri, onTrascina, onRegala, onTitolo, className }: { voci: Voce[]; aperto: boolean; onApri: () => void; onTrascina?: (fase: Fase, v: Voce, x: number, y: number) => void; onRegala?: (v: Voce) => void; onTitolo?: () => void; className?: string }) {
+  const [taglio, aggiornaTaglio] = useState(aperto ? 1 : 0);
   const svg = useRef<SVGSVGElement>(null);
   const attivo = useRef(false);
   const [trascino, setTrascino] = useState<{ v: Voce; x: number; y: number } | null>(null);
   const [scelta, setScelta] = useState<Voce | null>(null);
   const drag = useRef<{ v: Voce; partito: boolean; x0: number; y0: number } | null>(null);
+  const apertoOra = taglio >= 1;
 
   const apri = (p: number) => {
-    setTaglio((t) => {
+    aggiornaTaglio((t) => {
       const n = p > t ? (p > 0.93 ? 1 : p) : t; // solo in avanti: si taglia, non si ricuce
       if (n >= 1 && t < 1) setTimeout(onApri, 0);
       return n;
     });
   };
   const tagliaDito = (e: React.PointerEvent) => {
-    if (!attivo.current || aperto) return;
+    if (!attivo.current || apertoOra) return;
     const r = svg.current!.getBoundingClientRect();
-    apri(Math.min(1, Math.max(0, ((e.clientY - r.top) / r.height) * AL - 6) / (AL - 12)));
+    apri(Math.min(1, Math.max(0, ((e.clientY - r.top) / r.height) * CORPO_A - 6) / (CORPO_A - 12)));
   };
-  const yTaglio = 6 + taglio * (AL - 12);
+  const yTaglio = 6 + taglio * (CORPO_A - 12);
 
   // disposizione stabile: le cose si distribuiscono su tutto lo scomparto, sovrapponendosi se sono tante
   const posti = useMemo(() => {
     const rnd = casuale(23);
     const out = new Map<string, { c: number; x: number; y: number; rot: number }>();
-    for (let c = 0; c < 4; c++) {
+    for (let c = 0; c < 3; c++) {
       const sc = SCOMPARTI[c];
       const di = voci.filter((v) => catDi(v) === c && !v.usata);
       const n = di.length;
@@ -138,7 +141,7 @@ export function Scatolone({ voci, aperto, onApri, onTrascina, onRegala, classNam
         const riga = Math.floor(i / cols);
         const x = cols === 1 ? sc.w / 2 : sc.iw / 2 + (col * (sc.w - sc.iw)) / (cols - 1);
         const y = righe === 1 ? sc.h / 2 : sc.ih / 2 + (riga * (sc.h - sc.ih)) / (righe - 1);
-        out.set(v.id, { c, x: x + (rnd() - 0.5) * sc.iw * 0.35, y: y + (rnd() - 0.5) * sc.ih * 0.3, rot: (rnd() - 0.5) * (v.tipo === "pallina" ? 60 : 26) });
+        out.set(v.id, { c, x: x + (rnd() - 0.5) * sc.iw * 0.3, y: y + (rnd() - 0.5) * sc.ih * 0.25, rot: (rnd() - 0.5) * (v.tipo === "pallina" ? 60 : 26) });
       });
     }
     return out;
@@ -153,7 +156,7 @@ export function Scatolone({ voci, aperto, onApri, onTrascina, onRegala, classNam
     if (!d) return;
     if (!d.partito && Math.hypot(e.clientX - d.x0, e.clientY - d.y0) > 8) {
       d.partito = true;
-      setScelta(d.v);
+      setScelta(null);
       onTrascina?.("inizia", d.v, e.clientX, e.clientY);
     }
     if (d.partito) {
@@ -167,34 +170,32 @@ export function Scatolone({ voci, aperto, onApri, onTrascina, onRegala, classNam
     if (d?.partito) {
       onTrascina?.("fine", d.v, e.clientX, e.clientY);
       setTrascino(null);
-      setScelta(null);
     } else if (d) {
-      setScelta((s) => (s?.id === d.v.id ? null : d.v)); // un tocco: il nome e, se è un doppione, «Fai un regalo»
+      setScelta((s) => (s?.id === d.v.id ? null : d.v)); // un tocco: se è un doppione l'ala dice «Fai un regalo»
     }
   };
 
-  const figura = (v: Voce, dim: number) => <FiguraVoce v={v} dim={dim} />;
-  const lato = (l: "sx" | "dx") => ({
-    [l === "sx" ? "left" : "right"]: 0,
-    width: "50%",
-    background: l === "sx" ? KRAFT : KRAFT_CHIARO,
-    boxShadow: "inset 0 0 0 2px " + KRAFT_SCURO,
+  const regalo = !!scelta?.doppione;
+  const ala = (l: "sx" | "dx") => ({
+    [l === "sx" ? "left" : "right"]: SX,
+    width: CORPO_L / 2,
     transformOrigin: l === "sx" ? "left center" : "right center",
-    transform: `perspective(620px) rotateY(${taglio >= 1 ? (l === "sx" ? -80 : 80) : 0}deg)`,
-    filter: taglio >= 1 ? "brightness(.82)" : "none",
-    transition: "transform 900ms cubic-bezier(.25,1.35,.45,1), filter 900ms",
+    transform: `perspective(700px) rotateY(${apertoOra ? (l === "sx" ? -125 : 125) : 0}deg)`,
+    transformStyle: "preserve-3d" as const,
+    transition: "transform 950ms cubic-bezier(.25,1.3,.45,1)",
   });
+  const faccia = { position: "absolute" as const, inset: 0, backfaceVisibility: "hidden" as const, boxShadow: "inset 0 0 0 2px " + KRAFT_SCURO };
 
   return (
-    <div className={`select-none ${className ?? ""}`}>
-      <div className="relative aspect-[3/2] w-full">
-        {/* il cartone (spigoli vivi) */}
-        <div className="absolute inset-0 bg-[#a98f62] shadow-[0_5px_0_#8a7248]" />
-        <div className="absolute inset-[8px] grid gap-[5px] bg-[#cdb48a] p-[5px]" style={{ gridTemplateColumns: "1.25fr 1fr", gridTemplateRows: "repeat(3, 1fr)" }}>
+    <div className={`select-none ${className ?? ""}`} style={{ width: LARG, maxWidth: "100%" }}>
+      <div className="relative mx-auto" style={{ width: LARG, height: CORPO_A + 6 }}>
+        {/* il corpo di cartone (spigoli vivi) con gli scomparti */}
+        <div className="absolute bg-[#a98f62] shadow-[0_5px_0_#8a7248]" style={{ left: SX, top: 0, width: CORPO_L, height: CORPO_A }} />
+        <div className="absolute grid gap-[4px] bg-[#cdb48a] p-[4px]" style={{ left: SX + 6, top: 6, width: CORPO_L - 12, height: CORPO_A - 12, gridTemplateColumns: "1.25fr 1fr", gridTemplateRows: "1fr 1fr", isolation: "isolate", visibility: apertoOra ? "visible" : "hidden" }}>
           {SCOMPARTI.map((sc, c) => (
-            <div key={sc.nome} className="relative min-h-0 overflow-hidden bg-[#7a6339] shadow-[inset_0_3px_8px_rgba(0,0,0,.45)]" style={{ gridColumn: c === 0 ? 1 : 2, gridRow: c === 0 ? "1 / span 3" : c }}>
+            <div key={sc.nome} className="relative min-h-0 overflow-hidden bg-[#7a6339] shadow-[inset_0_3px_8px_rgba(0,0,0,.45)]" style={{ gridColumn: c === 0 ? 1 : 2, gridRow: c === 0 ? "1 / span 2" : c }}>
               {/* il cartellino attaccato sul fondo, come un appunto: le cose lo coprono */}
-              <span className="etichetta-stoffa absolute bottom-1.5 left-1.5 bg-feltro px-2 py-0.5 text-[11px] leading-none text-abete shadow-sm" style={{ transform: `rotate(${c % 2 ? 3 : -4}deg)` }}>
+              <span className="etichetta-stoffa absolute bottom-1 left-1 bg-feltro px-1.5 py-0.5 text-[10px] leading-none text-abete shadow-sm" style={{ transform: `rotate(${c % 2 ? 3 : -4}deg)` }}>
                 {sc.nome}
               </span>
               {voci.map((v) => {
@@ -212,8 +213,7 @@ export function Scatolone({ voci, aperto, onApri, onTrascina, onRegala, classNam
                     role="button"
                     aria-label={nomeVoce(v)}
                   >
-                    <span className="pointer-events-none absolute bottom-[2px] left-1/2 h-1.5 w-7 -translate-x-1/2 rounded-full bg-black/35 blur-[1.5px]" />
-                    <div className="relative">{figura(v, fig(c))}</div>
+                    <FiguraVoce v={v} dim={sc.dim} />
                     {v.doppione && <span className="absolute -top-1 -right-1 flex size-4 items-center justify-center rounded-full bg-senape text-[9px] font-bold text-inchiostro shadow">×2</span>}
                   </div>
                 );
@@ -221,18 +221,33 @@ export function Scatolone({ voci, aperto, onApri, onTrascina, onRegala, classNam
             </div>
           ))}
         </div>
-        {/* le due falde: chiuse coprono tutto; aperte si alzano in prospettiva ai lati */}
-        <div className="pointer-events-none absolute inset-[8px]" style={{ transformStyle: "preserve-3d" }}>
+        {/* le due ali: chiuse coprono la scatola; aperte stanno FUORI, ai lati, senza coprirla */}
+        <div className="pointer-events-none absolute inset-0 z-10" style={{ transformStyle: "preserve-3d" }}>
           {(["sx", "dx"] as const).map((l) => (
-            <div key={l} className="absolute top-0 bottom-0" style={lato(l)} />
+            <div key={l} className="absolute top-0" style={{ ...ala(l), height: CORPO_A, pointerEvents: apertoOra ? "auto" : "none" }}>
+              <div style={{ ...faccia, background: l === "sx" ? KRAFT : KRAFT_CHIARO }} />
+              {/* il retro dell'ala (si vede da aperta): la scritta corre in verticale */}
+              <div style={{ ...faccia, transform: "rotateY(180deg)", background: l === "sx" ? "#bfa579" : "#cdb48a" }} className="flex items-center justify-center">
+                {l === "sx" &&
+                  (regalo ? (
+                    <button onClick={() => { const v = scelta!; setScelta(null); onRegala?.(v); }} className="font-titolo text-[18px] leading-none text-vermiglio-scuro" style={{ writingMode: "vertical-rl", transform: "rotate(180deg)", padding: "10px 6px" }}>
+                      Fai un regalo
+                    </button>
+                  ) : (
+                    <button onClick={onTitolo} className="font-titolo text-[17px] leading-none text-inchiostro/80" style={{ writingMode: "vertical-rl", transform: "rotate(180deg)", padding: "10px 6px" }}>
+                      Il tuo scatolone
+                    </button>
+                  ))}
+              </div>
+            </div>
           ))}
         </div>
-        {/* scritta e scotch (solo da chiuso) */}
+        {/* scritta e scotch (solo da chiuso): la parte tagliata sparisce e basta */}
         <svg
           ref={svg}
-          viewBox={`0 0 300 ${AL}`}
-          className="absolute inset-0 h-full w-full touch-none"
-          style={{ opacity: taglio >= 1 ? 0 : 1, pointerEvents: taglio >= 1 ? "none" : "auto", transition: "opacity 200ms 350ms" }}
+          viewBox={`0 0 ${CORPO_L} ${CORPO_A}`}
+          className="absolute z-20 touch-none"
+          style={{ left: SX, top: 0, width: CORPO_L, height: CORPO_A, display: apertoOra ? "none" : "block" }}
           role="img"
           aria-label="Scatolone chiuso con lo scotch da tagliare"
           onPointerDown={(e) => {
@@ -244,40 +259,21 @@ export function Scatolone({ voci, aperto, onApri, onTrascina, onRegala, classNam
           onPointerUp={() => (attivo.current = false)}
           onPointerCancel={() => (attivo.current = false)}
         >
-          <g transform="translate(-4 -38) scale(.82) rotate(-7 70 150)" style={FONT}>
-            <text x="22" y="140" fontSize="28" fill="#1c241d" style={FONT}>per</text>
-            <text x="22" y="176" fontSize="34" fill="#e5481e" style={FONT}>natale</text>
-            <path d="M22 184 q38 -9 90 0" stroke="#e5481e" strokeWidth="2.6" fill="none" strokeLinecap="round" />
-            <path d="M104 118l4 9 9 .6 -7 6 2.5 9 -8.5 -5 -8.5 5 2.5 -9 -7 -6 9 -.6z" fill="#e9a81c" />
+          <g transform="translate(0 -22) rotate(-6 40 90)" style={FONT}>
+            <text x="12" y="86" fontSize="20" fill="#1c241d" style={FONT}>addobbi</text>
+            <text x="12" y="112" fontSize="24" fill="#e5481e" style={FONT}>natale</text>
+            <path d="M12 118 q30 -8 74 0" stroke="#e5481e" strokeWidth="2.2" fill="none" strokeLinecap="round" />
+            <path d="M92 70l3 7 7 .5 -5.500 4.500 2 7 -6.500 -4 -6.500 4 2 -7 -5.500 -4.500 7 -.5z" fill="#e9a81c" />
           </g>
-          <rect x="130" y={yTaglio} width="40" height={AL - 4 - yTaglio} fill="#f4e7b8" stroke="#c9a24f" strokeWidth="1" opacity=".95" />
-          <path d={`M130 ${yTaglio} h40`} stroke="#e5481e" strokeWidth="2" strokeDasharray="4 3" />
-          {taglio > 0 && (
-            <g>
-              <path d={`M130 4 V${yTaglio} q-9 -3 -10 -12 V4z`} fill="#f4e7b8" stroke="#c9a24f" strokeWidth="1" />
-              <path d={`M170 4 V${yTaglio} q9 -3 10 -12 V4z`} fill="#f4e7b8" stroke="#c9a24f" strokeWidth="1" />
-            </g>
-          )}
-          <g stroke="#f3e8cf" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" fill="none" opacity={taglio > 0.06 ? 0 : 1}>
-            <path d="M150 48 V104" strokeDasharray="1 9" />
-            <path d="M138 92 l12 14 12 -14" />
+          <rect x="82" y={yTaglio} width="36" height={CORPO_A - 2 - yTaglio} fill="#f4e7b8" stroke="#c9a24f" strokeWidth="1" opacity=".95" />
+          <path d={`M82 ${yTaglio} h36`} stroke="#e5481e" strokeWidth="2" strokeDasharray="4 3" />
+          <g stroke="#f3e8cf" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" fill="none" opacity={taglio > 0.06 ? 0 : 1}>
+            <path d="M100 38 V80" strokeDasharray="1 8" />
+            <path d="M90 70 l10 11 10 -11" />
           </g>
         </svg>
-        {/* il nome della cosa toccata; se è un doppione anche «Fai un regalo» */}
-        {scelta && (
-          <div className="absolute inset-x-0 -top-[52px] z-20 flex flex-col items-center gap-1.5">
-            {scelta.doppione && !trascino && (
-              <button onClick={() => { const v = scelta; setScelta(null); onRegala?.(v); }} className="tasto-toppa cliccabile stoffa-vermiglio min-h-11 rounded-full px-5 text-[15px] font-medium shadow-lg" style={{ width: "auto", flexDirection: "row", gap: 8 }}>
-                <svg viewBox="0 0 24 24" className="size-5 fill-none stroke-current stroke-2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="9" width="18" height="12" rx="2" /><path d="M12 9v12M3 14h18M12 9c-2-4-6-4-6-1.5S10 9 12 9zm0 0c2-4 6-4 6-1.5S14 9 12 9z" /></svg>
-                Fai un regalo
-              </button>
-            )}
-            <span className="rounded-full bg-feltro px-4 py-1.5 text-[14px] font-medium text-abete shadow-lg">{nomeVoce(scelta)}</span>
-          </div>
-        )}
       </div>
-      {taglio < 1 && <p className="mt-2 text-center text-[14px] text-crema/80">Passa il dito sullo scotch, dall&apos;alto verso il basso.</p>}
-      {trascino && <div className="pointer-events-none fixed z-50 -translate-x-1/2 -translate-y-[70%] drop-shadow-lg" style={{ left: trascino.x, top: trascino.y }}>{figura(trascino.v, 60)}</div>}
+      {trascino && <div className="pointer-events-none fixed z-50 -translate-x-1/2 -translate-y-[70%] drop-shadow-lg" style={{ left: trascino.x, top: trascino.y }}><FiguraVoce v={trascino.v} dim={60} /></div>}
     </div>
   );
 }

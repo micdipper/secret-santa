@@ -71,7 +71,7 @@ export function alone(colore: string) {
 }
 
 // Disegna una pallina con centro (x, y) e raggio r. Se `appesa`, anche il filo e il cappuccio sopra.
-export function disegnaPallina(ctx: CanvasRenderingContext2D, p: Pallina, x: number, y: number, r: number, { appesa = true, ora = 0, fase = 0, buio = false, filo = true }: { appesa?: boolean; ora?: number; fase?: number; buio?: boolean; filo?: boolean } = {}) {
+export function disegnaPallina(ctx: CanvasRenderingContext2D, p: Pallina, x: number, y: number, r: number, { appesa = true, ora = 0, fase = 0, buio = false, filo = true, contorno = false }: { appesa?: boolean; ora?: number; fase?: number; buio?: boolean; filo?: boolean; contorno?: boolean } = {}) {
   const colore = coloreDi(p, ora, fase);
   const luminosa = p.colore === "luminosa";
   ctx.save();
@@ -102,6 +102,12 @@ export function disegnaPallina(ctx: CanvasRenderingContext2D, p: Pallina, x: num
   ctx.scale(r, r);
   const path = paths()[p.forma];
   if (p.forma === "fiocco") {
+    if (contorno) {
+      ctx.strokeStyle = "#000";
+      ctx.lineWidth = 0.56;
+      ctx.lineCap = "round";
+      ctx.stroke(path);
+    }
     ctx.strokeStyle = colore;
     ctx.lineWidth = 0.3;
     ctx.lineCap = "round";
@@ -113,8 +119,9 @@ export function disegnaPallina(ctx: CanvasRenderingContext2D, p: Pallina, x: num
   } else {
     ctx.fillStyle = colore;
     ctx.fill(path);
-    ctx.strokeStyle = "rgba(0,0,0,.22)";
-    ctx.lineWidth = 0.07;
+    // il contorno nero (le mie cose, quando le evidenzio) è un po' più spesso di quello normale
+    ctx.strokeStyle = contorno ? "#000" : "rgba(0,0,0,.22)";
+    ctx.lineWidth = contorno ? 0.24 : 0.07;
     ctx.stroke(path);
     if (p.forma === "pigna") {
       ctx.strokeStyle = "rgba(0,0,0,.3)";

@@ -66,8 +66,8 @@ export const MOTIVI_CARTA: { id: MotivoCarta; nome: string }[] = [
   { id: "maglia", nome: "Maglia" },
   { id: "velluto", nome: "Velluto" },
 ];
-export const COLONNE_PUNTI = 20; // il punto croce sulla carta: una griglia 20 × 12
-export const RIGHE_PUNTI = 12;
+export const COLONNE_PUNTI = 40; // il punto croce sulla carta: una griglia 40 × 24 (quadretti piccoli)
+export const RIGHE_PUNTI = 24;
 export type Regalo = {
   id: string;
   per: string; // nome di chi lo riceve (scritto sulla toppa)

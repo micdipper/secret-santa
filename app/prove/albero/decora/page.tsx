@@ -8,7 +8,7 @@ import { motion } from "framer-motion";
 import Link from "next/link";
 import { useCallback, useMemo, useRef, useState } from "react";
 import AlberoGira, { type Comandi, type Mira, type Toccato, type Tipo } from "@/components/albero/albero-gira";
-import { ApriRegalo, PERSONE_PROVA, PreparaRegalo } from "@/components/albero/regalo";
+import { ApriRegalo, PERSONE_PROVA, PreparaRegalo, Pillola } from "@/components/albero/regalo";
 import { Scatolone, VOCI_PROVA, type Voce } from "@/components/albero/scatolone";
 import { ToppaAvatar, lookIniziale } from "@/components/avatar";
 import { PopUp } from "@/components/pop-up";
@@ -45,17 +45,6 @@ const LETTERE0: Lettera[] = [
 ];
 
 const Mini = ({ children }: { children: React.ReactNode }) => <span className="etichetta-stoffa bg-abete px-3 py-0.5 text-[12px] leading-snug text-crema">{children}</span>;
-
-// l'interruttore della luce: uno switch con il sole e la luna
-function Interruttore({ acceso, onChange, etichetta }: { acceso: boolean; onChange: (v: boolean) => void; etichetta: string }) {
-  return (
-    <button role="switch" aria-checked={acceso} aria-label={etichetta} onClick={() => onChange(!acceso)} className="relative h-11 w-[84px] flex-none rounded-full border-2 border-dashed border-[#c9b48a] shadow-[0_3px_0_#c9b48a]" style={{ background: acceso ? "#24304a" : "#fbf6ea", transition: "background 300ms" }}>
-      <svg viewBox="0 0 24 24" className="absolute top-1/2 left-3 size-4 -translate-y-1/2 fill-none stroke-[#c9930c] stroke-2" strokeLinecap="round"><circle cx="12" cy="12" r="4.5" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1" /></svg>
-      <svg viewBox="0 0 24 24" className="absolute top-1/2 right-3 size-4 -translate-y-1/2 fill-none stroke-[#c9d4ee] stroke-2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z" /></svg>
-      <motion.span className="absolute top-1 left-1 size-8 rounded-full shadow-md" animate={{ x: acceso ? 40 : 0, backgroundColor: acceso ? "#f3e8cf" : "#e9a81c" }} transition={{ type: "spring", stiffness: 420, damping: 28 }} />
-    </button>
-  );
-}
 
 // la busta che sbuca dal bordo destro dello schermo: si tocca per scrivere una lettera
 function BustaSporgente({ onClick }: { onClick: () => void }) {
@@ -145,14 +134,14 @@ export default function ProvaDecora() {
       if (m.tipo === "regalo") {
         const r = regali[m.indice];
         if (!r) return;
-        if (r.perMe) setApriR(r);
+        if (r.perMe) setTimeout(() => setApriR(r), 350); // dopo il tocco: così il «clic fantasma» non finisce sulla schermata appena aperta
         else dai(`Regalo per ${r.per}: solo ${r.per} può aprirlo.${r.mio ? " L'hai fatto tu." : ""}`);
         return;
       }
       if (m.tipo === "lettera") {
         const l = lettere[m.indice];
         if (!l) return;
-        if (l.perMe) setLeggi(l);
+        if (l.perMe) setTimeout(() => setLeggi(l), 350);
         else dai(`Lettera per ${l.per}: solo ${l.per} può leggerla.${l.mia ? " L'hai scritta tu." : ""}`);
         return;
       }
@@ -181,7 +170,7 @@ export default function ProvaDecora() {
   return (
     <main className={`relative mx-auto h-[100dvh] w-full max-w-md overflow-hidden transition-colors duration-500 ${notte ? "bg-[#0d1a11]" : "bg-feltro"}`}>
       {/* l'albero: tutta la schermata, dal cielo al vaso (le palline si vedono fino ai bordi) */}
-      <div className="absolute inset-x-0 top-[36px] bottom-[96px] flex items-end justify-center">
+      <div className="absolute inset-x-0 top-[96px] bottom-[96px] flex items-end justify-center">
         <AlberoGira adatta decorazioni={decorazioni} notte={notte} posti={inVolo} mie={mie} evidenziaMie={mieEvidenti} lettere={lettere} regali={regali} evidenzia={mira} onTocca={tocca} riduciMovimento={fermo} registraComandi={(c) => (comandi.current = c)} />
       </div>
 
@@ -201,12 +190,14 @@ export default function ProvaDecora() {
         </div>
       </header>
 
-      {/* a destra: evidenzia le mie cose (pennarello) e l'interruttore della luce; sotto la busta della lettera */}
+      {/* a destra: evidenzia le mie cose (pennarello) e la luce */}
       <div className="absolute top-[92px] right-3 z-20 flex flex-col items-end gap-3">
         <button onClick={() => setMieEvidenti(!mieEvidenti)} aria-pressed={mieEvidenti} aria-label={mieEvidenti ? "Smetti di evidenziare le mie cose" : "Evidenzia le mie cose"} title="Evidenzia le mie cose" className={`tasto-tondo cucitura cliccabile ${mieEvidenti ? "stoffa-vermiglio" : "stoffa-chiara"}`}>
           <svg viewBox="0 0 24 24"><path d="M4 20l1.2-4.2L15.6 5.4a2 2 0 0 1 2.8 0l.2.2a2 2 0 0 1 0 2.8L8.2 18.8z" /><path d="M13.5 7.5l3 3" /><path d="M4 21h6" /></svg>
         </button>
-        <Interruttore acceso={notte} onChange={setNotte} etichetta="Spegni la luce: solo le luci dell'albero" />
+        <button onClick={() => setNotte(!notte)} aria-pressed={notte} aria-label={notte ? "Accendi la luce" : "Spegni la luce: solo le luci dell'albero"} title={notte ? "Accendi la luce" : "Spegni la luce"} className="tasto-tondo cucitura cliccabile stoffa-chiara">
+          {notte ? <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1" /></svg> : <svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z" /></svg>}
+        </button>
       </div>
       <BustaSporgente onClick={() => setScrivi(true)} />
 
@@ -217,30 +208,29 @@ export default function ProvaDecora() {
       {avviso && <div className="pointer-events-none absolute inset-x-3 top-[132px] z-30 rounded-2xl bg-abete px-4 py-2 text-center text-[14px] leading-snug text-crema shadow-lg">{avviso}</div>}
 
       {/* lo scatolone: sbuca dal basso con la scritta e una freccia; toccandolo si alza e la prima volta si taglia lo scotch */}
-      <motion.section className="absolute inset-x-0 bottom-0 z-30 flex flex-col items-center" animate={{ y: sheet ? 0 : "calc(100% - 92px)" }} transition={{ type: "spring", stiffness: 240, damping: 28 }} initial={false}>
-        <button onClick={() => !inVolo && setSheet(!sheet)} className={`flex h-9 items-center gap-2 font-titolo text-[18px] leading-none ${colore} ${notte ? "[text-shadow:0_0_6px_#0d1a11,0_0_3px_#0d1a11]" : "[text-shadow:0_0_6px_#f1e4c8,0_0_3px_#f1e4c8,0_0_2px_#f1e4c8]"}`} aria-expanded={sheet} aria-label="Il tuo scatolone: apri o chiudi">
+      <motion.section className="absolute inset-x-0 bottom-0 z-30 flex flex-col items-center" animate={{ y: sheet ? 0 : "calc(100% - 96px)" }} transition={{ type: "spring", stiffness: 240, damping: 28 }} initial={false}>
+        {/* da chiuso: la scritta con la freccia; da aperto la scritta sta sull'ala dello scatolone */}
+        <button onClick={() => !inVolo && setSheet(true)} className={`flex h-9 items-center gap-2 font-titolo text-[18px] leading-none ${colore} ${notte ? "[text-shadow:0_0_6px_#0d1a11,0_0_3px_#0d1a11]" : "[text-shadow:0_0_6px_#f1e4c8,0_0_3px_#f1e4c8,0_0_2px_#f1e4c8]"}`} aria-label="Il tuo scatolone: apri" style={{ visibility: sheet ? "hidden" : "visible" }}>
           Il tuo scatolone
-          {!sheet && (
-            <motion.svg viewBox="0 0 40 28" className="h-7 w-10 fill-none stroke-current stroke-[2.4]" strokeLinecap="round" strokeLinejoin="round" animate={fermo ? {} : { y: [0, 4, 0] }} transition={{ duration: 1.4, repeat: Infinity }}>
-              <path d="M4 4C16 2 28 8 31 20" /><path d="M24 17l7 5 3-8" />
-            </motion.svg>
-          )}
+          <motion.svg viewBox="0 0 40 28" className="h-7 w-10 fill-none stroke-current stroke-[2.4]" strokeLinecap="round" strokeLinejoin="round" animate={fermo ? {} : { y: [0, 4, 0] }} transition={{ duration: 1.4, repeat: Infinity }}>
+            <path d="M4 4C16 2 28 8 31 20" /><path d="M24 17l7 5 3-8" />
+          </motion.svg>
         </button>
-        <div className="w-[300px] max-w-[86%] pb-[calc(env(safe-area-inset-bottom)+8px)]" onClick={() => !sheet && setSheet(true)}>
-          <Scatolone voci={voci} aperto={aperto} onApri={() => setAperto(true)} onTrascina={trascina} onRegala={setFaRegalo} />
+        <div className="pb-[calc(env(safe-area-inset-bottom)+8px)]" onClick={() => !sheet && setSheet(true)}>
+          <Scatolone voci={voci} aperto={aperto} onApri={() => setAperto(true)} onTrascina={trascina} onRegala={setFaRegalo} onTitolo={() => setSheet(false)} />
         </div>
       </motion.section>
 
-      {/* chi c'è sull'albero, e il trill */}
+      {/* chi sta guardando l'albero, e il saluto */}
       <PopUp aperto={presenti} etichetta="titolo-presenti">
-        <h2 id="titolo-presenti" className="font-titolo text-2xl leading-tight text-abete">Chi c&apos;è sull&apos;albero</h2>
-        <p className="mt-1 text-[15px] text-inchiostro/75">Fai un «trill»: la sua toppa trema e suona un campanellino.</p>
+        <h2 id="titolo-presenti" className="font-titolo text-2xl leading-tight text-abete">Chi sta guardando l&apos;albero</h2>
+        <p className="mt-1 text-[15px] text-inchiostro/75">Saluta: la sua toppa trema e suona un campanellino.</p>
         <ul className="mt-4 flex flex-col gap-2">
           {PRESENTI.map((p) => (
             <li key={p} className="flex items-center gap-3">
               <motion.span key={`${p}-${trill?.chi === p ? trill.n : 0}`} animate={trill?.chi === p ? { rotate: [0, -14, 14, -10, 10, -5, 0], y: [0, -4, 0] } : {}} transition={{ duration: 0.6 }}><ToppaAvatar look={lookIniziale(p)} dimensione={48} nome={p} /></motion.span>
               <span className="flex-1 text-[17px] text-abete">{p}</span>
-              <button onClick={() => setTrill((t) => ({ chi: p, n: (t?.chi === p ? t.n : 0) + 1 }))} className="cliccabile stoffa-chiara min-h-11 rounded-full px-4 text-[15px]">{trill?.chi === p ? "Trill! ✓" : "Trill"}</button>
+              <button onClick={() => setTrill((t) => ({ chi: p, n: (t?.chi === p ? t.n : 0) + 1 }))} className="cucitura cliccabile stoffa-chiara relative flex h-14 items-center justify-center rounded-full px-6 text-[17px] font-medium">{trill?.chi === p ? "Salutato ✓" : "Saluta"}</button>
             </li>
           ))}
         </ul>
@@ -261,10 +251,10 @@ export default function ProvaDecora() {
         <div className={`-mx-1 mt-1 flex gap-2 overflow-x-auto px-1 pb-1 ${NASCONDI_SCROLL}`}>
           {PERSONE_PROVA.filter((p) => p !== IO).map((p) => <button key={p} onClick={() => setACui(p)} aria-pressed={aCui === p} className={`flex w-14 flex-none flex-col items-center rounded-xl p-1 text-[12px] text-abete ${aCui === p ? "bg-senape" : ""}`}><ToppaAvatar look={lookIniziale(p)} dimensione={40} nome={p} />{p}</button>)}
         </div>
-        <label className="mt-3 flex min-h-11 items-center gap-3 text-[15px] text-inchiostro">
-          <input type="checkbox" checked={firmaL} onChange={(e) => setFirmaL(e.target.checked)} className="size-6 accent-vermiglio" />
-          <span>Firma con il mio nome <span className="block text-[13px] text-inchiostro/65">{firmaL ? `Si leggerà: «da ${IO}»` : "Senza: la lettera è anonima"}</span></span>
-        </label>
+        <div className="mt-3 flex flex-col items-center gap-1">
+          <Pillola attiva={firmaL} onClick={() => setFirmaL(!firmaL)}>{firmaL ? `Firmata: da ${IO}` : "Firma con il mio nome"}</Pillola>
+          <span className="text-[13px] text-inchiostro/65">{firmaL ? "Chi la apre vedrà chi l'ha scritta" : "Senza: la lettera è anonima"}</span>
+        </div>
         <Tasto className="mt-4" disabled={!aCui || !testo.trim()} onClick={() => { setLettere((l) => [...l, { id: `l${l.length + 9}`, per: aCui!, mia: true }]); setScrivi(false); dai(`Lettera incastrata tra i rami per ${aCui}.`); setACui(null); setTesto(""); setFirmaL(false); }}>Appendi all&apos;albero</Tasto>
         <Tasto tipo="secondario" className="mt-3" onClick={() => setScrivi(false)}>Dopo</Tasto>
       </PopUp>
@@ -279,12 +269,13 @@ export default function ProvaDecora() {
       {faRegalo && (
         <PreparaRegalo
           voce={faRegalo}
+          regalabili={voci.filter((v) => v.doppione && !v.usata)}
           io={IO}
           persone={PERSONE_PROVA.filter((p) => p !== IO)}
           onChiudi={() => setFaRegalo(null)}
-          onMetti={(r) => {
+          onMetti={(r, voceScelta) => {
             setRegali((g) => [...g, r]);
-            setVoci((vs) => vs.map((v) => (v.id === faRegalo.id ? { ...v, usata: true } : v)));
+            setVoci((vs) => vs.map((v) => (v.id === voceScelta.id ? { ...v, usata: true } : v)));
             setFaRegalo(null);
             dai(`Il regalo per ${r.per} è sotto l'albero.`);
           }}

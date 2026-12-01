@@ -2,10 +2,12 @@
 
 // «Fai un regalo»: si sceglie a chi, la carta (colore e texture dei cassetti della bacheca), il fiocco, la toppa col nome,
 // si può ricamare a punto croce sulla carta, poi l'impacchettamento (parte dalla scatola aperta) e «Metti sotto l'albero».
-// E «Apri il regalo» per chi lo riceve: solo lui può aprirlo. Dalla sala prove non si salva niente.
+// Come nel guardaroba, mentre si personalizza restano fissi in alto il regalo, la persona e la cosa che regali, e il
+// tasto «Impacchetta» galleggia in basso finché non si arriva in fondo. E «Apri il regalo» per chi lo riceve.
 import { motion } from "framer-motion";
-import { useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ToppaAvatar, lookIniziale } from "@/components/avatar";
+import { PopUp } from "@/components/pop-up";
 import { ToppaParola } from "@/components/toppe";
 import { Icone, Tasto } from "@/components/ui";
 import { CARTE, COLONNE_PUNTI, FIOCCHI, MOTIVI_CARTA, RIGHE_PUNTI, STOFFE_REGALO, type MotivoCarta, type Regalo } from "@/lib/albero";
@@ -17,10 +19,11 @@ export const PERSONE_PROVA = ["Anna", "Bruno", "Carla", "Dario", "Elisa", "Fabio
 const NASCONDI_SCROLL = "[scrollbar-width:none] [&::-webkit-scrollbar]:hidden";
 
 // ---------------------------------------------------------------- il regalo disegnato
-// Una scatola vista di 3/4: faccia davanti e coperchio. Stati:
+// Una scatola vista di 3/4: faccia davanti e coperchio, della stessa carta (stessa tinta e texture, uniformi). Stati:
 //  · fermo: finito, così com'è sotto l'albero;
 //  · anima (conta le volte): si impacchetta partendo dalla scatola APERTA con la cosa dentro: il coperchio si chiude,
-//    la carta avvolge, poi il nastro, il fiocco e la toppa;
+//    la carta avvolge il davanti dal basso in su (come una barra di caricamento) e SOLO quando arriva al bordo avvolge
+//    il coperchio; poi il nastro, il fiocco e la toppa;
 //  · scarta: si scioglie il fiocco, il nastro scivola via, la toppa cade, il coperchio si apre e la scatola scende,
 //    e resta solo la cosa.
 export function RegaloSvg({ r, anima = 0, scarta = false, voce, finito = false }: { r: Pick<Regalo, "carta" | "motivo" | "fiocco" | "etichetta" | "per" | "punti">; anima?: number; scarta?: boolean; voce?: Voce | null; finito?: boolean }) {
@@ -32,9 +35,11 @@ export function RegaloSvg({ r, anima = 0, scarta = false, voce, finito = false }
   const altT = 34;
   const largT = Math.min(132, (altT * L.w) / L.h);
   const celle = (r.punti ?? "").split("");
-  const alt = 100 / RIGHE_PUNTI;
-  const crociate = celle.flatMap((c, i) => (c === "." || c === "" ? [] : [{ x: 40 + (i % COLONNE_PUNTI) * 8 + 4, y: 100 + Math.floor(i / COLONNE_PUNTI) * alt + alt / 2, c: Number(c) }]));
+  const cw = 160 / COLONNE_PUNTI;
+  const ch = 100 / RIGHE_PUNTI;
+  const crociate = celle.flatMap((c, i) => (c === "." || c === "" ? [] : [{ x: 40 + (i % COLONNE_PUNTI) * cw + cw / 2, y: 100 + Math.floor(i / COLONNE_PUNTI) * ch + ch / 2, c: Number(c) }]));
   const molla = { type: "spring" as const, stiffness: 240, damping: 15 };
+  const TOP = "M40 100L200 100L176 66L64 66Z";
   return (
     <svg viewBox="0 0 240 230" className="w-full overflow-hidden" role="img" aria-label="Il regalo">
       <defs>
@@ -46,10 +51,9 @@ export function RegaloSvg({ r, anima = 0, scarta = false, voce, finito = false }
         <pattern id="rg-velluto" width="8" height="8" patternUnits="userSpaceOnUse"><rect width="3" height="8" fill="#000" opacity=".22" /></pattern>
         <clipPath id="rg-dentro"><rect x="0" y="0" width="240" height="100" /></clipPath>
       </defs>
-      <ellipse cx="120" cy="214" rx="96" ry="9" fill="#000" opacity=".25" />
       <motion.g animate={scarta ? { y: [0, 0, 0, 0, 280] } : { y: 0 }} transition={{ duration: 3, times: [0, 0.45, 0.6, 0.62, 0.9], ease: "easeInOut" }}>
         {/* l'interno della scatola e la cosa dentro (si vede finché il coperchio è aperto) */}
-        <path d="M40 100L200 100L176 66L64 66Z" fill="#4b3a20" />
+        <path d={TOP} fill="#4b3a20" />
         {voce && (k > 0 || scarta || finito) && (
           <foreignObject x="82" y="52" width="76" height="76" clipPath="url(#rg-dentro)">
             <div className="flex size-[76px] items-center justify-center">
@@ -59,17 +63,17 @@ export function RegaloSvg({ r, anima = 0, scarta = false, voce, finito = false }
         )}
         {/* la scatola di cartone sotto la carta */}
         <rect x="40" y="100" width="160" height="100" fill="#cdb48a" stroke="#a98f62" strokeWidth="1.5" />
-        {/* la carta davanti: avvolge dal basso in su, con la sua texture e la cucitura di feltro */}
-        <motion.g key={`c${k}`} initial={{ clipPath: k ? "inset(100% 0 0 0)" : "inset(0% 0 0 0)" }} animate={{ clipPath: "inset(0% 0 0 0)" }} transition={{ duration: d(0.7), delay: d(1.5), ease: "easeOut" }}>
+        {/* la carta davanti: avvolge dal basso in su (una barra di caricamento verticale) */}
+        <motion.g key={`c${k}`} initial={{ clipPath: k ? "inset(100% 0 0 0)" : "inset(0% 0 0 0)" }} animate={{ clipPath: "inset(0% 0 0 0)" }} transition={{ duration: d(0.7), delay: d(1.5), ease: "linear" }}>
           <rect x="40" y="100" width="160" height="100" fill={carta} />
           {r.motivo !== "tinta" && <rect x="40" y="100" width="160" height="100" fill={`url(#rg-${r.motivo})`} />}
           <rect x="40" y="100" width="160" height="100" fill="none" stroke="rgba(0,0,0,.22)" strokeWidth="1.2" />
           <rect x="45" y="105" width="150" height="90" fill="none" stroke="#f3e8cf" strokeOpacity=".7" strokeWidth="1.4" strokeDasharray="5 4" />
           {crociate.map((p, i) => (
-            <path key={i} d={`M${p.x - 3} ${p.y - 3}L${p.x + 3} ${p.y + 3}M${p.x + 3} ${p.y - 3}L${p.x - 3} ${p.y + 3}`} stroke={FILI[p.c]} strokeWidth="2" strokeLinecap="round" />
+            <path key={i} d={`M${p.x - 1.5} ${p.y - 1.5}L${p.x + 1.5} ${p.y + 1.5}M${p.x + 1.5} ${p.y - 1.5}L${p.x - 1.5} ${p.y + 1.5}`} stroke={FILI[p.c]} strokeWidth="1.2" strokeLinecap="round" />
           ))}
         </motion.g>
-        {/* il coperchio: da aperto (si vede l'interno) si chiude; scartando si riapre */}
+        {/* il coperchio: da aperto (si vede l'interno) si chiude; la carta lo avvolge solo quando il davanti è arrivato al bordo */}
         <motion.g
           key={`l${k}${scarta}`}
           initial={{ scaleY: k ? -0.85 : 1 }}
@@ -77,31 +81,29 @@ export function RegaloSvg({ r, anima = 0, scarta = false, voce, finito = false }
           transition={scarta ? { duration: 3, times: [0, 0.2, 0.42, 0.6, 1], ease: "easeInOut" } : { ...molla, delay: d(0.7) }}
           style={{ originX: 0.5, originY: 0 }}
         >
-          <path d="M40 100L200 100L176 66L64 66Z" fill="#e0cba3" stroke="#a98f62" strokeWidth="1.2" strokeLinejoin="round" />
-          <motion.g initial={{ clipPath: k ? "inset(100% 0 0 0)" : "inset(0% 0 0 0)" }} animate={{ clipPath: "inset(0% 0 0 0)" }} transition={{ duration: d(0.5), delay: d(1.9), ease: "easeOut" }}>
-            <path d="M40 100L200 100L176 66L64 66Z" fill={carta} stroke="rgba(0,0,0,.22)" strokeWidth="1.2" strokeLinejoin="round" />
-            {r.motivo !== "tinta" && <path d="M40 100L200 100L176 66L64 66Z" fill={`url(#rg-${r.motivo})`} />}
-            <path d="M40 100L200 100L176 66L64 66Z" fill="#fff" opacity=".22" />
+          <path d={TOP} fill="#e0cba3" stroke="#a98f62" strokeWidth="1.2" strokeLinejoin="round" />
+          <motion.g initial={{ clipPath: k ? "inset(100% 0 0 0)" : "inset(0% 0 0 0)" }} animate={{ clipPath: "inset(0% 0 0 0)" }} transition={{ duration: d(0.4), delay: d(2.2), ease: "linear" }}>
+            <path d={TOP} fill={carta} stroke="rgba(0,0,0,.22)" strokeWidth="1.2" strokeLinejoin="round" />
+            {r.motivo !== "tinta" && <path d={TOP} fill={`url(#rg-${r.motivo})`} />}
             <path d="M46 96L194 96L174 71L66 71Z" fill="none" stroke="#f3e8cf" strokeOpacity=".7" strokeWidth="1.3" strokeDasharray="5 4" />
           </motion.g>
         </motion.g>
-        {/* il nastro: in verticale poi in orizzontale; scartando scivola via */}
+        {/* il nastro: dentro i contorni del pacco; prima in verticale poi in orizzontale; scartando scivola via */}
         <motion.g key={`n${k}${scarta}`} animate={scarta ? { y: [0, 0, -720] } : { y: 0 }} transition={{ duration: 3, times: [0, 0.18, 0.34], ease: "easeIn" }}>
-          <motion.path d="M120 100V202" stroke={nastro} strokeWidth="20" initial={{ pathLength: k ? 0 : 1 }} animate={{ pathLength: 1 }} transition={{ duration: d(0.45), delay: d(2.2) }} />
-          <motion.path d="M110 100L130 100L124 66L116 66Z" fill={nastro} initial={{ opacity: k ? 0 : 1 }} animate={{ opacity: 1 }} transition={{ delay: d(2.2), duration: 0 }} />
+          <motion.path d="M120 100V200" stroke={nastro} strokeWidth="20" initial={{ pathLength: k ? 0 : 1 }} animate={{ pathLength: 1 }} transition={{ duration: d(0.4), delay: d(2.7) }} />
+          <motion.path d="M110 100L130 100L124 66L116 66Z" fill={nastro} initial={{ opacity: k ? 0 : 1 }} animate={{ opacity: 1 }} transition={{ delay: d(2.7), duration: 0 }} />
         </motion.g>
         <motion.g key={`h${k}${scarta}`} animate={scarta ? { x: [0, 0, 300] } : { x: 0 }} transition={{ duration: 3, times: [0, 0.2, 0.36], ease: "easeIn" }}>
-          <motion.path d="M30 150H210" stroke={nastro} strokeWidth="18" initial={{ pathLength: k ? 0 : 1 }} animate={{ pathLength: 1 }} transition={{ duration: d(0.45), delay: d(2.5) }} />
+          <motion.path d="M40 150H200" stroke={nastro} strokeWidth="18" initial={{ pathLength: k ? 0 : 1 }} animate={{ pathLength: 1 }} transition={{ duration: d(0.4), delay: d(3.05) }} />
         </motion.g>
-        {/* il fiocco: nasce con una molla; scartando si scioglie (si rimpicciolisce ruotando mentre sale) */}
-        <motion.g key={`f${k}${scarta}`} initial={{ scale: k ? 0 : 1 }} animate={scarta ? { scale: [1, 1.2, 0.05], rotate: [0, 0, 70], y: [0, -6, -40] } : { scale: 1 }} transition={scarta ? { duration: 3, times: [0, 0.07, 0.17], ease: "easeInOut" } : { ...molla, delay: d(2.9) }} style={{ originX: 0.5, originY: 0.5 }}>
-          <ellipse cx="96" cy="62" rx="26" ry="13" transform="rotate(-22 96 62)" fill={nastro} stroke="rgba(0,0,0,.25)" strokeWidth="1.2" />
-          <ellipse cx="144" cy="62" rx="26" ry="13" transform="rotate(22 144 62)" fill={nastro} stroke="rgba(0,0,0,.25)" strokeWidth="1.2" />
-          <path d="M116 70L100 92L112 88Z M124 70L140 92L128 88Z" fill={nastro} stroke="rgba(0,0,0,.25)" strokeWidth="1" />
-          <circle cx="120" cy="64" r="9" fill={nastro} stroke="rgba(0,0,0,.3)" strokeWidth="1.2" />
+        {/* il fiocco, semplice: due occhielli e il nodo. Nasce con una molla; scartando si scioglie */}
+        <motion.g key={`f${k}${scarta}`} initial={{ scale: k ? 0 : 1 }} animate={scarta ? { scale: [1, 1.2, 0.05], rotate: [0, 0, 70], y: [0, -6, -40] } : { scale: 1 }} transition={scarta ? { duration: 3, times: [0, 0.07, 0.17], ease: "easeInOut" } : { ...molla, delay: d(3.45) }} style={{ originX: 0.5, originY: 0.5 }}>
+          <ellipse cx="100" cy="62" rx="20" ry="11" transform="rotate(-18 100 62)" fill={nastro} stroke="rgba(0,0,0,.25)" strokeWidth="1.2" />
+          <ellipse cx="140" cy="62" rx="20" ry="11" transform="rotate(18 140 62)" fill={nastro} stroke="rgba(0,0,0,.25)" strokeWidth="1.2" />
+          <circle cx="120" cy="64" r="8" fill={nastro} stroke="rgba(0,0,0,.3)" strokeWidth="1.2" />
         </motion.g>
-        {/* la toppa col nome (come le toppe-parola della bacheca): scartando si stacca e cade */}
-        <motion.g key={`e${k}${scarta}`} initial={{ y: k ? -260 : 0, rotate: k ? -22 : 0 }} animate={scarta ? { y: [0, 0, 130], rotate: [0, 0, 35] } : { y: 0, rotate: k ? [-22, 9, -4, 0] : 0 }} transition={scarta ? { duration: 3, times: [0, 0.2, 0.36], ease: "easeIn" } : { duration: d(0.8), delay: d(3.3) }} style={{ originX: 0.5, originY: 0 }}>
+        {/* la toppa col nome (come le toppe-parola della bacheca): arriva dall'alto; scartando si stacca e cade */}
+        <motion.g key={`e${k}${scarta}`} initial={{ y: k ? -260 : 0, rotate: k ? -22 : 0 }} animate={scarta ? { y: [0, 0, 130], rotate: [0, 0, 35] } : { y: 0, rotate: k ? [-22, 9, -4, 0] : 0 }} transition={scarta ? { duration: 3, times: [0, 0.2, 0.36], ease: "easeIn" } : { duration: d(0.8), delay: d(3.85) }} style={{ originX: 0.5, originY: 0 }}>
           <svg x={120 - largT / 2} y={164} width={largT} height={altT} viewBox={`0 0 ${L.w} ${L.h}`} overflow="visible">
             <ToppaParola righe={righeDa(r.per || "…")} stoffa={r.etichetta} />
           </svg>
@@ -112,7 +114,7 @@ export function RegaloSvg({ r, anima = 0, scarta = false, voce, finito = false }
 }
 
 // ---------------------------------------------------------------- componenti dell'editor
-const Titolo = ({ children }: { children: ReactNode }) => <p className="mt-5 mb-2 text-center font-titolo text-lg text-crema">{children}</p>;
+const Titolo = ({ children }: { children: ReactNode }) => <p className="mt-6 mb-2 text-center font-titolo text-lg text-crema">{children}</p>;
 function Campioni<T extends string>({ valori, scelto, onScegli, nome }: { valori: Record<T, string>; scelto: T; onScegli: (v: T) => void; nome: string }) {
   return (
     <div className="flex flex-wrap justify-center gap-2.5" role="radiogroup" aria-label={nome}>
@@ -122,11 +124,13 @@ function Campioni<T extends string>({ valori, scelto, onScegli, nome }: { valori
     </div>
   );
 }
-const Pillola = ({ attiva, onClick, children }: { attiva: boolean; onClick: () => void; children: ReactNode }) => (
+export const Pillola = ({ attiva, onClick, children }: { attiva: boolean; onClick: () => void; children: ReactNode }) => (
   <button onClick={onClick} aria-pressed={attiva} className={`min-h-11 rounded-full px-4 text-[15px] ${attiva ? "bg-vermiglio text-crema" : "bg-crema/15 text-crema"}`}>{children}</button>
 );
 
-export function PreparaRegalo({ voce, persone = PERSONE_PROVA, io = "Marzia", onChiudi, onMetti }: { voce: Voce; persone?: string[]; io?: string; onChiudi: () => void; onMetti: (r: Regalo) => void }) {
+export function PreparaRegalo({ voce: voceIniziale, regalabili = [], persone = PERSONE_PROVA, io = "Marzia", onChiudi, onMetti }: { voce: Voce; regalabili?: Voce[]; persone?: string[]; io?: string; onChiudi: () => void; onMetti: (r: Regalo, voce: Voce) => void }) {
+  const [voce, setVoce] = useState(voceIniziale);
+  const [cambia, setCambia] = useState(false);
   const [per, setPer] = useState<string | null>(null);
   const [carta, setCarta] = useState<Regalo["carta"]>("vermiglio");
   const [motivo, setMotivo] = useState<MotivoCarta>("maglia");
@@ -152,38 +156,30 @@ export function PreparaRegalo({ voce, persone = PERSONE_PROVA, io = "Marzia", on
   const impacchetta = () => {
     setFase("imp");
     setAnima((a) => a + 1);
-    setTimeout(() => setFase("pronto"), 4000);
+    setTimeout(() => setFase("pronto"), 5100);
   };
 
   const r = { per: per ?? "…", carta, motivo, fiocco, etichetta, punti };
   return (
     <div className="fixed inset-0 z-[60] overflow-y-auto bg-abete text-crema" style={{ paddingTop: "env(safe-area-inset-top)" }}>
-      <div className="mx-auto flex min-h-full w-full max-w-md flex-col px-5 pb-8">
-        <header className="relative pt-4 text-center">
-          <button onClick={onChiudi} aria-label="Chiudi" title="Chiudi" className="tasto-tondo cucitura cliccabile stoffa-chiara absolute top-4 left-0">{Icone.indietro}</button>
-          <h1 className="px-16 pt-1 font-titolo text-[32px] leading-none">Fai un regalo</h1>
-          <p className="mt-2 text-[15px] text-crema/75">Regali: {nomeVoce(voce)}</p>
+      <div className="mx-auto flex min-h-full w-full max-w-md flex-col px-5">
+        {/* testata: indietro a sinistra, il titolo davvero al centro e su una riga */}
+        <header className="grid grid-cols-[56px_1fr_56px] items-center pt-4">
+          <button onClick={onChiudi} aria-label="Chiudi" title="Chiudi" className="tasto-tondo cucitura cliccabile stoffa-chiara">{Icone.indietro}</button>
+          <h1 className="text-center font-titolo text-[30px] leading-none whitespace-nowrap">Fai un regalo</h1>
+          <span />
         </header>
 
-        <Titolo>A chi?</Titolo>
-        <div className={`-mx-1 flex gap-3 overflow-x-auto px-1 pb-2 ${NASCONDI_SCROLL}`}>
-          {persone.map((n) => (
-            <button key={n} onClick={() => setPer(n)} className={`flex w-16 flex-none flex-col items-center gap-1 rounded-2xl p-1.5 ${per === n ? "bg-senape/90 text-inchiostro" : "text-crema"}`} aria-pressed={per === n}>
-              <ToppaAvatar look={lookIniziale(n)} dimensione={48} nome={n} />
-              <span className="text-[13px]">{n}</span>
-            </button>
-          ))}
-        </div>
-
-        <div className="mx-auto mt-3 w-[300px] max-w-full rounded-[24px] bg-abete-scuro/60 p-3">
-          <div className="relative">
+        {/* fisso mentre scorri (come l'avatar nel guardaroba): il regalo, la persona e la cosa che regali */}
+        <div className="sticky top-[calc(env(safe-area-inset-top)+72px)] z-10 -mx-2 mt-4 flex items-center gap-3 rounded-[24px] bg-abete-scuro/95 p-3 shadow-lg backdrop-blur-sm">
+          <div className="relative w-[58%] flex-none">
             <RegaloSvg r={r} anima={anima} voce={voce} finito={fase === "pronto"} />
             {/* il telaio per ricamare: sta sopra la faccia davanti del pacco */}
             {ricama && fase !== "imp" && (
               <div
                 ref={sopra}
                 className="absolute touch-none"
-                style={{ left: "16.667%", top: "43.478%", width: "66.667%", height: "43.478%", backgroundImage: "linear-gradient(rgba(255,255,255,.25) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.25) 1px,transparent 1px)", backgroundSize: `${100 / COLONNE_PUNTI}% ${100 / RIGHE_PUNTI}%` }}
+                style={{ left: "16.667%", top: "43.478%", width: "66.667%", height: "43.478%", backgroundImage: "linear-gradient(rgba(255,255,255,.22) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.22) 1px,transparent 1px)", backgroundSize: `${100 / COLONNE_PUNTI}% ${100 / RIGHE_PUNTI}%` }}
                 onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); giu.current = true; segna(e); }}
                 onPointerMove={(e) => giu.current && segna(e)}
                 onPointerUp={() => (giu.current = false)}
@@ -191,6 +187,27 @@ export function PreparaRegalo({ voce, persone = PERSONE_PROVA, io = "Marzia", on
               />
             )}
           </div>
+          <div className="flex min-w-0 flex-1 flex-col items-center gap-3 text-center">
+            <div className="flex flex-col items-center gap-1">
+              {per ? <ToppaAvatar look={lookIniziale(per)} dimensione={44} nome={per} /> : <span className="flex size-11 items-center justify-center rounded-full border-2 border-dashed border-crema/50 text-[18px] text-crema/60">?</span>}
+              <span className="text-[14px] leading-tight">{per ?? "A chi?"}</span>
+            </div>
+            <button onClick={() => setCambia(true)} className="flex w-full flex-col items-center gap-1 rounded-2xl bg-crema/10 px-2 py-2" aria-label={`Stai regalando ${nomeVoce(voce)}: tocca per cambiare`}>
+              <FiguraVoce v={voce} dim={34} />
+              <span className="text-[12px] leading-tight text-crema/85">{nomeVoce(voce)}</span>
+              <span className="text-[11px] font-medium text-senape">Cambia</span>
+            </button>
+          </div>
+        </div>
+
+        <Titolo>A chi lo regali?</Titolo>
+        <div className={`-mx-1 flex gap-3 overflow-x-auto px-1 pb-2 ${NASCONDI_SCROLL}`}>
+          {persone.map((n) => (
+            <button key={n} onClick={() => setPer(n)} className={`flex w-16 flex-none flex-col items-center gap-1 rounded-2xl p-1.5 ${per === n ? "bg-senape/90 text-inchiostro" : "text-crema"}`} aria-pressed={per === n}>
+              <ToppaAvatar look={lookIniziale(n)} dimensione={48} nome={n} />
+              <span className="text-[13px]">{n}</span>
+            </button>
+          ))}
         </div>
 
         {fase !== "imp" ? (
@@ -204,10 +221,10 @@ export function PreparaRegalo({ voce, persone = PERSONE_PROVA, io = "Marzia", on
             <Campioni valori={FIOCCHI} scelto={fiocco} onScegli={setFiocco} nome="Colore del fiocco" />
             <Titolo>La toppa col nome</Titolo>
             <Campioni valori={Object.fromEntries(STOFFE_REGALO.map((s) => [s, STOFFE[s].fondo])) as Record<Regalo["etichetta"], string>} scelto={etichetta} onScegli={setEtichetta} nome="Stoffa della toppa" />
-            <label className="mt-4 flex min-h-11 items-center justify-center gap-3 text-[15px]">
-              <input type="checkbox" checked={firmo} onChange={(e) => setFirmo(e.target.checked)} className="size-6 accent-vermiglio" />
-              <span>Firma con il mio nome <span className="block text-[13px] text-crema/70">{firmo ? `Chi lo apre vedrà: «da ${io}»` : "Senza: il regalo è anonimo"}</span></span>
-            </label>
+            <div className="mt-5 flex flex-col items-center gap-1">
+              <Pillola attiva={firmo} onClick={() => setFirmo(!firmo)}>{firmo ? `Firmato: da ${io}` : "Firma con il mio nome"}</Pillola>
+              <span className="text-[13px] text-crema/70">{firmo ? "Chi lo apre vedrà chi lo ha fatto" : "Senza: il regalo è anonimo"}</span>
+            </div>
             <Titolo>Ricama sulla carta</Titolo>
             <div className="flex flex-wrap items-center justify-center gap-2.5">
               <Pillola attiva={ricama} onClick={() => setRicama(!ricama)}>{ricama ? "Sto ricamando…" : "Ricama a punto croce"}</Pillola>
@@ -218,13 +235,15 @@ export function PreparaRegalo({ voce, persone = PERSONE_PROVA, io = "Marzia", on
             </div>
           </>
         ) : (
-          <p className="mt-6 text-center text-crema/80">Sto impacchettando…</p>
+          <p className="mt-10 text-center text-crema/80">Sto impacchettando…</p>
         )}
 
-        <div className="mt-8 flex flex-col gap-3">
+        <div className="flex-1" />
+        {/* il tasto galleggia in basso finché non si arriva in fondo, poi sta al suo posto */}
+        <div className="sticky bottom-0 z-10 -mx-5 mt-8 flex flex-col gap-3 bg-gradient-to-t from-abete via-abete/90 to-transparent px-5 pt-8 pb-[max(16px,env(safe-area-inset-bottom))]">
           {fase === "pronto" ? (
             <>
-              <Tasto onClick={() => onMetti({ id: `r${Date.now()}`, per: per ?? "?", mio: true, carta, motivo, fiocco, etichetta, firma: firmo ? io : undefined, punti })}>Metti sotto l&apos;albero</Tasto>
+              <Tasto onClick={() => onMetti({ id: `r${Date.now()}`, per: per ?? "?", mio: true, carta, motivo, fiocco, etichetta, firma: firmo ? io : undefined, punti }, voce)}>Metti sotto l&apos;albero</Tasto>
               <Tasto tipo="secondario" onClick={() => setFase("modifica")}>Cambia qualcosa</Tasto>
             </>
           ) : (
@@ -232,6 +251,22 @@ export function PreparaRegalo({ voce, persone = PERSONE_PROVA, io = "Marzia", on
           )}
         </div>
       </div>
+
+      {/* cambiare la cosa da regalare: l'elenco dei doppioni */}
+      <PopUp aperto={cambia} etichetta="titolo-cambia">
+        <h2 id="titolo-cambia" className="text-center font-titolo text-2xl leading-tight text-abete">Cosa regali?</h2>
+        <ul className="mt-4 grid grid-cols-3 gap-3">
+          {(regalabili.length ? regalabili : [voce]).map((v) => (
+            <li key={v.id}>
+              <button onClick={() => { setVoce(v); setCambia(false); }} aria-pressed={v.id === voce.id} className={`flex w-full flex-col items-center gap-1 rounded-2xl p-2 ${v.id === voce.id ? "bg-senape/70" : "bg-abete/10"}`}>
+                <FiguraVoce v={v} dim={44} />
+                <span className="text-[11px] leading-tight text-abete">{nomeVoce(v)}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+        <Tasto tipo="secondario" className="mt-5" onClick={() => setCambia(false)}>Chiudi</Tasto>
+      </PopUp>
     </div>
   );
 }
@@ -249,12 +284,18 @@ const SCINTILLE = [
 export function ApriRegalo({ r, voce, da, onChiudi, onPrendi }: { r: Regalo; voce: Voce; da?: string; onChiudi: () => void; onPrendi: () => void }) {
   const [aperto, setAperto] = useState(false);
   const [finito, setFinito] = useState(false);
+  // il tocco che ha aperto questa schermata non deve «cliccare» subito un tasto qui sotto (tocco fantasma): per un attimo non risponde
+  const [pronta, setPronta] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setPronta(true), 450);
+    return () => clearTimeout(t);
+  }, []);
   const apri = () => {
     setAperto(true);
     setTimeout(() => setFinito(true), 3100);
   };
   return (
-    <div className="fixed inset-0 z-[60] flex flex-col items-center justify-center bg-abete/95 px-6 text-crema" style={{ paddingTop: "env(safe-area-inset-top)", paddingBottom: "env(safe-area-inset-bottom)" }}>
+    <div className="fixed inset-0 z-[60] flex flex-col items-center justify-center bg-abete/95 px-6 text-crema" style={{ paddingTop: "env(safe-area-inset-top)", paddingBottom: "env(safe-area-inset-bottom)", pointerEvents: pronta ? "auto" : "none" }}>
       <div className="w-full max-w-sm">
         <p className="text-center font-titolo text-[28px] leading-tight">{finito ? "È per te!" : "Un regalo per te"}</p>
         <p className="mt-1 text-center text-[15px] text-crema/80">{da ? `Da ${da}` : "Non si sa da chi arriva…"}</p>
