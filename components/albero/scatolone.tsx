@@ -1,9 +1,10 @@
 "use client";
 
-// Lo scatolone «per natale», visto dall'alto. Lo scotch si taglia col dito, poi le falde si aprono (animazione) e
-// dentro c'è tutto quello che hai, APPOGGIATO sul fondo di cartone, un po' storto e a volte sopra altre cose.
-// Sul fondo, attaccati come appunti, ci sono i cartellini di stoffa (Palline, Luci, Tinsel, Speciali): le cose
-// possono coprirli. Una cosa si trascina fuori e si lascia sull'albero; ogni cosa si appende una volta sola.
+// Lo scatolone «per natale», visto dall'alto. Lo scotch si taglia col dito, poi le falde si aprono (animazione).
+// Dentro ci sono gli scomparti di cartone (Palline a sinistra; Luci, Tinsel e Speciali a destra): le cose stanno
+// APPOGGIATE sul fondo, un po' storte; i cartellini di stoffa sono attaccati sul fondo come appunti e le cose li
+// possono coprire. Se uno scomparto è pieno si scorre solo lui. Una cosa si trascina fuori e si lascia sull'albero
+// (ogni cosa si appende una volta sola); toccandola compaiono il nome e i tre puntini con «Fai un regalo».
 import { useMemo, useRef, useState } from "react";
 import { COLORI_LUCI, type ColoreLuce, type ColoreTinsel, type Pallina } from "@/lib/albero";
 import type { Tipo } from "./albero-gira";
@@ -16,7 +17,7 @@ const KRAFT_SCURO = "#a98f62";
 const FONT = { fontFamily: "var(--font-basteleur), Georgia, serif" } as const;
 
 const NOMI_FORMA: Record<string, string> = { tonda: "Pallina tonda", goccia: "Goccia", stella: "Stella", cuore: "Cuore", campana: "Campana", rombo: "Rombo", fiocco: "Fiocco di neve", ghiacciolo: "Ghiacciolo", pigna: "Pigna" };
-export type Voce = { id: string; tipo: Tipo; pallina?: Pallina; luce?: ColoreLuce; tinsel?: ColoreTinsel; usata?: boolean };
+export type Voce = { id: string; tipo: Tipo; pallina?: Pallina; luce?: ColoreLuce; tinsel?: ColoreTinsel; usata?: boolean; doppione?: boolean };
 export const speciale = (v: Voce) => v.tipo === "pallina" && (v.pallina?.colore === "olo" || v.pallina?.colore === "luminosa");
 export function nomeVoce(v: Voce) {
   if (v.tipo === "luce") return `Luci ${v.luce}`;
@@ -73,6 +74,8 @@ export const VOCI_PROVA: Voce[] = [
       ["rombo", "corallo"],
     ] as const
   ).map(([forma, colore], i): Voce => ({ id: `p${i}`, tipo: "pallina", pallina: { forma, colore } })),
+  { id: "pd1", tipo: "pallina", pallina: { forma: "tonda", colore: "vermiglio" }, doppione: true },
+  { id: "pd2", tipo: "pallina", pallina: { forma: "stella", colore: "senape" }, doppione: true },
   { id: "po", tipo: "pallina", pallina: { forma: "tonda", colore: "olo" } },
   { id: "pl", tipo: "pallina", pallina: { forma: "cuore", colore: "luminosa" } },
   { id: "l0", tipo: "luce", luce: "rosso" },
@@ -82,16 +85,24 @@ export const VOCI_PROVA: Voce[] = [
 ];
 
 type Fase = "inizia" | "muove" | "fine";
-const COLONNE = 4;
 const AL = 200; // altezza del disegno (la larghezza è 300): la scatola è larga 3 e alta 2
-const CELLA = 86;
 
-export function Scatolone({ voci, aperto, onApri, onTrascina, className }: { voci: Voce[]; aperto: boolean; onApri: () => void; onTrascina?: (fase: Fase, v: Voce, x: number, y: number) => void; className?: string }) {
+// come si dispongono le cose nei quattro scomparti
+const SCOMPARTI = [
+  { nome: "Palline", cols: 3, cw: 44, ch: 52, dim: 38, pad: 8 },
+  { nome: "Luci", cols: 2, cw: 52, ch: 40, dim: 0, pad: 6 },
+  { nome: "Tinsel", cols: 2, cw: 52, ch: 46, dim: 0, pad: 6 },
+  { nome: "Speciali", cols: 2, cw: 52, ch: 46, dim: 40, pad: 6 },
+] as const;
+const catDi = (v: Voce) => (speciale(v) ? 3 : v.tipo === "pallina" ? 0 : v.tipo === "luce" ? 1 : 2);
+
+export function Scatolone({ voci, aperto, onApri, onTrascina, onRegala, className }: { voci: Voce[]; aperto: boolean; onApri: () => void; onTrascina?: (fase: Fase, v: Voce, x: number, y: number) => void; onRegala?: (v: Voce) => void; className?: string }) {
   const [taglio, setTaglio] = useState(aperto ? 1 : 0);
   const svg = useRef<SVGSVGElement>(null);
   const attivo = useRef(false);
   const [trascino, setTrascino] = useState<{ v: Voce; x: number; y: number } | null>(null);
   const [scelta, setScelta] = useState<Voce | null>(null);
+  const [menu, setMenu] = useState(false);
   const drag = useRef<{ v: Voce; partito: boolean; x0: number; y0: number } | null>(null);
 
   const apri = (p: number) => {
@@ -108,35 +119,31 @@ export function Scatolone({ voci, aperto, onApri, onTrascina, className }: { voc
   };
   const yTaglio = 6 + taglio * (AL - 12);
 
-  // disposizione: un cartellino per categoria e poi le sue cose, in una griglia un po' storta (sempre uguale)
-  const layout = useMemo(() => {
-    const cat = (v: Voce) => (speciale(v) ? 3 : v.tipo === "pallina" ? 0 : v.tipo === "luce" ? 1 : 2);
-    const nomi = ["Palline", "Luci", "Tinsel", "Speciali"];
-    const celle: { nota?: string; v?: Voce }[] = [];
-    for (let c = 0; c < 4; c++) {
-      const di = voci.filter((v) => cat(v) === c);
-      if (!di.length) continue;
-      celle.push({ nota: nomi[c] });
-      di.forEach((v) => celle.push({ v }));
+  // disposizione stabile: ogni cosa ha il suo posto nello scomparto, un po' storta (sempre uguale)
+  const posti = useMemo(() => {
+    const rnd = casuale(23);
+    const cont = [0, 0, 0, 0];
+    const out = new Map<string, { c: number; x: number; y: number; rot: number }>();
+    for (const v of voci) {
+      const c = catDi(v);
+      const sc = SCOMPARTI[c];
+      const i = cont[c]++;
+      out.set(v.id, { c, x: sc.pad + ((i % sc.cols) + 0.5) * sc.cw + (rnd() - 0.5) * 6, y: Math.floor(i / sc.cols) * sc.ch + sc.ch / 2 + 6 + (rnd() - 0.5) * 8, rot: (rnd() - 0.5) * (v.tipo === "pallina" ? 50 : 24) });
     }
-    const rnd = casuale(17);
-    return {
-      righe: Math.ceil(celle.length / COLONNE),
-      celle: celle.map((c, i) => ({ ...c, x: 11 + ((i % COLONNE) + 0.5 + (rnd() - 0.5) * 0.4) * (78 / COLONNE), y: Math.floor(i / COLONNE) * CELLA + CELLA / 2 + (rnd() - 0.5) * 22 + 6, rot: (rnd() - 0.5) * (c.nota ? 12 : 56) })),
-    };
+    return { out, righe: cont.map((n, c) => Math.max(1, Math.ceil(n / SCOMPARTI[c].cols))) };
   }, [voci]);
 
-  // trascinare una cosa fuori dallo scatolone
   const giu = (e: React.PointerEvent, v: Voce) => {
     e.currentTarget.setPointerCapture(e.pointerId);
     drag.current = { v, partito: false, x0: e.clientX, y0: e.clientY };
-    setScelta(v);
   };
   const muovi = (e: React.PointerEvent) => {
     const d = drag.current;
     if (!d) return;
     if (!d.partito && Math.hypot(e.clientX - d.x0, e.clientY - d.y0) > 8) {
       d.partito = true;
+      setMenu(false);
+      setScelta(d.v);
       onTrascina?.("inizia", d.v, e.clientX, e.clientY);
     }
     if (d.partito) {
@@ -152,45 +159,54 @@ export function Scatolone({ voci, aperto, onApri, onTrascina, className }: { voc
       setTrascino(null);
       setScelta(null);
     } else if (d) {
-      setScelta((s) => (s?.id === d.v.id ? null : s)); // un tocco fa solo comparire il nome un attimo
-      setTimeout(() => setScelta((s) => (s?.id === d.v.id ? null : s)), 1400);
+      setMenu(false);
+      setScelta((s) => (s?.id === d.v.id ? null : d.v)); // un tocco: compare il nome coi tre puntini
     }
   };
 
   const figura = (v: Voce, dim: number) =>
-    v.tipo === "pallina" ? <PallinaCanvas p={v.pallina!} dimensione={dim} /> : v.tipo === "luce" ? <Luci c={v.luce!} className="h-8 w-[68px]" /> : <TinselSvg colore={v.tinsel!} anello className="h-[54px] w-[68px]" seme={9} />;
+    v.tipo === "pallina" ? <PallinaCanvas p={v.pallina!} dimensione={dim} /> : v.tipo === "luce" ? <Luci c={v.luce!} className="h-6 w-[46px]" /> : <TinselSvg colore={v.tinsel!} anello className="h-[36px] w-[46px]" seme={9} />;
 
   return (
     <div className={`select-none ${className ?? ""}`}>
       <div className="relative aspect-[3/2] w-full">
         {/* il cartone */}
         <div className="absolute inset-0 rounded-[14px] bg-[#a98f62] shadow-[0_6px_0_#8a7248]" />
-        {/* il fondo, con dentro le cose (si scorre se sono tante) */}
-        <div className="absolute inset-[8px] overflow-y-auto overflow-x-hidden rounded-lg bg-[#7a6339] shadow-[inset_0_4px_12px_rgba(0,0,0,.4)]" style={{ touchAction: "pan-y", overscrollBehavior: "contain" }}>
-          <div className="relative" style={{ height: layout.righe * CELLA + 12 }}>
-            {layout.celle.map((c, i) =>
-              c.nota ? (
-                <span key={`n${i}`} className="etichetta-stoffa absolute bg-feltro px-3 py-1 text-[13px] leading-none text-abete shadow-sm" style={{ left: `${c.x}%`, top: c.y, transform: `translate(-50%,-50%) rotate(${c.rot}deg)` }}>
-                  {c.nota}
-                </span>
-              ) : c.v && !c.v.usata ? (
-                <div
-                  key={c.v.id}
-                  className="absolute cursor-grab touch-none"
-                  style={{ left: `${c.x}%`, top: c.y, transform: `translate(-50%,-50%) rotate(${c.rot}deg)`, opacity: trascino?.v.id === c.v.id ? 0.25 : 1 }}
-                  onPointerDown={(e) => giu(e, c.v!)}
-                  onPointerMove={muovi}
-                  onPointerUp={su}
-                  onPointerCancel={su}
-                  role="button"
-                  aria-label={nomeVoce(c.v)}
-                >
-                  <span className="pointer-events-none absolute bottom-[3px] left-1/2 h-1.5 w-9 -translate-x-1/2 rounded-full bg-black/35 blur-[1.5px]" />
-                  <div className="relative">{figura(c.v, 52)}</div>
+        {/* gli scomparti: Palline a sinistra, Luci/Tinsel/Speciali a destra, divisi da strisce di cartone */}
+        <div className="absolute inset-[8px] grid gap-[5px] rounded-lg bg-[#cdb48a] p-[5px]" style={{ gridTemplateColumns: "1.25fr 1fr", gridTemplateRows: "repeat(3, 1fr)" }}>
+          {SCOMPARTI.map((sc, c) => (
+            <div key={sc.nome} className="relative min-h-0 overflow-hidden rounded-md bg-[#7a6339] shadow-[inset_0_3px_8px_rgba(0,0,0,.45)]" style={{ gridColumn: c === 0 ? 1 : 2, gridRow: c === 0 ? "1 / span 3" : c, ["--rows" as string]: 1 }}>
+              <div className="h-full overflow-y-auto overflow-x-hidden" style={{ touchAction: "pan-y", overscrollBehavior: "contain", scrollbarWidth: "none" }}>
+                <div className="relative" style={{ height: Math.max(posti.righe[c] * sc.ch + 12, c === 0 ? 0 : 0), minHeight: "100%" }}>
+                  {/* il cartellino attaccato sul fondo, come un appunto */}
+                  <span className="etichetta-stoffa absolute bottom-1.5 left-2 bg-feltro px-2 py-0.5 text-[11px] leading-none text-abete shadow-sm" style={{ transform: `rotate(${c % 2 ? 3 : -4}deg)` }}>
+                    {sc.nome}
+                  </span>
+                  {voci.map((v) => {
+                    const q = posti.out.get(v.id)!;
+                    if (q.c !== c || v.usata) return null;
+                    return (
+                      <div
+                        key={v.id}
+                        className="absolute cursor-grab touch-none"
+                        style={{ left: q.x, top: q.y, transform: `translate(-50%,-50%) rotate(${q.rot}deg)`, opacity: trascino?.v.id === v.id ? 0.25 : 1 }}
+                        onPointerDown={(e) => giu(e, v)}
+                        onPointerMove={muovi}
+                        onPointerUp={su}
+                        onPointerCancel={su}
+                        role="button"
+                        aria-label={nomeVoce(v)}
+                      >
+                        <span className="pointer-events-none absolute bottom-[2px] left-1/2 h-1.5 w-7 -translate-x-1/2 rounded-full bg-black/35 blur-[1.5px]" />
+                        <div className="relative">{figura(v, sc.dim || 40)}</div>
+                        {v.doppione && <span className="absolute -top-1 -right-1 flex size-4 items-center justify-center rounded-full bg-senape text-[9px] font-bold text-inchiostro shadow">×2</span>}
+                      </div>
+                    );
+                  })}
                 </div>
-              ) : null,
-            )}
-          </div>
+              </div>
+            </div>
+          ))}
         </div>
         {/* le due falde: chiuse coprono tutto, aperte si ripiegano ai lati */}
         {(["sx", "dx"] as const).map((lato) => (
@@ -245,15 +261,38 @@ export function Scatolone({ voci, aperto, onApri, onTrascina, className }: { voc
             <path d="M138 92 l12 14 12 -14" />
           </g>
         </svg>
+        {/* il nome della cosa toccata o trascinata, coi tre puntini */}
+        {scelta && (
+          <div className="absolute inset-x-0 -top-12 z-20 flex flex-col items-center">
+            {menu && (
+              <div className="mb-1 rounded-2xl bg-feltro p-1.5 shadow-lg">
+                <button
+                  disabled={!scelta.doppione}
+                  onClick={() => {
+                    setMenu(false);
+                    setScelta(null);
+                    onRegala?.(scelta);
+                  }}
+                  className="flex min-h-11 items-center gap-2 rounded-xl px-3 text-left text-[15px] text-abete disabled:opacity-45"
+                >
+                  <svg viewBox="0 0 24 24" className="size-5 fill-none stroke-current stroke-2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="9" width="18" height="12" rx="2" /><path d="M12 9v12M3 14h18M12 9c-2-4-6-4-6-1.500S10 9 12 9zm0 0c2-4 6-4 6-1.500S14 9 12 9z" /></svg>
+                  <span>Fai un regalo{!scelta.doppione && <span className="block text-[12px] text-abete/70">solo i doppioni</span>}</span>
+                </button>
+              </div>
+            )}
+            <div className="flex items-center gap-1 rounded-full bg-feltro py-1 pr-1 pl-4 shadow-lg">
+              <span className="text-[15px] font-medium text-abete">{nomeVoce(scelta)}</span>
+              {!trascino && (
+                <button onClick={() => setMenu((m) => !m)} aria-label="Altre azioni" className="flex size-9 items-center justify-center rounded-full text-abete">
+                  <svg viewBox="0 0 24 24" className="size-5 fill-current"><circle cx="5" cy="12" r="2" /><circle cx="12" cy="12" r="2" /><circle cx="19" cy="12" r="2" /></svg>
+                </button>
+              )}
+            </div>
+          </div>
+        )}
       </div>
       {taglio < 1 && <p className="mt-2 text-center text-[14px] text-crema/80">Passa il dito sullo scotch, dall&apos;alto verso il basso.</p>}
-      {/* la cosa che stai trascinando, e il suo nome in una pillola in basso */}
       {trascino && <div className="pointer-events-none fixed z-50 -translate-x-1/2 -translate-y-[70%] drop-shadow-lg" style={{ left: trascino.x, top: trascino.y }}>{figura(trascino.v, 60)}</div>}
-      {scelta && (
-        <div className="pointer-events-none fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+16px)] z-50 flex justify-center">
-          <span className="rounded-full bg-feltro px-4 py-2 text-[15px] font-medium text-abete shadow-lg">{nomeVoce(scelta)}</span>
-        </div>
-      )}
     </div>
   );
 }

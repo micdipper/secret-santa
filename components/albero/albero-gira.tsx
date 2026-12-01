@@ -7,7 +7,7 @@
 // Con "riduci movimento" niente rotazione da sola, inerzia, dondolii o scintillii: l'albero si gira comunque
 // (è il dito a muoverlo) e coi tasti a scatti. Un solo canvas, disegnato solo quando qualcosa si muove.
 import { useEffect, useRef } from "react";
-import { COLORI_LUCI, COLORI_TINSEL, PIANI, type ColoreLuce, type ColoreTinsel, type Pallina } from "@/lib/albero";
+import { CARTE, COLORI_LUCI, COLORI_TINSEL, ETICHETTE, FIOCCHI, PIANI, type ColoreLuce, type ColoreTinsel, type Lettera, type Pallina, type Regalo } from "@/lib/albero";
 import { alone, cimaDi, disegnaPallina } from "./pallina";
 
 export const LARGHEZZA = 300;
@@ -24,6 +24,8 @@ const FILO = 11; // quanto sopra la pallina è attaccato il filo
 
 export type Tipo = "pallina" | "luce" | "tinsel";
 export type Mira = { tipo: Tipo; indice: number };
+export type Toccato = { tipo: Tipo | "lettera" | "regalo"; indice: number };
+export type Mie = { palline: boolean[]; luci: boolean[]; tinsel: boolean[] };
 export type Comandi = {
   dondola: () => void;
   gira: (rad: number) => void;
@@ -36,7 +38,11 @@ export type Props = {
   piani?: number; // 0 = appena piantato … 7 = finito
   decorazioni?: Decorazioni;
   notte?: boolean;
-  mostraPosti?: boolean;
+  posti?: Tipo | "stella" | "tutti" | null; // di cosa mostrare i posti liberi (solo mentre trascini quella cosa)
+  mie?: Mie; // cosa è mio (si riconosce con discrezione)
+  evidenziaMie?: boolean; // le mie cose risaltano, le altre si spengono un po'
+  lettere?: Lettera[];
+  regali?: Regalo[];
   stella?: boolean;
   giraDaSolo?: boolean;
   interattivo?: boolean;
@@ -44,7 +50,7 @@ export type Props = {
   adatta?: boolean; // riempie l'altezza del contenitore invece della larghezza
   ritaglia?: number; // inquadra solo la parte alta quanto serve a un albero di N piani (miniature)
   evidenzia?: Mira | null; // il posto su cui sta per cadere quello che trascini
-  onTocca?: (m: Mira) => void; // tocco su una cosa già appesa
+  onTocca?: (m: Toccato) => void; // tocco su una cosa già appesa
   registraComandi?: (c: Comandi) => void;
   className?: string;
 };
@@ -97,18 +103,143 @@ function posti(ps: Piano[], quanti: number): Posto[] {
   return out;
 }
 
-// Gli otto fili si alternano: luce, tinsel, luce, tinsel… ognuno con la sua quota e il suo passo, tutti nello stesso
-// verso (come una ghirlanda vera): non ce ne sono mai due uguali, e quelli con passo diverso si incrociano.
-type Spec = { y0: number; y1: number; fase: number; passo: number };
+// Le lettere stanno appese ai rami, a mezza altezza dei piani (dal secondo in giù), su tutti i lati.
+const MAX_LETTERE = 14;
+function postiLettere(ps: Piano[]): Posto[] {
+  const out: Posto[] = [];
+  const tier = ps.slice(1);
+  if (!tier.length) return out;
+  for (let k = 0; k < MAX_LETTERE; k++) {
+    const p = tier[k % tier.length];
+    const f = 0.45;
+    const Rs = p.r * (1 - f);
+    out.push({ th: k * 2.39996 + 0.9, Rs, Rb: Rs + 6, y: p.yb - f * H });
+  }
+  return out;
+}
+
+// Un regalo sotto l'albero: carta, fiocco, etichetta di stoffa. (x, y) è il punto d'appoggio, s la larghezza.
+export function disegnaRegalo(ctx: CanvasRenderingContext2D, g: Pick<Regalo, "carta" | "motivo" | "fiocco" | "etichetta" | "perMe">, x: number, y: number, s: number, buio = false) {
+  const w = s;
+  const h = s * 0.8;
+  const t = s * 0.24;
+  const carta = CARTE[g.carta];
+  ctx.save();
+  if (buio) ctx.globalAlpha = 0.55;
+  ctx.fillStyle = "rgba(0,0,0,.25)";
+  ctx.beginPath();
+  ctx.ellipse(x + 2, y + 1, w * 0.62, w * 0.14, 0, 0, 7);
+  ctx.fill();
+  if (g.perMe) {
+    // un regalo per me: un chiarore dorato (c'è qualcosa da aprire)
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+    ctx.globalAlpha = 0.7;
+    ctx.drawImage(alone("#ffd45a"), x - w * 1.1, y - h - w * 0.7, w * 2.2, w * 2.2);
+    ctx.restore();
+  }
+  // faccia davanti
+  ctx.fillStyle = carta;
+  ctx.fillRect(x - w / 2, y - h, w, h);
+  ctx.strokeStyle = "rgba(0,0,0,.2)";
+  ctx.lineWidth = 0.8;
+  ctx.strokeRect(x - w / 2, y - h, w, h);
+  // motivo
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(x - w / 2, y - h, w, h);
+  ctx.clip();
+  ctx.fillStyle = "rgba(255,255,255,.55)";
+  ctx.strokeStyle = "rgba(255,255,255,.5)";
+  ctx.lineWidth = Math.max(0.8, s * 0.05);
+  if (g.motivo === "pois") {
+    for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) {
+      ctx.beginPath();
+      ctx.arc(x - w / 2 + w * (0.17 + i * 0.33 + (j % 2) * 0.16), y - h + h * (0.17 + j * 0.33), s * 0.05, 0, 7);
+      ctx.fill();
+    }
+  } else if (g.motivo === "righe") {
+    for (let i = -2; i < 6; i++) {
+      ctx.beginPath();
+      ctx.moveTo(x - w / 2 + i * s * 0.2, y);
+      ctx.lineTo(x - w / 2 + i * s * 0.2 + h, y - h);
+      ctx.stroke();
+    }
+  } else if (g.motivo === "stelle") {
+    for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) {
+      const cx = x - w / 2 + w * (0.2 + i * 0.3 + (j % 2) * 0.15);
+      const cy = y - h + h * (0.28 + j * 0.42);
+      const r = s * 0.07;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - r);
+      ctx.quadraticCurveTo(cx, cy, cx + r, cy);
+      ctx.quadraticCurveTo(cx, cy, cx, cy + r);
+      ctx.quadraticCurveTo(cx, cy, cx - r, cy);
+      ctx.quadraticCurveTo(cx, cy, cx, cy - r);
+      ctx.fill();
+    }
+  }
+  ctx.restore();
+  // faccia sopra
+  ctx.fillStyle = carta;
+  ctx.beginPath();
+  ctx.moveTo(x - w / 2, y - h);
+  ctx.lineTo(x + w / 2, y - h);
+  ctx.lineTo(x + w / 2 - t * 0.5, y - h - t);
+  ctx.lineTo(x - w / 2 + t * 0.5, y - h - t);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = "rgba(255,255,255,.28)";
+  ctx.fill();
+  ctx.stroke();
+  // nastro: in verticale, in orizzontale e sopra
+  const nastro = FIOCCHI[g.fiocco];
+  ctx.fillStyle = nastro;
+  ctx.fillRect(x - w * 0.09, y - h, w * 0.18, h);
+  ctx.fillRect(x - w / 2, y - h * 0.56, w, h * 0.17);
+  ctx.beginPath();
+  ctx.moveTo(x - w * 0.09, y - h);
+  ctx.lineTo(x + w * 0.09, y - h);
+  ctx.lineTo(x + w * 0.07, y - h - t);
+  ctx.lineTo(x - w * 0.07, y - h - t);
+  ctx.closePath();
+  ctx.fill();
+  // fiocco
+  ctx.beginPath();
+  ctx.ellipse(x - w * 0.15, y - h - t * 0.7, w * 0.16, w * 0.09, -0.5, 0, 7);
+  ctx.ellipse(x + w * 0.15, y - h - t * 0.7, w * 0.16, w * 0.09, 0.5, 0, 7);
+  ctx.fill();
+  ctx.strokeStyle = "rgba(0,0,0,.25)";
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(x, y - h - t * 0.65, w * 0.065, 0, 7);
+  ctx.fill();
+  // etichetta di stoffa appesa all'angolo davanti
+  ctx.save();
+  ctx.translate(x + w * 0.3, y - h * 0.42);
+  ctx.rotate(0.16);
+  ctx.fillStyle = ETICHETTE[g.etichetta];
+  ctx.fillRect(-w * 0.17, 0, w * 0.34, w * 0.22);
+  ctx.strokeStyle = g.etichetta === "abete" || g.etichetta === "vermiglio" ? "rgba(243,232,207,.8)" : "rgba(44,74,50,.55)";
+  ctx.lineWidth = 0.7;
+  ctx.setLineDash([2, 1.6]);
+  ctx.strokeRect(-w * 0.14, w * 0.03, w * 0.28, w * 0.16);
+  ctx.restore();
+  ctx.restore();
+}
+
+// Gli otto fili si alternano: luce, tinsel, luce, tinsel… e ALTERNANO ANCHE IL VERSO (sia le luci sia i tinsel ne hanno
+// di entrambi): ognuno ha la sua quota, la sua fase e il suo passo, non ce ne sono mai due uguali e si incrociano.
+type Spec = { y0: number; y1: number; fase: number; passo: number; verso: 1 | -1 };
 const SPEC: Spec[] = [
-  { y0: 0.02, y1: 0.46, fase: 0.0, passo: 0.5 }, // luce 1
-  { y0: 0.1, y1: 0.6, fase: 1.0, passo: 0.64 }, // tinsel 1
-  { y0: 0.3, y1: 0.74, fase: 2.1, passo: 0.5 }, // luce 2
-  { y0: 0.4, y1: 0.9, fase: 3.2, passo: 0.64 }, // tinsel 2
-  { y0: 0.52, y1: 0.97, fase: 4.3, passo: 0.5 }, // luce 3
-  { y0: 0.0, y1: 0.4, fase: 5.4, passo: 0.64 }, // tinsel 3
-  { y0: 0.62, y1: 0.97, fase: 0.7, passo: 0.56 }, // luce 4
-  { y0: 0.22, y1: 0.68, fase: 2.9, passo: 0.56 }, // tinsel 4
+  { y0: 0.02, y1: 0.46, fase: 0.0, passo: 0.5, verso: 1 }, // luce 1
+  { y0: 0.1, y1: 0.6, fase: 1.0, passo: 0.64, verso: -1 }, // tinsel 1
+  { y0: 0.3, y1: 0.74, fase: 2.1, passo: 0.5, verso: -1 }, // luce 2
+  { y0: 0.4, y1: 0.9, fase: 3.2, passo: 0.64, verso: 1 }, // tinsel 2
+  { y0: 0.52, y1: 0.97, fase: 4.3, passo: 0.5, verso: 1 }, // luce 3
+  { y0: 0.0, y1: 0.4, fase: 5.4, passo: 0.64, verso: -1 }, // tinsel 3
+  { y0: 0.62, y1: 0.97, fase: 0.7, passo: 0.56, verso: -1 }, // luce 4
+  { y0: 0.22, y1: 0.68, fase: 2.9, passo: 0.56, verso: 1 }, // tinsel 4
 ];
 type Campione = { y: number; a: number; R: number };
 type Setola = { i: number; dR: number; da: number; dy: number; c: 0 | 1 | 2 };
@@ -122,7 +253,7 @@ function sentiero(ps: Piano[], s: Spec, extra: number, setole: boolean, seme: nu
   const cam: Campione[] = [];
   for (let i = 0; i < n; i++) {
     const y = y0 + ((y1 - y0) * i) / (n - 1);
-    cam.push({ y, a: s.fase - (s.passo / 60) * (yBasso - y) * Math.PI * 2, R: raggioOrli(ps, y) + extra });
+    cam.push({ y, a: s.fase - s.verso * (s.passo / 60) * (yBasso - y) * Math.PI * 2, R: raggioOrli(ps, y) + extra });
   }
   const rnd = casuale(seme);
   const set: Setola[] = [];
@@ -149,14 +280,14 @@ function sentiero(ps: Piano[], s: Spec, extra: number, setole: boolean, seme: nu
 }
 
 // ---------------------------------------------------------------- il componente
-export default function AlberoGira({ piani = PIANI, decorazioni, notte = false, mostraPosti = true, stella = false, giraDaSolo = false, interattivo = true, riduciMovimento = false, adatta = false, ritaglia, evidenzia = null, onTocca, registraComandi, className }: Props) {
+export default function AlberoGira({ piani = PIANI, decorazioni, notte = false, posti: mostraPosti = null, mie, evidenziaMie = false, lettere, regali, stella = false, giraDaSolo = false, interattivo = true, riduciMovimento = false, adatta = false, ritaglia, evidenzia = null, onTocca, registraComandi, className }: Props) {
   const ref = useRef<HTMLCanvasElement>(null);
-  const prop = useRef({ piani, decorazioni, notte, mostraPosti, stella, giraDaSolo, riduciMovimento, evidenzia, onTocca });
+  const prop = useRef({ piani, decorazioni, notte, mostraPosti, mie, evidenziaMie, lettere, regali, stella, giraDaSolo, riduciMovimento, evidenzia, onTocca });
   const richiedi = useRef<() => void>(() => {});
   useEffect(() => {
-    prop.current = { piani, decorazioni, notte, mostraPosti, stella, giraDaSolo, riduciMovimento, evidenzia, onTocca };
+    prop.current = { piani, decorazioni, notte, mostraPosti, mie, evidenziaMie, lettere, regali, stella, giraDaSolo, riduciMovimento, evidenzia, onTocca };
     richiedi.current();
-  }, [piani, decorazioni, notte, mostraPosti, stella, giraDaSolo, riduciMovimento, evidenzia, onTocca]);
+  }, [piani, decorazioni, notte, mostraPosti, mie, evidenziaMie, lettere, regali, stella, giraDaSolo, riduciMovimento, evidenzia, onTocca]);
 
   const alto = ritaglia !== undefined ? Math.max(-SOPRA, BASE_Y - Math.max(0, ritaglia - 1) * PASSO - H - 30) : -SOPRA;
 
@@ -170,9 +301,9 @@ export default function AlberoGira({ piani = PIANI, decorazioni, notte = false, 
     let vang: number[] = [];
     let raf = 0;
     let ultimo = 0;
-    let cache: { piani: number; quanti: number; ps: Piano[]; slot: Posto[]; sent: Sentiero[] } | null = null;
+    let cache: { piani: number; quanti: number; ps: Piano[]; slot: Posto[]; lett: Posto[]; sent: Sentiero[] } | null = null;
     // dove sono finite le cose all'ultimo disegno (per trovare il posto sotto il dito e i tocchi)
-    const visti: { slot: { x: number; y: number; z: number }[]; fili: { x: number; y: number; z: number }[][] } = { slot: [], fili: [] };
+    const visti: { slot: { x: number; y: number; z: number }[]; fili: { x: number; y: number; z: number }[][]; regali: { x: number; y: number; z: number }[]; lettere: { x: number; y: number; z: number }[] } = { slot: [], fili: [], regali: [], lettere: [] };
 
     const geometria = () => {
       const { piani: n, decorazioni: d } = prop.current;
@@ -180,7 +311,7 @@ export default function AlberoGira({ piani = PIANI, decorazioni, notte = false, 
       if (!cache || cache.piani !== n || cache.quanti !== quanti) {
         const ps = pianiDi(n);
         const sent = d && n > 0 ? SPEC.map((s, i) => sentiero(ps, s, i % 2 ? 6 : 5, i % 2 === 1, 11 + i * 29)) : [];
-        cache = { piani: n, quanti, ps, slot: n > 0 && quanti ? posti(ps, quanti) : [], sent };
+        cache = { piani: n, quanti, ps, slot: n > 0 && quanti ? posti(ps, quanti) : [], lett: n > 1 ? postiLettere(ps) : [], sent };
         ang = new Array(quanti).fill(0);
         vang = new Array(quanti).fill(0);
       }
@@ -219,18 +350,30 @@ export default function AlberoGira({ piani = PIANI, decorazioni, notte = false, 
       ctx.stroke();
     };
     const posto = (s: Sentiero, P: { x: number; y: number }[], dietro: boolean, crema: string, forte: boolean, tinsel: boolean) => {
-      ctx.strokeStyle = forte ? "#ffcf4a" : crema;
-      ctx.lineWidth = forte ? 3.4 : tinsel ? 2.2 : 1.5;
       ctx.lineCap = "round";
+      if (forte) {
+        // il filo dove cadrà: un alone largo e una linea piena e luminosa
+        ctx.strokeStyle = "rgba(255,207,74,.38)";
+        ctx.lineWidth = 12;
+        tratto(s, P, dietro);
+        ctx.strokeStyle = "#ffe48a";
+        ctx.lineWidth = 4.2;
+        tratto(s, P, dietro);
+        return;
+      }
+      ctx.strokeStyle = crema;
+      ctx.lineWidth = tinsel ? 2.4 : 1.7;
       ctx.setLineDash(tinsel ? [1.5, 6] : [4, 5]);
       tratto(s, P, dietro);
       ctx.setLineDash([]);
     };
-    const disegnaLuci = (s: Sentiero, P: { x: number; y: number; z: number }[], colore: ColoreLuce | null | undefined, vediPosti: boolean, dietro: boolean, buio: boolean, crema: string, forte: boolean) => {
+    const disegnaLuci = (s: Sentiero, P: { x: number; y: number; z: number }[], colore: ColoreLuce | null | undefined, vediPosti: boolean, dietro: boolean, buio: boolean, crema: string, forte: boolean, mia = false, spento = false) => {
       if (!colore) {
         if (vediPosti || forte) posto(s, P, dietro, crema, forte, false);
         return;
       }
+      ctx.save();
+      if (spento) ctx.globalAlpha = 0.4;
       ctx.strokeStyle = buio ? "#0b130d" : "#1c241d";
       ctx.lineWidth = 1.3;
       tratto(s, P, dietro);
@@ -252,16 +395,25 @@ export default function AlberoGira({ piani = PIANI, decorazioni, notte = false, 
         ctx.ellipse(P[i].x, P[i].y + 3, 2.7 * sc, 3.4 * sc, 0, 0, 7);
         ctx.fill();
         ctx.stroke();
+        if (mia) {
+          // le mie: un anellino dorato, sottile
+          ctx.strokeStyle = "rgba(255,212,90,.85)";
+          ctx.lineWidth = 0.9;
+          ctx.beginPath();
+          ctx.ellipse(P[i].x, P[i].y + 3, 5.6 * sc, 6.4 * sc, 0, 0, 7);
+          ctx.stroke();
+        }
       }
+      ctx.restore();
     };
-    const disegnaTinsel = (s: Sentiero, P: { x: number; y: number; z: number }[], colore: ColoreTinsel | null | undefined, vediPosti: boolean, dietro: boolean, buio: boolean, crema: string, forte: boolean) => {
+    const disegnaTinsel = (s: Sentiero, P: { x: number; y: number; z: number }[], colore: ColoreTinsel | null | undefined, vediPosti: boolean, dietro: boolean, buio: boolean, crema: string, forte: boolean, mia = false, spento = false) => {
       if (!colore) {
         if (vediPosti || forte) posto(s, P, dietro, crema, forte, true);
         return;
       }
       const hex = COLORI_TINSEL[colore];
       ctx.save();
-      ctx.globalAlpha = buio ? 0.5 : 1;
+      ctx.globalAlpha = (buio ? 0.5 : 1) * (spento ? 0.4 : 1);
       ctx.lineCap = "round";
       ctx.strokeStyle = "rgba(0,0,0,.3)";
       ctx.lineWidth = 4.5;
@@ -269,6 +421,14 @@ export default function AlberoGira({ piani = PIANI, decorazioni, notte = false, 
       ctx.strokeStyle = hex;
       ctx.lineWidth = 3.4;
       tratto(s, P, dietro);
+      if (mia) {
+        // il mio: un filo dorato sottile che corre lungo il tinsel
+        ctx.strokeStyle = "rgba(255,212,90,.9)";
+        ctx.lineWidth = 0.9;
+        ctx.setLineDash([2, 4]);
+        tratto(s, P, dietro, 0, -3.4);
+        ctx.setLineDash([]);
+      }
       const colori = [hex, "#00000055", "#ffffffcc"];
       ctx.lineWidth = 1.1;
       for (const c of [0, 1, 2] as const) {
@@ -289,7 +449,11 @@ export default function AlberoGira({ piani = PIANI, decorazioni, notte = false, 
     };
 
     const disegna = (ora: number) => {
-      const { piani: n, decorazioni: d, notte: buio, mostraPosti: vediPosti, stella: conStella, riduciMovimento: fermo, evidenzia: mira } = prop.current;
+      const { piani: n, decorazioni: d, notte: buio, mostraPosti: posti, mie, evidenziaMie: soloMie, lettere, regali, stella: conStella, riduciMovimento: fermo, evidenzia: mira } = prop.current;
+      const vP = posti === "tutti" || posti === "pallina";
+      const vL = posti === "tutti" || posti === "luce";
+      const vT = posti === "tutti" || posti === "tinsel";
+      const vS = posti === "tutti" || posti === "stella";
       const g = geometria();
       ctx.setTransform(dpr * k, 0, 0, dpr * k, 0, -alto * dpr * k);
       ctx.clearRect(0, alto, LARGHEZZA, ALTEZZA - alto);
@@ -300,6 +464,15 @@ export default function AlberoGira({ piani = PIANI, decorazioni, notte = false, 
       ctx.beginPath();
       ctx.ellipse(CX, ALTEZZA - 12, 118, 11, 0, 0, 7);
       ctx.fill();
+      // i regali sotto l'albero (quelli dietro al vaso prima, quelli davanti dopo l'albero)
+      const regaliPos = (regali ?? []).slice(0, 10).map((r, i) => {
+        const a = i * 2.39996 + 0.5;
+        const R = 92 + (i % 2) * 20;
+        const pr = proietta(R, a, ALTEZZA - 20);
+        return { r, i, ...pr, sc: 0.85 + 0.15 * pr.z };
+      });
+      visti.regali = regaliPos.map((g) => ({ x: g.x, y: g.y - 12, z: g.z }));
+      for (const g of regaliPos.filter((g) => g.z < 0)) disegnaRegalo(ctx, g.r, g.x, g.y, 30 * g.sc, buio);
       ctx.fillStyle = buio ? "#3b2c1a" : "#8a6b3f";
       ctx.fillRect(CX - 6, BASE_Y - 4, 12, 22);
       if (n === 0) {
@@ -357,6 +530,59 @@ export default function AlberoGira({ piani = PIANI, decorazioni, notte = false, 
         return { i, p, ...pr, ax: at.x, ay: at.y };
       });
       visti.slot = sl.map((s) => ({ x: s.x, y: s.y, z: s.z }));
+      const lt = (lettere ?? []).slice(0, MAX_LETTERE).map((l, i) => {
+        const p = g.lett[i];
+        if (!p) return null;
+        const pr = proietta(p.Rb, p.th, p.y + 5);
+        const at = proietta(p.Rs, p.th, p.y - 7);
+        return { l, i, ...pr, ax: at.x, ay: at.y };
+      });
+      visti.lettere = lt.map((q) => (q ? { x: q.x, y: q.y, z: q.z } : { x: -999, y: -999, z: -1 }));
+      const letterePass = (dietro: boolean) => {
+        for (const q of lt) {
+          if (!q || (dietro ? q.z >= 0 : q.z < 0)) continue;
+          const sc = 0.85 + 0.15 * q.z;
+          ctx.save();
+          if (soloMie && !q.l.mia && !q.l.perMe) ctx.globalAlpha = 0.4;
+          if (q.l.perMe) {
+            ctx.save();
+            ctx.globalCompositeOperation = "lighter";
+            ctx.globalAlpha = 0.8;
+            ctx.drawImage(alone("#ffd45a"), q.x - 20 * sc, q.y - 20 * sc, 40 * sc, 40 * sc);
+            ctx.restore();
+          }
+          ctx.strokeStyle = q.l.mia ? "#ffd45a" : "rgba(243,232,207,.9)";
+          ctx.lineWidth = q.l.mia ? 1.2 : 0.9;
+          ctx.beginPath();
+          ctx.moveTo(q.ax, q.ay);
+          ctx.lineTo(q.x, q.y - 5.5 * sc);
+          ctx.stroke();
+          // la busta
+          ctx.fillStyle = "#f8efd8";
+          ctx.strokeStyle = "#b59a6a";
+          ctx.lineWidth = 0.9;
+          ctx.fillRect(q.x - 8 * sc, q.y - 5.5 * sc, 16 * sc, 11 * sc);
+          ctx.strokeRect(q.x - 8 * sc, q.y - 5.5 * sc, 16 * sc, 11 * sc);
+          ctx.beginPath();
+          ctx.moveTo(q.x - 8 * sc, q.y - 5.5 * sc);
+          ctx.lineTo(q.x, q.y + 1 * sc);
+          ctx.lineTo(q.x + 8 * sc, q.y - 5.5 * sc);
+          ctx.stroke();
+          // sigillo vermiglio e l'etichetta col nome del destinatario, appesa sotto
+          ctx.fillStyle = "#e5481e";
+          ctx.beginPath();
+          ctx.arc(q.x, q.y + 0.5 * sc, 1.8 * sc, 0, 7);
+          ctx.fill();
+          ctx.fillStyle = q.l.perMe ? "#e5481e" : "#f1e4c8";
+          ctx.fillRect(q.x - 6 * sc, q.y + 7 * sc, 12 * sc, 5.5 * sc);
+          ctx.strokeStyle = q.l.perMe ? "rgba(243,232,207,.9)" : "rgba(44,74,50,.6)";
+          ctx.lineWidth = 0.6;
+          ctx.setLineDash([1.5, 1.2]);
+          ctx.strokeRect(q.x - 5 * sc, q.y + 8 * sc, 10 * sc, 3.5 * sc);
+          ctx.setLineDash([]);
+          ctx.restore();
+        }
+      };
       const luci = d?.luci ?? [];
       const tins = d?.tinsel ?? [];
       const filiPass = (dietro: boolean) => {
@@ -364,8 +590,9 @@ export default function AlberoGira({ piani = PIANI, decorazioni, notte = false, 
           const luce = i % 2 === 0;
           const idx = i >> 1;
           const forte = !!mira && mira.tipo === (luce ? "luce" : "tinsel") && mira.indice === idx;
-          if (luce) disegnaLuci(s, Pf[i], luci[idx], vediPosti, dietro, buio, crema, forte);
-          else disegnaTinsel(s, Pf[i], tins[idx], vediPosti, dietro, buio, crema, forte);
+          const mia = !!(luce ? mie?.luci[idx] : mie?.tinsel[idx]);
+          if (luce) disegnaLuci(s, Pf[i], luci[idx], vL, dietro, buio, crema, forte, mia, soloMie && !mia);
+          else disegnaTinsel(s, Pf[i], tins[idx], vT, dietro, buio, crema, forte, mia, soloMie && !mia);
         });
       };
       const pallinePass = (dietro: boolean) => {
@@ -375,12 +602,24 @@ export default function AlberoGira({ piani = PIANI, decorazioni, notte = false, 
           const sc = 0.82 + 0.18 * s.z;
           const forte = !!mira && mira.tipo === "pallina" && mira.indice === s.i;
           if (pal) {
+            const mia = !!mie?.palline[s.i];
+            ctx.save();
+            if (soloMie && !mia) ctx.globalAlpha = 0.4;
             const sw = ang[s.i] ?? 0;
             const bx = s.x + Math.sin(sw) * 14 * sc;
             const by = s.y - (1 - Math.cos(sw)) * 6;
             // il filo dal fianco dell'albero al cappuccio
-            ctx.strokeStyle = "rgba(243,232,207,.9)";
-            ctx.lineWidth = 0.9;
+            if (mia) {
+              // le mie: un chiarore caldo dietro e il filo dorato (discreto, ma si riconosce)
+              ctx.save();
+              ctx.globalCompositeOperation = "lighter";
+              ctx.globalAlpha = soloMie ? 0.9 : 0.55;
+              const gs = RP * sc * (soloMie ? 4.4 : 3.4);
+              ctx.drawImage(alone("#ffd45a"), bx - gs / 2, by - gs / 2, gs, gs);
+              ctx.restore();
+            }
+            ctx.strokeStyle = mia ? "#ffd45a" : "rgba(243,232,207,.9)";
+            ctx.lineWidth = mia ? 1.2 : 0.9;
             ctx.beginPath();
             ctx.moveTo(s.ax, s.ay);
             ctx.lineTo(bx, by - cimaDi(pal.forma) * RP * sc - RP * 0.45 * sc);
@@ -390,7 +629,8 @@ export default function AlberoGira({ piani = PIANI, decorazioni, notte = false, 
             ctx.arc(s.ax, s.ay, 1.6, 0, 7);
             ctx.fill();
             disegnaPallina(ctx, pal, bx, by, RP * sc, { ora: fermo ? 1200 : ora, fase: s.i * 0.37, buio, filo: false });
-          } else if (vediPosti || forte) {
+            ctx.restore();
+          } else if (vP || forte) {
             if (dietro) continue;
             ctx.strokeStyle = forte ? "#ffcf4a" : crema;
             ctx.lineWidth = forte ? 2.6 : 1.4;
@@ -406,6 +646,7 @@ export default function AlberoGira({ piani = PIANI, decorazioni, notte = false, 
       };
       filiPass(true);
       pallinePass(true);
+      letterePass(true);
 
       // ----- corpo: i piani, dal basso in alto
       const verdi = buio ? ["#16301d", "#122818"] : ["#3f7d4a", "#356e41"];
@@ -444,8 +685,10 @@ export default function AlberoGira({ piani = PIANI, decorazioni, notte = false, 
         ctx.lineDashOffset = 0;
       }
 
+      for (const g of regaliPos.filter((g) => g.z >= 0)) disegnaRegalo(ctx, { ...g.r }, g.x, g.y, 30 * g.sc, buio);
       filiPass(false);
       pallinePass(false);
+      letterePass(false);
 
       // stella in cima
       if (n > 0) {
@@ -478,7 +721,7 @@ export default function AlberoGira({ piani = PIANI, decorazioni, notte = false, 
           ctx.beginPath();
           ctx.arc(CX, cy, 5.5, 0, 7);
           ctx.fill();
-        } else if (vediPosti && d) {
+        } else if (vS && d) {
           ctx.strokeStyle = buio ? "#8fb299" : "#2a5a34";
           ctx.lineWidth = 1.6;
           ctx.setLineDash([3, 3]);
@@ -583,10 +826,18 @@ export default function AlberoGira({ piani = PIANI, decorazioni, notte = false, 
       return meglio;
     };
     // cosa c'è appeso sotto il dito (per toglierlo)
-    const cosaTocchi = (cx: number, cy: number): Mira | null => {
+    const cosaTocchi = (cx: number, cy: number): Toccato | null => {
       const p = logico(cx, cy);
       const d = prop.current.decorazioni;
-      let migliore: Mira | null = null;
+      let migliore: Toccato | null = null;
+      visti.regali.forEach((r, i) => {
+        if (Math.hypot(r.x - p.x, r.y - p.y) < 17) migliore = { tipo: "regalo", indice: i };
+      });
+      if (migliore) return migliore;
+      visti.lettere.forEach((r, i) => {
+        if (r.z >= 0 && Math.hypot(r.x - p.x, r.y + 3 - p.y) < 12) migliore = { tipo: "lettera", indice: i };
+      });
+      if (migliore) return migliore;
       let dist = RP + 6;
       visti.slot.forEach((s, i) => {
         if (s.z < 0 || !d?.palline[i]) return;

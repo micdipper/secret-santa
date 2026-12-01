@@ -153,7 +153,7 @@ export default function ProvaAlbero() {
         {/* 5. L'albero che ruota */}
         <Sezione numero="5" titolo="L'albero che gira" nota="Trascina a destra e a sinistra: palline, luci e tinsel girano attorno all'albero, i posti (cerchietti) sono su tutti i lati. Girando, o scuotendo il telefono, le palline dondolano. Luci e tinsel fanno spirali in versi opposti e si incrociano.">
           <Pannello notte={notte}>
-            <AlberoGira piani={PIANI} decorazioni={decorazioni} notte={notte} stella={stella} mostraPosti={posti} giraDaSolo={giraDaSolo} riduciMovimento={fermo} registraComandi={(c) => (comandi.current = c)} />
+            <AlberoGira piani={PIANI} decorazioni={decorazioni} notte={notte} stella={stella} posti={posti ? "tutti" : null} giraDaSolo={giraDaSolo} riduciMovimento={fermo} registraComandi={(c) => (comandi.current = c)} />
           </Pannello>
           <div className="mt-3 flex justify-center gap-4">
             <TastoTondo etichetta="Gira a sinistra" onClick={() => comandi.current?.ruota(-Math.PI / 4)} icona={<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" /></svg>} />

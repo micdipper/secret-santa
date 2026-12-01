@@ -46,3 +46,22 @@ export type FormaPallina = "tonda" | "goccia" | "stella" | "cuore" | "campana" |
 export type Pallina = { forma: FormaPallina; colore: ColorePallina | "olo" | "luminosa" };
 export const FORME: FormaPallina[] = ["tonda", "goccia", "stella", "cuore", "campana", "rombo", "fiocco", "ghiacciolo", "pigna"];
 export const COLORI: ColorePallina[] = Object.keys(COLORI_PALLINE) as ColorePallina[];
+
+// Lettere e regali (si vedono sull'albero: le lettere appese ai rami, i regali sotto, con l'etichetta di chi li riceve)
+export type Lettera = { id: string; per: string; mia?: boolean; perMe?: boolean };
+export const CARTE = { vermiglio: "#e5481e", abete: "#2f6b3d", senape: "#e9a81c", rosa: "#f4a9c4", crema: "#f3e8cf", azzurro: "#7fb8d8", lilla: "#b79be0", kraft: "#cdb48a" } as const;
+export const FIOCCHI = { oro: "#e4b43a", argento: "#cfd6dc", vermiglio: "#c9341a", crema: "#fff6df", abete: "#245a31", rosa: "#ee86ab" } as const;
+export const ETICHETTE = { crema: "#f3e8cf", vermiglio: "#e5481e", senape: "#e9a81c", rosa: "#f4a9c4", abete: "#2c4a32" } as const;
+export type MotivoCarta = "tinta" | "pois" | "righe" | "stelle";
+export type Regalo = {
+  id: string;
+  per: string; // nome di chi lo riceve (sull'etichetta)
+  mio?: boolean; // l'ho fatto io
+  perMe?: boolean; // è per me: solo io posso aprirlo
+  carta: keyof typeof CARTE;
+  motivo: MotivoCarta;
+  fiocco: keyof typeof FIOCCHI;
+  etichetta: keyof typeof ETICHETTE;
+  firma?: string; // se vuota il regalo è anonimo
+  disegno?: string; // lo scarabocchio sulla carta (immagine)
+};
