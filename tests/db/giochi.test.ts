@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { GIOCHI, REGOLE_SERVER, TENTATIVI } from "../../lib/giochi/elenco";
 import { admin, come, comeAlle, giorno, gruppoConMembri, idMembroDi, nuovoUtente, orario, piuSecondi } from "./aiuti";
 
@@ -26,6 +26,21 @@ const gioca = (g: G, utente: string, gioco: number, secondi: number, punti: numb
   expect(f.ok, f.err).toBe(true);
   return JSON.parse(f.out) as { valida: boolean; score: number; record: boolean; migliore: number; posizione: number; rimasti: number };
 };
+
+// In produzione l'interruttore può essere acceso (manutenzione): per questi test i giochi sono aperti.
+const interruttore = (v: number) => admin(`update private.impostazioni set valore = ${v} where chiave = 'giochi_manutenzione'`);
+beforeAll(() => interruttore(0));
+afterAll(() => interruttore(1));
+
+describe("manutenzione: l'interruttore blocca ogni partita", () => {
+  it("con l'interruttore acceso start_game_run risponde GIOCHI_MANUTENZIONE, spento si gioca", () => {
+    const g = gruppoGiochi(3);
+    interruttore(1);
+    expect(inizia(g, g.utenti[1], 1, g.mezzogiorno(1)).err).toContain("GIOCHI_MANUTENZIONE");
+    interruttore(0);
+    expect(inizia(g, g.utenti[1], 1, g.mezzogiorno(1)).ok).toBe(true);
+  });
+});
 
 describe("i giochi esistono solo con la data giusta", () => {
   it("un gruppo senza data, o con lo scambio a meno di 6 giorni, non ha i giochi", () => {
