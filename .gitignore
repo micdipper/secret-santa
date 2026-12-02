@@ -153,6 +153,10 @@ vite.config.ts.timestamp-*
 next-env.d.ts
 *.pem
 .DS_Store
+
+# test
+/test-results/
+/playwright-report/
 foto-giochi/
 foto-disponibilita/
 foto-collaudo/

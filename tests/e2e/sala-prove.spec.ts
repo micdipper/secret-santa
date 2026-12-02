@@ -1,0 +1,113 @@
+import { expect, test, type Page } from "@playwright/test";
+import { DOMANDE_PREDEFINITE, TOTEM_PREDEFINITI, type Punti } from "../../lib/totem";
+
+// Pagine che non hanno bisogno di accesso né di database: si provano sempre.
+
+test("la home si apre in italiano e senza scorrimento orizzontale", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Secret Santa" })).toBeVisible();
+  const larghezze = await page.evaluate(() => ({ doc: document.documentElement.scrollWidth, finestra: window.innerWidth }));
+  expect(larghezze.doc).toBeLessThanOrEqual(larghezze.finestra);
+});
+
+test("la home ha il tasto per creare un gruppo", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("link", { name: "Crea un gruppo" })).toBeVisible();
+});
+
+test("il manifest PWA è valido", async ({ request }) => {
+  const r = await request.get("/manifest.webmanifest");
+  expect(r.ok()).toBe(true);
+  const m = await r.json();
+  expect(m.name).toBeTruthy();
+  expect(m.display).toBe("standalone");
+  expect(m.icons.length).toBeGreaterThan(0);
+});
+
+test("una pagina che non esiste dà 404", async ({ request }) => {
+  const r = await request.get("/questa-pagina-non-esiste");
+  expect(r.status()).toBe(404);
+});
+
+test("la sala prove elenca le prove e i tasti sono abbastanza grandi per il dito (≥ 44px)", async ({ page }) => {
+  await page.goto("/prove");
+  await expect(page.getByRole("heading", { name: "Sala prove" })).toBeVisible();
+  const tasti = page.getByRole("link", { name: "Prova", exact: true });
+  expect(await tasti.count()).toBeGreaterThanOrEqual(6);
+  for (const t of await tasti.all()) {
+    const box = await t.boundingBox();
+    expect(box!.height).toBeGreaterThanOrEqual(44);
+  }
+});
+
+// Risponde a tutte le domande scegliendo, per ognuna, la risposta con quel punteggio (l'ordine sul telefono è mescolato).
+async function rispondiSempre(page: Page, punti: Punti) {
+  await page.getByRole("button", { name: "Iniziamo" }).click();
+  for (let i = 0; i < DOMANDE_PREDEFINITE.length; i++) {
+    await expect(page.getByText(`${i + 1} di 6`)).toBeVisible();
+    await page.getByRole("button", { name: DOMANDE_PREDEFINITE[i].risposte[punti], exact: true }).click();
+  }
+}
+
+test("sondaggio totem: tutte le risposte +2 → L'avvocato", async ({ page }) => {
+  await page.goto("/prove/sondaggio");
+  await rispondiSempre(page, "2");
+  await expect(page.getByText("Il tuo totem è…")).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByText(TOTEM_PREDEFINITI.IMPEGNO_ALTO_ESIGENTE.nome).first()).toBeVisible();
+  await expect(page.getByRole("button", { name: "Rifai la prova" })).toBeVisible({ timeout: 10_000 });
+});
+
+test("sondaggio totem: tutte le risposte −2 → Autogrill core", async ({ page }) => {
+  await page.goto("/prove/sondaggio");
+  await rispondiSempre(page, "-2");
+  await expect(page.getByText(TOTEM_PREDEFINITI.IMPEGNO_BASSO_RICEVE_TUTTO.nome).first()).toBeVisible({ timeout: 10_000 });
+});
+
+test("sondaggio totem: non si vedono mai punti, parametri o nomi dei profili durante le domande", async ({ page }) => {
+  await page.goto("/prove/sondaggio");
+  await page.getByRole("button", { name: "Iniziamo" }).click();
+  await expect(page.getByText("1 di 6")).toBeVisible();
+  const testo = await page.locator("main").innerText();
+  for (const vietato of ["IMPEGNO", "ESIGENZA", "BONUS", "+2", "−2", "punti"]) expect(testo).not.toContain(vietato);
+});
+
+test("sondaggio totem: 'Adesso no' chiude la bacheca e si può rifare dopo", async ({ page }) => {
+  await page.goto("/prove/sondaggio");
+  await page.getByRole("button", { name: "Adesso no" }).click();
+  await expect(page.getByText("La tua bacheca è chiusa")).toBeVisible();
+  await page.getByRole("button", { name: "Fai il sondaggio" }).click();
+  await expect(page.getByText("1 di 6")).toBeVisible();
+});
+
+// L'estrazione di prova chiama il database: qui la sua risposta è finta, così il test è sempre uguale.
+const RPC = "**/rest/v1/rpc/prova_estrazione";
+
+test("estrazione di prova: mostra chi regala a chi, in cerchio", async ({ page }) => {
+  let corpo: { p_n: number } | undefined;
+  await page.route(RPC, async (route) => {
+    corpo = route.request().postDataJSON();
+    await route.fulfill({ json: Array.from({ length: corpo!.p_n }, (_, i) => i + 1) });
+  });
+  await page.goto("/prove/estrazione");
+  await page.getByRole("button", { name: "Estrai", exact: true }).click();
+  // la richiesta parte dopo il tocco: aspetto che sia registrata prima di leggerla
+  await expect.poll(() => corpo?.p_n).toBeGreaterThan(0);
+  // le righe del risultato sono <li>: la frase di istruzioni sopra contiene "regala a" ma non è una riga
+  await expect(page.locator("li", { hasText: "regala a" })).toHaveCount(corpo!.p_n);
+  await expect(page.getByRole("button", { name: "Estrai di nuovo" })).toBeVisible();
+});
+
+test("estrazione di prova: se non esiste una catena valida mostra un messaggio chiaro", async ({ page }) => {
+  await page.route(RPC, (route) => route.fulfill({ json: null }));
+  await page.goto("/prove/estrazione");
+  await page.getByRole("button", { name: "Estrai", exact: true }).click();
+  await expect(page.getByText("non si trova una catena valida")).toBeVisible();
+  await expect(page.locator("li", { hasText: "regala a" })).toHaveCount(0);
+});
+
+test("estrazione di prova: se il database dà errore lo mostra", async ({ page }) => {
+  await page.route(RPC, (route) => route.fulfill({ status: 400, json: { message: "errore di prova" } }));
+  await page.goto("/prove/estrazione");
+  await page.getByRole("button", { name: "Estrai", exact: true }).click();
+  await expect(page.getByText("errore di prova")).toBeVisible();
+});
