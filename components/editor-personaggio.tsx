@@ -296,7 +296,7 @@ function SimboloDono({ inline = false }: { inline?: boolean }) {
   return (
     <span
       aria-hidden
-      className={`flex size-6 flex-none items-center justify-center rounded-full border-2 border-[#fbf6ea] bg-senape ${inline ? "" : "pointer-events-none absolute -right-1.5 -top-1.5 z-10"}`}
+      className={`flex size-6 flex-none items-center justify-center rounded-full border-2 border-[#fbf6ea] bg-senape ${inline ? "" : "pointer-events-none absolute -right-1.5 -top-1.5"}`}
     >
       <svg viewBox="0 0 12 12" className="size-3.5">
         <path d="M6 0.6l1.3 4.1 4.1 1.3-4.1 1.3L6 11.4 4.7 7.3 0.6 6l4.1-1.3z" fill="#2c4a32" />

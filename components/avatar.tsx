@@ -603,8 +603,8 @@ function DecoroTrecce() {
         ))}
         {colonne.map((x) => (
           <g key={x} fill="none" strokeLinecap="round">
-            <path d={filo(x, 0)} stroke="#8f7a48" strokeWidth="2.2" />
-            <path d={filo(x, Math.PI)} stroke="#f1e6c8" strokeWidth="2.2" />
+            <path d={filo(x, 0)} stroke="#b9a678" strokeWidth="2.1" />
+            <path d={filo(x, Math.PI)} stroke="#d4c6a2" strokeWidth="2.1" />
           </g>
         ))}
       </g>
