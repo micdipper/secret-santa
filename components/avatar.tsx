@@ -65,16 +65,14 @@ export const ACCESSORI: { id: string; nome: string; comeSbloccarlo: string }[] =
   { id: "regalo", nome: "Cappello regalo", comeSbloccarlo: "Vinci il gioco Impila i regali." },
   { id: "detective", nome: "Cappello da detective", comeSbloccarlo: "Vinci il gioco Trova l'intruso." },
 ];
-// Un cappello alla volta (tutti i copricapo: il cerchietto con le corna conta come cappello).
-export const CAPPELLI = ["cowboy", "natale", "corna", "capotreno", "regalo", "detective"];
-// Corna e paraorecchie: o uno o l'altro (Marzia, 23/11).
-export const TESTA = ["corna", "paraorecchie"];
+// Copricapo (categoria dell'editor): uno solo alla volta. Il cerchietto con le corna e i paraorecchie sono copricapo come i cappelli.
+export const CAPPELLI = ["cowboy", "natale", "corna", "paraorecchie", "capotreno", "regalo", "detective"];
 // Tutti i gruppi di doni che non si indossano insieme (un dono può stare in più gruppi)
-// Lupetto, collana e calendario non si indossano insieme: se ne sceglie uno.
+// Il lupetto sostituisce il maglione: sta nella categoria Maglione.
 export const ESCLUSIVI = ["sciarpa"];
-// I due paia di occhiali veloci: o uno o l'altro.
+// Occhiali dono: o uno o l'altro (e sostituiscono Tondi/Grandi, nella categoria Occhiali).
 export const OCCHIALI_VELOCI = ["occhiali", "occhiali_olo", "mezzaluna"];
-export const GRUPPI_ESCLUSIVI = [ESCLUSIVI, OCCHIALI_VELOCI, CAPPELLI, TESTA];
+export const GRUPPI_ESCLUSIVI = [ESCLUSIVI, OCCHIALI_VELOCI, CAPPELLI];
 
 // Cuciture intorno alla toppa del personaggio: 0 filza (per tutti) · 1 catenella = premio "cuciture"
 // (un post nelle Novità + 5 reazioni) · 2 tulipano, 3 felce, 4 punto croce = "cornici", premio del gioco 4 (PIANO-GIOCHI.md)
@@ -344,9 +342,7 @@ function Barba({ tipo, c }: { tipo: number; c: string }) {
           <path d="M46 59c1 4 2 7 4 7s3-3 4-7c-1 1-3 1-4 1s-3 0-4-1z" />
         </g>
       );
-    case BARBA_PANNA:
-      return <BaffiPanna />;
-    default:
+    default: // (i baffi di panna si disegnano dopo il viso, vedi Avatar)
       return null;
   }
 }
@@ -508,20 +504,21 @@ function Bigodini({ c }: { c: string }) {
 }
 
 // Baffi di panna (premio del gioco Le tre tazze): bianchi e soffici, col ricciolo alle punte
+// Si disegna DOPO il viso: copre la bocca e i rossori delle guance.
 function BaffiPanna() {
-  const lobo = (l: number) => (
-    <g key={l}>
-      {[[5, 53.5, 4.2], [10, 54.5, 3.7], [14, 53, 3.2], [16.5, 49.8, 2.6]].map(([dx, y, r], i) => (
-        <circle key={i} cx={50 + l * dx} cy={y} r={r} fill="#fffdf6" stroke="#d9ccae" strokeWidth=".6" />
-      ))}
-    </g>
+  const lobi: [number, number, number][] = [[4.5, 55, 5], [9.5, 53, 4.8], [14, 53.5, 4.2], [17.8, 50.5, 3.2]];
+  const forme = (
+    <>
+      {[-1, 1].flatMap((l) => lobi.map(([dx, y, r]) => <circle key={`${l}${dx}`} cx={50 + l * dx} cy={y} r={r} />))}
+      <ellipse cx="50" cy="54.5" rx="6.5" ry="4.2" />
+    </>
   );
   return (
     <g>
-      {lobo(-1)}
-      {lobo(1)}
-      <ellipse cx="50" cy="52.6" rx="5" ry="3" fill="#fffdf6" stroke="#d9ccae" strokeWidth=".6" />
-      <path d="M44 52.5c2 1 4 1 6 0 2 1 4 1 6 0" stroke="#e7dcc3" strokeWidth=".8" fill="none" strokeLinecap="round" />
+      {/* prima il contorno di tutto, poi il bianco sopra: niente righe fra un ricciolo e l'altro */}
+      <g fill="#d9ccae" stroke="#d9ccae" strokeWidth="1.6">{forme}</g>
+      <g fill="#fffdf6">{forme}</g>
+      <path d="M43 56c2 1.4 4.6 1.4 7 0 2.4 1.4 5 1.4 7 0M34 55c1.6 1 3.4 1 5 0M61 55c1.6 1 3.4 1 5 0" stroke="#e7dcc3" strokeWidth=".8" fill="none" strokeLinecap="round" />
     </g>
   );
 }
@@ -606,8 +603,8 @@ function DecoroTrecce() {
         ))}
         {colonne.map((x) => (
           <g key={x} fill="none" strokeLinecap="round">
-            <path d={filo(x, 0)} stroke="#b9a678" strokeWidth="2.1" />
-            <path d={filo(x, Math.PI)} stroke="#d4c6a2" strokeWidth="2.1" />
+            <path d={filo(x, 0)} stroke="#8f7a48" strokeWidth="2.2" />
+            <path d={filo(x, Math.PI)} stroke="#f1e6c8" strokeWidth="2.2" />
           </g>
         ))}
       </g>
@@ -819,6 +816,7 @@ export function Avatar({ look, className, titolo }: { look: Look; className?: st
       {look.barba !== 1 && look.barba !== 2 && (
         <path d="M46 55c2 2.4 6 2.4 8 0" fill="none" stroke="#1c241d" strokeWidth="1.8" strokeLinecap="round" />
       )}
+      {look.barba === BARBA_PANNA && <BaffiPanna />}
       {ha("occhiali") || ha("occhiali_olo") ? <OcchialiVeloci olografici={ha("occhiali_olo")} /> : ha("mezzaluna") ? <OcchialiMezzaluna /> : <Occhiali tipo={look.occhiali} />}
       {/* capelli davanti */}
       <g className={classeCapelli} clipPath={taglio} filter={alone}>
