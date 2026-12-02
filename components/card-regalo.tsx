@@ -169,3 +169,22 @@ export function CardRegalo({
     </div>
   );
 }
+
+// Anteprima piccola di una card (per scegliere lo stile nel guardaroba)
+export function MiniCard({ stile }: { stile: StileCard }) {
+  const { style } = stileFaccia(stile);
+  const barra = "h-1.5 rounded-full bg-current opacity-40";
+  return (
+    <div className={`relative overflow-hidden ${stile === "vintage" ? "rounded-[4px]" : "rounded-[14px]"} ${stile === "classica" ? "feltro" : ""}`} style={{ ...style, width: "100%", aspectRatio: "16 / 10" }}>
+      <Decori stile={stile} />
+      <div className="relative flex h-full flex-col justify-center gap-1.5 px-3">
+        <span className={`${barra} w-1/3`} />
+        <span className="flex items-center gap-1.5">
+          <span className="size-3.5 rounded-full bg-current opacity-30" />
+          <span className="h-2 w-1/2 rounded-full bg-current opacity-70" />
+        </span>
+        <span className={`${barra} w-2/3`} />
+      </div>
+    </div>
+  );
+}

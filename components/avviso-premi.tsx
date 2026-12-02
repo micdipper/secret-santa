@@ -4,7 +4,8 @@ import confetti from "canvas-confetti";
 import { AnimatePresence, motion } from "framer-motion";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
-import { ACCESSORI, Avatar, lookConDono, normalizzaLook, type Look } from "@/components/avatar";
+import { ACCESSORI, lookConDono, normalizzaLook, type Look } from "@/components/avatar";
+import { ImmagineDono } from "@/components/dono";
 import { Tasto, TitoloRiquadro } from "@/components/ui";
 import { clientSoloBrowser } from "@/lib/supabase/client";
 import { suoni } from "@/lib/suoni";
@@ -23,6 +24,17 @@ const NOMI: Record<string, string> = {
   brina: "Capelli brina",
   lucine: "Maglione con le lucine",
   cornice_lucine: "Cornice di lucine",
+  cornice_caramelle: "Cornice a caramelle",
+  bigodini: "Taglio Bigodini",
+  baffi_panna: "Baffi di panna",
+  palline: "Maglione con le palline",
+  zenzero: "Maglione omino di zenzero",
+  trecce: "Maglione a trecce",
+  card_nordica: "Card nordica",
+  card_vintage: "Card vintage",
+  card_olografica: "Card olografica",
+  simbolo_extra: "Un simbolo personale in più",
+  parola_extra: "Una parola personale in più",
 };
 
 // Le altre parti del sito possono chiedere un controllo subito (es. dopo aver attaccato qualcosa)
@@ -124,9 +136,9 @@ export function AvvisoPremi() {
             <div className="relative">
               <p className="text-sm text-inchiostro/70">Hai ricevuto un dono!</p>
               <TitoloRiquadro className="mt-1">{NOMI[premio.id] ?? "Un dono"}</TitoloRiquadro>
-              <span className="toppa mx-auto mt-4 size-32 overflow-hidden">
-                <Avatar look={premio.look} className="relative top-[8%] h-full w-full" titolo="Il tuo personaggio col dono" />
-              </span>
+              <div className="mt-4">
+                <ImmagineDono dono={premio.id} look={premio.look} />
+              </div>
               <Tasto
                 className="mt-6"
                 onClick={() => {

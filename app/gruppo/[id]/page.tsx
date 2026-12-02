@@ -166,6 +166,7 @@ export default async function PaginaGruppo({ params }: { params: Promise<{ id: s
       ) : destinatario ? (
         <CardRegalo
           groupId={id}
+          stile={look(destinatario)?.card ?? "classica"}
           timbro={<RubberStamp giro="Busta aperta ✦ acqua in bocca ✦" parola="Aperta" className="timbro-entra absolute -top-8 -right-3 !size-24" />}
           toppa={<ToppaAvatar look={look(destinatario)} nome={destinatario.display_name} />}
           titolo={<Scribble tipo="sottolineato">{destinatario.display_name}</Scribble>}

@@ -6,7 +6,7 @@ import { EditorPersonaggio } from "@/components/editor-personaggio";
 import { TestataInterna } from "@/components/ui";
 
 // tutti i premi sbloccati, per vederli tutti
-const TUTTI = [...ACCESSORI.map((a) => a.id), "super", "olografico", "cuciture", "cornici", "neon", "pazzo", "godo", "brina", "lucine", "cornice_lucine"];
+const TUTTI = [...ACCESSORI.map((a) => a.id), "super", "olografico", "cuciture", "cornici", "neon", "pazzo", "godo", "brina", "lucine", "cornice_lucine", "cornice_caramelle", "bigodini", "baffi_panna", "palline", "zenzero", "trecce", "card_nordica", "card_vintage", "card_olografica", "simbolo_extra", "parola_extra"];
 
 export default function ProvaPersonaggio() {
   const [look, setLook] = useState<Look>(LOOK_BASE);

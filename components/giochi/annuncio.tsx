@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ToppaAvatar, lookConDono, type Look } from "@/components/avatar";
+import { DONI_NON_INDOSSABILI, ImmagineDono } from "@/components/dono";
 import { segnaPremioVisto } from "@/components/avviso-premi";
 import { Tasto, TitoloRiquadro } from "@/components/ui";
 import { infoGioco } from "@/lib/giochi/elenco";
@@ -84,7 +85,11 @@ export function AnnunciVincitori({ gruppo, vittorie, onFinito }: { gruppo: strin
                 animate={{ scale: 1, rotate: 0 }}
                 transition={{ type: "spring", stiffness: 300, damping: 11, delay: 0.15 }}
               >
-                <ToppaAvatar look={ora.look && lookConDono(ora.look, info.premio)} dimensione={128} nome={ora.nome} />
+                {DONI_NON_INDOSSABILI.includes(info.premio) ? (
+                  <ImmagineDono dono={info.premio} look={ora.look} dimensione={128} />
+                ) : (
+                  <ToppaAvatar look={ora.look && lookConDono(ora.look, info.premio)} dimensione={128} nome={ora.nome} />
+                )}
               </motion.span>
               <p className="mt-4">
                 {ora.mio ? "Ricevi in dono:" : "Riceve in dono:"}{" "}

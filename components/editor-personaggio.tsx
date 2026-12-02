@@ -8,6 +8,10 @@ import {
   GRUPPI_ESCLUSIVI,
   MAGLIONE_GODO,
   MAGLIONE_LUCINE,
+  MAGLIONE_PALLINE,
+  MAGLIONE_TRECCE,
+  MAGLIONE_ZENZERO,
+  NOMI_CARD,
   MAGLIONI,
   NOMI_BARBA,
   NOMI_CAPELLI,
@@ -15,12 +19,15 @@ import {
   premioCucitura,
   NOMI_OCCHIALI,
   PELLI,
+  PREMI_BARBE,
+  PREMI_CARD,
   PREMI_COLORI,
   PREMI_MAGLIONI,
   PREMI_TAGLI,
   ToppaAvatar,
   type Look,
 } from "@/components/avatar";
+import { MiniCard, type StileCard } from "@/components/card-regalo";
 import { Feltro, TitoloRiquadro } from "@/components/ui";
 
 /*
@@ -47,6 +54,8 @@ export function EditorPersonaggio({
   const tagli = visibili(NOMI_CAPELLI, PREMI_TAGLI, sbloccati).sort((a, b) => (PREMI_TAGLI[a.i] ? 1 : 0) - (PREMI_TAGLI[b.i] ? 1 : 0));
   const colori = visibili(COLORI_CAPELLI, PREMI_COLORI, sbloccati);
   const maglioni = visibili(MAGLIONI, PREMI_MAGLIONI, sbloccati);
+  const barbe = visibili(NOMI_BARBA, PREMI_BARBE, sbloccati);
+  const stiliCard = (Object.keys(NOMI_CARD) as StileCard[]).filter((st) => st === "classica" || sbloccati.includes(PREMI_CARD[st]));
   const premi = ACCESSORI.filter((a) => sbloccati.includes(a.id));
 
   const parte = ({ titolo, children }: { titolo: string; children: ReactNode }) =>
@@ -91,7 +100,7 @@ export function EditorPersonaggio({
       {parte({
         titolo: "Barba e baffi",
         children: (
-          <Griglia nomi={NOMI_BARBA.map((v, i) => ({ v, i }))} scelto={look.barba} anteprima={(i) => ({ ...look, barba: i, accessori: [] })} onScegli={(barba) => onCambia({ barba })} />
+          <Griglia nomi={barbe} scelto={look.barba} anteprima={(i) => ({ ...look, barba: i, accessori: [] })} onScegli={(barba) => onCambia({ barba })} />
         ),
       })}
 
@@ -112,7 +121,7 @@ export function EditorPersonaggio({
         children: <Campioni colori={maglioni} scelto={look.maglione} nome="Maglione" onScegli={(maglione) => onCambia({ maglione })} />,
       })}
 
-      {(sbloccati.includes("cuciture") || sbloccati.includes("cornici") || sbloccati.includes("cornice_lucine")) &&
+      {(sbloccati.includes("cuciture") || sbloccati.includes("cornici") || sbloccati.includes("cornice_lucine") || sbloccati.includes("cornice_caramelle")) &&
         parte({
           titolo: "Cucitura della toppa",
           children: (
@@ -135,6 +144,31 @@ export function EditorPersonaggio({
                 );
               })}
             </div>
+          ),
+        })}
+
+      {stiliCard.length > 1 &&
+        parte({
+          titolo: "La tua card",
+          children: (
+            <>
+              <p className="mt-2 text-sm text-inchiostro/70">Così la vede chi ti ha pescato.</p>
+              <div role="radiogroup" aria-label="Stile della tua card" className="mt-4 grid grid-cols-2 gap-3">
+                {stiliCard.map((st) => (
+                  <button
+                    key={st}
+                    type="button"
+                    role="radio"
+                    aria-checked={(look.card ?? "classica") === st}
+                    onClick={() => onCambia({ card: st })}
+                    className={`cliccabile stoffa-chiara flex flex-col gap-2 rounded-[20px] p-2 text-center text-sm text-inchiostro ${(look.card ?? "classica") === st ? "outline-3 outline-offset-2 outline-vermiglio" : ""}`}
+                  >
+                    <MiniCard stile={st} />
+                    {NOMI_CARD[st]}
+                  </button>
+                ))}
+              </div>
+            </>
           ),
         })}
 
@@ -215,6 +249,7 @@ function Campioni({ colori, scelto, nome, onScegli }: { colori: { v: string; i: 
         const brina = c === "url(#avatar-brina)";
         const lucine = i === MAGLIONE_LUCINE && nome === "Maglione";
         const godo = i === MAGLIONE_GODO && nome === "Maglione";
+        const nomeNuovo = nome === "Maglione" ? { [MAGLIONE_PALLINE]: "con le palline di Natale", [MAGLIONE_ZENZERO]: "omino di zenzero", [MAGLIONE_TRECCE]: "a trecce" }[i] : undefined;
         const fondo = brina
           ? { backgroundImage: "linear-gradient(180deg,#4f98c9,#8cc8ec,#dff3ff)" }
           : olo
@@ -226,7 +261,7 @@ function Campioni({ colori, scelto, nome, onScegli }: { colori: { v: string; i: 
           <button
             key={i}
             type="button"
-            aria-label={olo ? `${nome} olografico` : neon ? `${nome} neon` : brina ? `${nome} brina` : godo ? `${nome} GODO` : lucine ? `${nome} con le lucine` : `${nome} ${i + 1}`}
+            aria-label={olo ? `${nome} olografico` : neon ? `${nome} neon` : brina ? `${nome} brina` : godo ? `${nome} GODO` : nomeNuovo ? `${nome} ${nomeNuovo}` : lucine ? `${nome} con le lucine` : `${nome} ${i + 1}`}
             aria-pressed={scelto === i}
             onClick={() => onScegli(i)}
             className={`cliccabile flex size-12 items-center justify-center rounded-full ${olo ? "capelli-olografici" : ""} ${scelto === i ? "outline-3 outline-offset-2 outline-vermiglio" : ""}`}

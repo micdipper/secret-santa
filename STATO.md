@@ -230,8 +230,6 @@ Tolti per decisione di Marzia (15/11): la **rivelazione finale** (si fa dal vivo
 - **Premi oggi** (calcolati in `private.unlocked_accessories`, controllati da `save_avatar`):
   | id | nome | come si vince |
   |---|---|---|
-  | stellina | Così ti ricordi i compleanni | sondaggio completato |
-  | fiocco | È un bracciale o una collana? | 10 cose sulla bacheca |
   | sciarpa | Lupetto grigio da portare indietro | le 8 toppe del proprio totem sulla bacheca + la propria toppa creata |
   | occhiali | Occhiali veloci | busta aperta |
   | super | Taglio Super | almeno un messaggio nella Santa Chat |

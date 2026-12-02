@@ -1,6 +1,7 @@
 // Avatar originale a mezzobusto, stile feltro, disegnato da noi in SVG.
 import type { ReactNode } from "react";
 import { BadgeTotem } from "@/components/totem";
+import type { StileCard } from "@/components/card-regalo";
 import type { Profilo } from "@/lib/totem";
 
 export type Look = {
@@ -12,17 +13,19 @@ export type Look = {
   maglione: number;
   accessori: string[];
   cucitura?: number; // cucitura intorno alla toppa (0 = filza, le altre si sbloccano col premio "cuciture")
+  card?: StileCard; // come il tuo Secret Santa vede la tua card "Il tuo regalo è per…" (classica, o una delle 3 vinte)
 };
 
 export const PELLI = ["#f3bf9b", "#e3a47c", "#cc8a5f", "#a9683f", "#7f4c2e", "#53311f"];
 // Gli ultimi colori sono premi: olografico (tutti i premi), neon (gioco 1), brina (gioco 19)
 export const COLORI_CAPELLI = ["#2b1d14", "#5a3520", "#9a5b2c", "#d9a441", "#e0662a", "#b8442b", "#7c7c7c", "url(#avatar-olografico)", "#ff2bd6", "url(#avatar-brina)"];
 // Gli ultimi maglioni sono premi: vermiglio con GODO bianco a punto croce (gioco 3), nero con le lucine (gioco 18)
-export const MAGLIONI = ["#e5481e", "#2c4a32", "#e9a81c", "#24304a", "#f4a9c4", "#7d3c5a", "#e5481e", "#1c1c1c"];
+// 8 palline di Natale (gioco 1), 9 omino di zenzero (gioco 4), 10 trecce (gioco 13)
+export const MAGLIONI = ["#e5481e", "#2c4a32", "#e9a81c", "#24304a", "#f4a9c4", "#7d3c5a", "#e5481e", "#1c1c1c", "#a8321f", "#8c5a2f", "#c8b08a"];
 // 12 e 13 sono premi: Super (Santa Chat) ed Esplosione (gioco 2). I tagli aggiunti dopo vanno IN CODA
 // (il numero è salvato nei personaggi: non si riordina mai), l'editor mostra comunque i premi per ultimi.
-export const NOMI_CAPELLI = ["Corti", "Caschetto", "Lunghi", "Chignon", "Ricci", "Pelato", "Cresta", "Afro", "Ciuffo", "Codini", "Treccia", "Spettinati", "Super", "Esplosione", "Riga in mezzo"];
-export const NOMI_BARBA = ["Niente", "Barba corta", "Barba folta", "Baffoni", "Pizzetto"];
+export const NOMI_CAPELLI = ["Corti", "Caschetto", "Lunghi", "Chignon", "Ricci", "Pelato", "Cresta", "Afro", "Ciuffo", "Codini", "Treccia", "Spettinati", "Super", "Esplosione", "Riga in mezzo", "Bigodini"];
+export const NOMI_BARBA = ["Niente", "Barba corta", "Barba folta", "Baffoni", "Pizzetto", "Baffi di panna"];
 export const NOMI_OCCHIALI = ["Niente", "Tondi", "Grandi"];
 
 export const CAPELLI_SUPER = 12;
@@ -33,39 +36,51 @@ export const COLORE_BRINA = 9;
 export const MAGLIONE_GODO = 6;
 export const MAGLIONE_LUCINE = 7;
 export const CUCITURA_LUCINE = 5;
+export const CUCITURA_CARAMELLE = 6;
+export const CAPELLI_BIGODINI = 15;
+export const BARBA_PANNA = 5;
+export const MAGLIONE_PALLINE = 8;
+export const MAGLIONE_ZENZERO = 9;
+export const MAGLIONE_TRECCE = 10;
 
 // Premi che sono una scelta normale dell'editor (taglio, colore, maglione): compaiono solo se sbloccati
-export const PREMI_TAGLI: Record<number, string> = { [CAPELLI_SUPER]: "super", [CAPELLI_PAZZO]: "pazzo" };
+export const PREMI_TAGLI: Record<number, string> = { [CAPELLI_SUPER]: "super", [CAPELLI_PAZZO]: "pazzo", [CAPELLI_BIGODINI]: "bigodini" };
+export const PREMI_BARBE: Record<number, string> = { [BARBA_PANNA]: "baffi_panna" };
 export const PREMI_COLORI: Record<number, string> = { [COLORE_OLOGRAFICO]: "olografico", [COLORE_NEON]: "neon", [COLORE_BRINA]: "brina" };
-export const PREMI_MAGLIONI: Record<number, string> = { [MAGLIONE_GODO]: "godo", [MAGLIONE_LUCINE]: "lucine" };
+export const PREMI_MAGLIONI: Record<number, string> = { [MAGLIONE_GODO]: "godo", [MAGLIONE_LUCINE]: "lucine", [MAGLIONE_PALLINE]: "palline", [MAGLIONE_ZENZERO]: "zenzero", [MAGLIONE_TRECCE]: "trecce" };
+// I tre stili di card che si vincono (la classica è per tutti)
+export const PREMI_CARD: Record<string, string> = { nordica: "card_nordica", vintage: "card_vintage", olografica: "card_olografica" };
+export const NOMI_CARD: Record<StileCard, string> = { classica: "Classica", nordica: "Nordica", vintage: "Vintage", olografica: "Olografica" };
 
 export const ACCESSORI: { id: string; nome: string; comeSbloccarlo: string }[] = [
-  { id: "stellina", nome: "Così ti ricordi i compleanni", comeSbloccarlo: "Completa il sondaggio totem." },
-  { id: "fiocco", nome: "È un bracciale o una collana?", comeSbloccarlo: "Almeno 10 cose sulla bacheca, tra cui una foto, un ricamo, un simbolo, una parola e una texture." },
   { id: "sciarpa", nome: "Lupetto grigio da portare indietro", comeSbloccarlo: "Tutte le 8 toppe del tuo totem sulla bacheca, più il tuo simbolo o la tua parola." },
   { id: "occhiali", nome: "Occhiali veloci", comeSbloccarlo: "Apri la tua busta." },
   { id: "occhiali_olo", nome: "Occhiali veloci olografici", comeSbloccarlo: "Ricevi tutti gli altri doni." },
-  { id: "cowboy", nome: "Cappello da cowboy", comeSbloccarlo: "Vinci il gioco 5 del calendario." },
+  { id: "mezzaluna", nome: "Occhiali a mezzaluna", comeSbloccarlo: "Vinci il gioco Il conto dell'elfo." },
+  { id: "cowboy", nome: "Cappello da cowboy", comeSbloccarlo: "Vinci il gioco Palle di neve." },
   { id: "natale", nome: "Cappello di Natale", comeSbloccarlo: "È un segreto." },
   { id: "paraorecchie", nome: "Paraorecchie di pelo", comeSbloccarlo: "Vinci il gioco Affetta il panettone." },
   { id: "corna", nome: "Cerchietto con le corna di renna", comeSbloccarlo: "Vinci il gioco La renna saltatrice." },
+  { id: "capotreno", nome: "Berretto da capotreno", comeSbloccarlo: "Vinci il gioco Il trenino." },
+  { id: "regalo", nome: "Cappello regalo", comeSbloccarlo: "Vinci il gioco Impila i regali." },
+  { id: "detective", nome: "Cappello da detective", comeSbloccarlo: "Vinci il gioco Trova l'intruso." },
 ];
-// Un cappello alla volta (il cerchietto con le corna conta come cappello).
-export const CAPPELLI = ["cowboy", "natale", "corna"];
+// Un cappello alla volta (tutti i copricapo: il cerchietto con le corna conta come cappello).
+export const CAPPELLI = ["cowboy", "natale", "corna", "capotreno", "regalo", "detective"];
 // Corna e paraorecchie: o uno o l'altro (Marzia, 23/11).
 export const TESTA = ["corna", "paraorecchie"];
 // Tutti i gruppi di doni che non si indossano insieme (un dono può stare in più gruppi)
 // Lupetto, collana e calendario non si indossano insieme: se ne sceglie uno.
-export const ESCLUSIVI = ["sciarpa", "fiocco", "stellina"];
+export const ESCLUSIVI = ["sciarpa"];
 // I due paia di occhiali veloci: o uno o l'altro.
-export const OCCHIALI_VELOCI = ["occhiali", "occhiali_olo"];
+export const OCCHIALI_VELOCI = ["occhiali", "occhiali_olo", "mezzaluna"];
 export const GRUPPI_ESCLUSIVI = [ESCLUSIVI, OCCHIALI_VELOCI, CAPPELLI, TESTA];
 
 // Cuciture intorno alla toppa del personaggio: 0 filza (per tutti) · 1 catenella = premio "cuciture"
 // (un post nelle Novità + 5 reazioni) · 2 tulipano, 3 felce, 4 punto croce = "cornici", premio del gioco 4 (PIANO-GIOCHI.md)
 // · 5 lucine = "cornice_lucine", premio del gioco Il puntale
-export const NOMI_CUCITURE = ["Filza", "Catenella", "Tulipano", "Felce", "Punto croce", "Lucine"];
-export const premioCucitura = (i: number) => (i === 0 ? null : i === 1 ? "cuciture" : i === CUCITURA_LUCINE ? "cornice_lucine" : "cornici");
+export const NOMI_CUCITURE = ["Filza", "Catenella", "Tulipano", "Felce", "Punto croce", "Lucine", "Caramelle"];
+export const premioCucitura = (i: number) => (i === 0 ? null : i === 1 ? "cuciture" : i === CUCITURA_LUCINE ? "cornice_lucine" : i === CUCITURA_CARAMELLE ? "cornice_caramelle" : "cornici");
 
 // Il personaggio che indossa un dono (pop-up "Hai ricevuto un dono!" e annuncio del vincitore dei giochi)
 export function lookConDono(look: Look, dono: string): Look {
@@ -80,6 +95,15 @@ export function lookConDono(look: Look, dono: string): Look {
     cuciture: { cucitura: 1 },
     cornici: { cucitura: 2 },
     cornice_lucine: { cucitura: CUCITURA_LUCINE },
+    cornice_caramelle: { cucitura: CUCITURA_CARAMELLE },
+    bigodini: { capelli: CAPELLI_BIGODINI },
+    baffi_panna: { barba: BARBA_PANNA },
+    palline: { maglione: MAGLIONE_PALLINE },
+    zenzero: { maglione: MAGLIONE_ZENZERO },
+    trecce: { maglione: MAGLIONE_TRECCE },
+    card_nordica: { card: "nordica" },
+    card_vintage: { card: "vintage" },
+    card_olografica: { card: "olografica" },
   };
   if (parti[dono]) return { ...look, ...parti[dono] };
   if (!ACCESSORI.some((a) => a.id === dono)) return look;
@@ -116,6 +140,7 @@ export function normalizzaLook(l: unknown, seme = ""): Look {
     maglione: n(x.maglione, MAGLIONI.length, base.maglione),
     accessori: soloUnoEsclusivo(Array.isArray(x.accessori) ? x.accessori.filter((a) => typeof a === "string") : []),
     cucitura: n(x.cucitura, NOMI_CUCITURE.length, 0),
+    card: x.card === "nordica" || x.card === "vintage" || x.card === "olografica" ? x.card : "classica",
   };
 }
 
@@ -286,6 +311,8 @@ function Capelli({ stile, c, dietro }: { stile: number; c: string; dietro: boole
           <path d="M50 17c-.6 3-.6 5.5 0 8M44 18c-5 2-9 7-10 13M56 18c5 2 9 7 10 13M37 22c-4 4-6 9-6 15M63 22c4 4 6 9 6 15" fill="none" stroke="#000" strokeOpacity=".2" strokeWidth="1.1" strokeLinecap="round" />
         </g>
       );
+    case CAPELLI_BIGODINI:
+      return dietro ? null : <Bigodini c={c} />;
     default: // super (premio): punte enormi a ventaglio
       return dietro ? (
         <g>
@@ -317,6 +344,8 @@ function Barba({ tipo, c }: { tipo: number; c: string }) {
           <path d="M46 59c1 4 2 7 4 7s3-3 4-7c-1 1-3 1-4 1s-3 0-4-1z" />
         </g>
       );
+    case BARBA_PANNA:
+      return <BaffiPanna />;
     default:
       return null;
   }
@@ -340,23 +369,6 @@ function Occhiali({ tipo }: { tipo: number }) {
       </g>
     );
   return null;
-}
-
-// Calendario appeso dietro il personaggio (premio "Così ti ricordi i compleanni").
-function Calendario() {
-  return (
-    <g transform="rotate(-7 19 32)">
-      <rect x="7" y="20" width="24" height="25" rx="2.5" fill="#fffaf0" />
-      <rect x="7" y="20" width="24" height="7" rx="2.5" fill="#e5481e" />
-      <rect x="7" y="24" width="24" height="3" fill="#e5481e" />
-      <rect x="12" y="17.5" width="2" height="5" rx="1" fill="#1c241d" />
-      <rect x="24" y="17.5" width="2" height="5" rx="1" fill="#1c241d" />
-      {[0, 1, 2, 3].map((r) =>
-        [0, 1, 2, 3].map((c) => <rect key={`${r}-${c}`} x={9.5 + c * 5} y={29.5 + r * 3.8} width="3.4" height="2.4" rx=".5" fill="#2c4a32" opacity=".35" />),
-      )}
-      <circle cx="21.2" cy="34.5" r="2.8" fill="none" stroke="#e5481e" strokeWidth="1.1" />
-    </g>
-  );
 }
 
 // "GODO" a punto croce: lettere 3×5, una crocetta per quadretto
@@ -475,6 +487,197 @@ function CristalliBrina() {
 
 // Cappello di Natale (premio dell'easter egg "Secret secret Santa"): feltro rosso che ricade di lato,
 // bordo di pelliccia bianca a pallini e pompon
+// ---- Doni del blocco F (PIANO-GIOCHI.md sezione 12) ----
+
+// Bigodini (premio del gioco La tombola): chioma piena con i rulli colorati; il colore è quello dei capelli
+function Bigodini({ c }: { c: string }) {
+  const rulli: [number, number, number, string][] = [[33, 31, -52, "#f4a9c4"], [37.5, 22, -30, "#7fd3ff"], [46, 17.5, -8, "#f6c94a"], [56, 17.5, 10, "#9dff8a"], [64, 22, 32, "#f4a9c4"], [68, 31, 52, "#7fd3ff"], [50, 25, 0, "#f6c94a"]];
+  return (
+    <g>
+      <path d="M26 50c-4-22 7-34 24-34s28 12 24 34c-1-6-4-11-8-14-4 3-9 4-16 4s-12-1-16-4c-4 3-7 8-8 14z" fill={c} />
+      <circle cx="28.5" cy="55" r="3.6" fill={c} />
+      <circle cx="71.5" cy="55" r="3.6" fill={c} />
+      {rulli.map(([x, y, a, col], i) => (
+        <g key={i} transform={`translate(${x} ${y}) rotate(${a})`}>
+          <rect x="-6.4" y="-4.1" width="12.8" height="8.2" rx="4.1" fill={col} stroke="#7a5a3a" strokeWidth=".6" />
+          <path d="M-3.6 -4.1v8.2M0 -4.1v8.2M3.6 -4.1v8.2" stroke="#fff" strokeOpacity=".65" strokeWidth=".8" />
+        </g>
+      ))}
+    </g>
+  );
+}
+
+// Baffi di panna (premio del gioco Le tre tazze): bianchi e soffici, col ricciolo alle punte
+function BaffiPanna() {
+  const lobo = (l: number) => (
+    <g key={l}>
+      {[[5, 53.5, 4.2], [10, 54.5, 3.7], [14, 53, 3.2], [16.5, 49.8, 2.6]].map(([dx, y, r], i) => (
+        <circle key={i} cx={50 + l * dx} cy={y} r={r} fill="#fffdf6" stroke="#d9ccae" strokeWidth=".6" />
+      ))}
+    </g>
+  );
+  return (
+    <g>
+      {lobo(-1)}
+      {lobo(1)}
+      <ellipse cx="50" cy="52.6" rx="5" ry="3" fill="#fffdf6" stroke="#d9ccae" strokeWidth=".6" />
+      <path d="M44 52.5c2 1 4 1 6 0 2 1 4 1 6 0" stroke="#e7dcc3" strokeWidth=".8" fill="none" strokeLinecap="round" />
+    </g>
+  );
+}
+
+const SAGOMA_MAGLIA = "M14 100c0-18 14-30 36-30s36 12 36 30z";
+
+// Maglione con le palline di Natale (gioco Il barattolo delle palline): bordeaux, palline grosse e ferme appese
+function DecoroPalline() {
+  const palle: [number, string][] = [[27, "#f3e8cf"], [38.5, "#e9a81c"], [50, "#7fd3ff"], [61.5, "#e9a81c"], [73, "#f3e8cf"]];
+  return (
+    <g>
+      <defs>
+        <clipPath id="clip-palline">
+          <path d={SAGOMA_MAGLIA} />
+        </clipPath>
+      </defs>
+      <g clipPath="url(#clip-palline)">
+        <path d="M14 79c8-2 14-3 22-3s14 1 22 3 14 2 28 0" stroke="#f3e8cf" strokeWidth="1.3" strokeDasharray="3 2.6" fill="none" strokeLinecap="round" opacity=".9" />
+        {palle.map(([x, c], i) => (
+          <g key={i}>
+            <path d={`M${x} 80v3`} stroke="#f3e8cf" strokeWidth=".8" />
+            <rect x={x - 1.8} y="82.4" width="3.6" height="2.2" rx=".6" fill="#e9a81c" />
+            <circle cx={x} cy="90.2" r="5.6" fill={c} stroke="rgba(0,0,0,.25)" strokeWidth=".6" />
+            <path d={`M${x - 4.4} ${90 + (i % 2 ? 0.8 : -0.4)}q4.4 2 8.8 0`} stroke="#fff" strokeOpacity=".7" strokeWidth=".9" fill="none" />
+            <circle cx={x - 1.9} cy="87.6" r="1.1" fill="#fff" opacity=".6" />
+          </g>
+        ))}
+      </g>
+    </g>
+  );
+}
+
+// Maglione "omino di zenzero" (gioco Biscotti allo zenzero): marrone, con l'omino di glassa e i bottoni
+function DecoroZenzero() {
+  return (
+    <g>
+      <defs>
+        <clipPath id="clip-zenzero">
+          <path d={SAGOMA_MAGLIA} />
+        </clipPath>
+      </defs>
+      <g clipPath="url(#clip-zenzero)">
+        <path d="M14 79.5c10-2 20-3 36-3s26 1 36 3" stroke="#fbf6ea" strokeWidth="1.2" strokeDasharray="2 2" fill="none" strokeLinecap="round" />
+        <g transform="translate(50 92) scale(1.3) translate(-50 -92)">
+          <g fill="#c9915a" stroke="#fbf6ea" strokeWidth="1" strokeLinejoin="round">
+            <circle cx="50" cy="82.6" r="4.4" />
+            <rect x="45.4" y="86.6" width="9.2" height="9" rx="2.6" />
+            <rect x="35.6" y="87" width="11" height="4.2" rx="2.1" />
+            <rect x="53.4" y="87" width="11" height="4.2" rx="2.1" />
+            <rect x="45.4" y="94" width="4.4" height="8" rx="2.2" />
+            <rect x="50.2" y="94" width="4.4" height="8" rx="2.2" />
+          </g>
+          <circle cx="48.4" cy="82" r=".7" fill="#fbf6ea" />
+          <circle cx="51.6" cy="82" r=".7" fill="#fbf6ea" />
+          <path d="M48.4 84.2c.9.8 2.3.8 3.2 0" stroke="#fbf6ea" strokeWidth=".7" fill="none" strokeLinecap="round" />
+          <circle cx="50" cy="89.4" r="1.1" fill="#e5481e" />
+          <circle cx="50" cy="92.6" r="1.1" fill="#3f8f5a" />
+        </g>
+      </g>
+    </g>
+  );
+}
+
+// Maglione a trecce (gioco Il gomitolo): lana color avena con cinque trecce
+function DecoroTrecce() {
+  const colonne = [22, 36, 50, 64, 78];
+  const filo = (x: number, fase: number) => {
+    const pts: string[] = [];
+    for (let y = 76; y <= 100; y += 0.5) pts.push(`${(x + 2.6 * Math.sin(((y - 76) / 3.4) * Math.PI + fase)).toFixed(2)} ${y}`);
+    return "M" + pts.join("L");
+  };
+  return (
+    <g>
+      <defs>
+        <clipPath id="clip-trecce">
+          <path d={SAGOMA_MAGLIA} />
+        </clipPath>
+      </defs>
+      <g clipPath="url(#clip-trecce)">
+        {[29, 43, 57, 71].map((x) => (
+          <path key={x} d={`M${x} 76v24`} stroke="#cdbf9d" strokeWidth=".8" strokeDasharray="1.2 1.2" />
+        ))}
+        {colonne.map((x) => (
+          <g key={x} fill="none" strokeLinecap="round">
+            <path d={filo(x, 0)} stroke="#b9a678" strokeWidth="2.1" />
+            <path d={filo(x, Math.PI)} stroke="#d4c6a2" strokeWidth="2.1" />
+          </g>
+        ))}
+      </g>
+    </g>
+  );
+}
+
+// Occhiali a mezzaluna (gioco Il conto dell'elfo): da contabile, montatura dorata e lenti basse sul naso
+function OcchialiMezzaluna() {
+  const lente = (cx: number) => `M${cx - 6.4} 45.6h12.8a6.4 5.6 0 0 1-12.8 0z`;
+  return (
+    <g>
+      <path d="M30.5 46c1.5-.6 3-.7 4.5-.5M69.5 46c-1.5-.6-3-.7-4.5-.5" stroke="#d9a441" strokeWidth="1" fill="none" strokeLinecap="round" />
+      <path d="M49.6 46.4c.2-.8.6-1.1.9-1.1s.7.3.9 1.1" stroke="#d9a441" strokeWidth="1" fill="none" />
+      {[43, 57].map((x) => (
+        <g key={x}>
+          <path d={lente(x)} fill="#dff3ff" fillOpacity=".4" stroke="#d9a441" strokeWidth="1.3" strokeLinejoin="round" />
+          <path d={`M${x - 4} 47.6c1.4.8 3 1 4.6.6`} stroke="#fff" strokeWidth=".8" fill="none" strokeLinecap="round" opacity=".8" />
+        </g>
+      ))}
+    </g>
+  );
+}
+
+// Berretto da capotreno (gioco Il trenino): blu, fascia vermiglia con filo d'oro, visiera nera e stella
+function BerrettoCapotreno() {
+  return (
+    <g transform="rotate(-4 50 28)">
+      <path d="M32.5 29c-2.5-10 0-16.5 6.5-17.5 7-1.2 15-1.2 22 0 6.5 1 9 7.5 6.5 17.5z" fill="#24304a" />
+      <ellipse cx="50" cy="13.2" rx="11.5" ry="2.2" fill="#37497a" />
+      <path d="M32.2 25.5c11.5 3.2 24 3.2 35.6 0l.6 4.6c-12.2 3.3-24.6 3.3-36.8 0z" fill="#c0392b" />
+      <path d="M32.4 25.3c11.5 3.2 23.7 3.2 35.2 0" stroke="#e9a81c" strokeWidth=".9" fill="none" />
+      <path d="M36.5 30.5c8 3.6 19 3.6 27 0-1 5-6.5 7.2-13.5 7.2s-12.5-2.2-13.5-7.2z" fill="#15151a" />
+      <path d="M50 22.4l1.2 2.5 2.7.4-2 1.9.5 2.7-2.4-1.3-2.4 1.3.5-2.7-2-1.9 2.7-.4z" fill="#e9a81c" stroke="#b97c0c" strokeWidth=".35" />
+    </g>
+  );
+}
+
+// Cappello regalo (gioco Impila i regali): una scatola col coperchio e il fiocco
+function CappelloRegalo() {
+  return (
+    <g transform="rotate(-6 50 24)">
+      <rect x="33" y="17" width="34" height="13" rx="1.5" fill="#e5481e" />
+      <path d="M35 27.5h30" stroke="#fbf6ea" strokeWidth=".7" strokeDasharray="2 1.6" opacity=".75" />
+      <rect x="30.5" y="12" width="39" height="6.5" rx="1.5" fill="#c0392b" />
+      <rect x="47" y="12" width="6" height="18" fill="#fbf6ea" />
+      <path d="M50 12c-4-8-13-7-12-1.2.9 3.4 6.4 2.8 12 1.2zM50 12c4-8 13-7 12-1.2-.9 3.4-6.4 2.8-12 1.2z" fill="#fbf6ea" stroke="#cdbb94" strokeWidth=".5" />
+      <circle cx="50" cy="12" r="2.2" fill="#f3e8cf" stroke="#cdbb94" strokeWidth=".4" />
+    </g>
+  );
+}
+
+// Cappello da detective (gioco Trova l'intruso): tweed a quadri, due visiere e le paraorecchie legate sopra
+function CappelloDetective() {
+  return (
+    <g transform="rotate(-3 50 28)">
+      <path d="M31 30c-1.5-11 4-18 11-19.5 5-1 11-1 16 0 7 1.5 12.5 8.5 11 19.5z" fill="#a6824f" />
+      <g stroke="#6e5230" strokeWidth=".6" opacity=".7" fill="none">
+        <path d="M38 12v18M44 11v19M50 10.8v19.2M56 11v19M62 12v18" />
+        <path d="M32 17h36M31.4 22h37.2M31.2 27h37.6" />
+      </g>
+      <path d="M44 11c2-4 10-4 12 0" fill="#8c6a3c" />
+      <path d="M50 11c-3-5-9-4.5-8-1.2.7 2.2 4.3 2.2 8 1.2zM50 11c3-5 9-4.5 8-1.2-.7 2.2-4.3 2.2-8 1.2z" fill="#6b4a26" />
+      <circle cx="50" cy="11" r="1.6" fill="#8c6a3c" />
+      <path d="M31.6 30c7 5.5 29.8 5.5 36.8 0-1 4.6-8 7-18.4 7s-17.4-2.4-18.4-7z" fill="#6b4a26" />
+      <path d="M33 31c5 2.4 29 2.4 34 0" stroke="#d9c08a" strokeWidth=".6" strokeDasharray="1.4 1.2" fill="none" />
+    </g>
+  );
+}
+
 export function CappelloNatale() {
   return (
     <g transform="rotate(-6 50 30)">
@@ -548,7 +751,6 @@ export function Avatar({ look, className, titolo }: { look: Look; className?: st
           </clipPath>
         </defs>
       )}
-      {ha("stellina") && <Calendario />}
       {/* capelli dietro */}
       <g className={classeCapelli} clipPath={taglio} filter={alone}>
         <Capelli stile={look.capelli} c={capelli} dietro />
@@ -564,7 +766,13 @@ export function Avatar({ look, className, titolo }: { look: Look; className?: st
       ) : (
         <>
           <path d="M14 100c0-18 14-30 36-30s36 12 36 30z" fill={maglia} />
-          {lucine ? (
+          {look.maglione === MAGLIONE_PALLINE ? (
+            <DecoroPalline />
+          ) : look.maglione === MAGLIONE_ZENZERO ? (
+            <DecoroZenzero />
+          ) : look.maglione === MAGLIONE_TRECCE ? (
+            <DecoroTrecce />
+          ) : lucine ? (
             <FiloLucine />
           ) : godo ? (
             <>
@@ -611,7 +819,7 @@ export function Avatar({ look, className, titolo }: { look: Look; className?: st
       {look.barba !== 1 && look.barba !== 2 && (
         <path d="M46 55c2 2.4 6 2.4 8 0" fill="none" stroke="#1c241d" strokeWidth="1.8" strokeLinecap="round" />
       )}
-      {ha("occhiali") || ha("occhiali_olo") ? <OcchialiVeloci olografici={ha("occhiali_olo")} /> : <Occhiali tipo={look.occhiali} />}
+      {ha("occhiali") || ha("occhiali_olo") ? <OcchialiVeloci olografici={ha("occhiali_olo")} /> : ha("mezzaluna") ? <OcchialiMezzaluna /> : <Occhiali tipo={look.occhiali} />}
       {/* capelli davanti */}
       <g className={classeCapelli} clipPath={taglio} filter={alone}>
         <Capelli stile={look.capelli} c={capelli} dietro={false} />
@@ -620,6 +828,9 @@ export function Avatar({ look, className, titolo }: { look: Look; className?: st
       {ha("paraorecchie") && <Paraorecchie />}
       {cowboy && <CappelloCowboy />}
       {natale && <CappelloNatale />}
+      {ha("capotreno") && <BerrettoCapotreno />}
+      {ha("regalo") && <CappelloRegalo />}
+      {ha("detective") && <CappelloDetective />}
       {ha("corna") && <CerchiettoCorna />}
 
       {/* accessori */}
@@ -630,15 +841,6 @@ export function Avatar({ look, className, titolo }: { look: Look; className?: st
           <path d="M61 79l6-1 1.5 9-6 1z" fill="#cdb48a" />
           <circle cx="64.3" cy="80.6" r=".9" fill="#8e9298" />
           <path d="M62.6 84.4l3.8-.6" stroke="#e5481e" strokeWidth="1.2" strokeLinecap="round" />
-        </g>
-      )}
-      {ha("fiocco") && (
-        // perline grosse, strette al collo: bracciale o collana?
-        <g>
-          {[0, 1, 2, 3, 4, 5, 6].map((i) => {
-            const t = Math.PI * (0.08 + (0.84 * i) / 6);
-            return <circle key={i} cx={50 - 11 * Math.cos(t)} cy={68 + 4.5 * Math.sin(t)} r="2.8" fill="#ffffff" />;
-          })}
         </g>
       )}
     </svg>
@@ -747,6 +949,24 @@ export function Cucitura({ tipo, dimensione }: { tipo: number; dimensione: numbe
       const [x, y] = p(a);
       return <path key={j} d={`M${x - m} ${y - m}l${2 * m} ${2 * m}M${x + m} ${y - m}l${-2 * m} ${2 * m}`} {...tratto} />;
     });
+  } else if (tipo === CUCITURA_CARAMELLE) {
+    // caramelle: il filo a strisce rosse e crema (bastoncino di zucchero) con quattro caramelle incartate in alto
+    segni = (
+      <>
+        <circle cx="50" cy="50" r={R} fill="none" stroke="#fbf6ea" strokeWidth="3" />
+        <circle cx="50" cy="50" r={R} fill="none" stroke="#e5481e" strokeWidth="3" strokeDasharray="5.4 5.4" />
+        {[-155, -115, -75, -35].map((g) => {
+          const [x, y] = p((g * Math.PI) / 180);
+          return (
+            <g key={g} transform={`translate(${x} ${y}) rotate(${g + 90}) scale(${k})`}>
+              <path d="M-5.6 -2.4l3.4 2.4-3.4 2.4zM5.6 -2.4l-3.4 2.4 3.4 2.4z" fill="#fbf6ea" stroke={filo} strokeWidth=".5" />
+              <circle r="3.1" fill="#e5481e" stroke="#fbf6ea" strokeWidth=".7" />
+              <path d="M-2.2 -1.4c1.6.8 3 2.2 4.4 4.4" stroke="#fbf6ea" strokeWidth=".9" fill="none" />
+            </g>
+          );
+        })}
+      </>
+    );
   } else if (tipo === CUCITURA_LUCINE) {
     // lucine: il filo della filza con tante lampadine colorate che si accendono a turno
     const N = 14;
