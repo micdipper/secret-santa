@@ -211,36 +211,36 @@ Nessun doppione di gesto con i giochi già sul sito.
 F1 **portare nel ramo di lavoro i 5 giochi della sezione 10, già fatti e provati** (ramo `ccr-9a1a5214-wltzfq`: E1-E3 + bozza della migrazione E4 non applicata; da unire e rinumerare 6-10 → 16-20, niente da rifare) → F2-F5 i 15 nuovi, 3-4 alla volta, ognuno col suo bot in `giochi-logica.ts` e la sua sala prove → F6 doni (personaggio, card, simbolo/parola in più, nuova sezione) → F7 calendario vero + pop-up + regola dei 26 giorni + fine al 31 gennaio → F8 migrazione unica (rinumerazione, calendario per gruppo, `regole_gioco` 1-25, premi, trigger della data, fine) con collaudo SQL e viaggio nel tempo; **migrazione e pubblicazione insieme**.
 
 ## 12. Doni dei 25 giochi – bozza v3 (1/12, confermata da Marzia nei punti elencati; i disegni vanno approvati prima di entrare nel sito)
-Regole di Marzia: **non esagerare con la quantità**; doni **coerenti col gioco**; un dono per vincitore; stellina e fiocco **non esistono più** (da togliere dal codice in F6); **un solo copricapo alla volta**: cowboy, cappello di Natale, corna, **berretto da capotreno, cappello regalo e matita dietro l'orecchio** sono tutti "cappelli" (chi indossa uno non può indossarne un altro). Il maglione con le palline è scartato (troppo simile alle lucine). Le 3 card sono i temi **Vintage, Nordica, Olografica** (card "Il tuo regalo è per…", scelta dal guardaroba, e carte collezionabili). Il colore **Zenzero** vale per capelli, barba, baffi (tutto ciò che si colora con il colore dei capelli).
+Regole di Marzia: **non esagerare con la quantità**; doni **coerenti col gioco**; un dono per vincitore; stellina e fiocco **non esistono più** (da togliere dal codice in F6); **un solo copricapo alla volta**: cowboy, cappello di Natale, corna, **berretto da capotreno, cappello regalo e cappello da detective** sono tutti "cappelli" (chi indossa uno non può indossarne un altro). Il maglione con le palline è scartato (troppo simile alle lucine). Le 3 card sono i temi **Vintage, Nordica, Olografica** (card "Il tuo regalo è per…", scelta dal guardaroba, e carte collezionabili). Il colore **Zenzero** vale per capelli, barba, baffi (tutto ciò che si colora con il colore dei capelli).
 
 | gioco | nome | dono | tipo |
 |---|---|---|---|
-| 1 | Il barattolo delle palline | **simbolo personale in più** | utile |
+| 1 | Il barattolo delle palline | maglione "Palline di Natale" (bordeaux, palline grosse; in prova) | maglione (nuovo) |
 | 2 | La tombola | taglio "Bigodini" | capelli (nuovo) |
 | 3 | Il vetro appannato | **parola personale in più** | utile |
-| 4 | Biscotti allo zenzero | colore "Zenzero" (capelli, barba, baffi) | colore (nuovo) |
+| 4 | Biscotti allo zenzero | maglione "Omino di zenzero" | maglione (nuovo) |
 | 5 | Dolcetti in fila | cucitura "Caramelle" | cucitura (nuova) |
 | 6 | Le tre tazze | baffi di panna | barba (nuovo) |
 | 7 | Il trenino | berretto da capotreno | cappello (nuovo) |
 | 8 | Il vassoio dell'elfo | **card "nordica"** | utile |
 | 9 | Rompi il ghiaccio | capelli brina (spostati dal gioco 19) | colore (esiste) |
 | 10 | Luci sull'albero | **card olografica** | utile |
-| 11 | Pacchi sul nastro | spilla a pacchetto | accessorio (nuovo) |
+| 11 | Pacchi sul nastro | **simbolo personale in più** | utile |
 | 12 | Parole ricamate | maglione "GODO" (spostato dal gioco 23) | maglione (esiste) |
 | 13 | Il gomitolo | maglione "A trecce" | maglione (nuovo) |
 | 14 | Il francobollo | **card vintage** | utile |
-| 15 | Il conto dell'elfo | matita dietro l'orecchio (cappello) | accessorio (nuovo) |
+| 15 | Il conto dell'elfo | occhiali a mezzaluna (da contabile) | occhiali (nuovo) |
 | 16 | Affetta il panettone | paraorecchie di pelo | esiste |
 | 17 | La renna saltatrice | cerchietto con le corna di renna | esiste |
 | 18 | Calzini spaiati | maglione con le lucine | esiste |
-| 19 | Trova l'intruso | ciuffo "Intruso" (una ciocca di un altro colore) | capelli (nuovo, al posto di brina) |
+| 19 | Trova l'intruso | cappello da detective (deerstalker) | cappello (nuovo, al posto di brina) |
 | 20 | Il puntale | cornice di lucine | esiste |
 | 21 | Palline al volo | capelli neon | esiste |
 | 22 | Campanelli | taglio "Esplosione" | esiste |
 | 23 | Impila i regali | cappello regalo (scatola con fiocco) | cappello (nuovo, al posto del GODO) |
 | 24 | Slitta slalom | 3 cornici ricamate | esiste |
 | 25 | Palle di neve | cappello da cowboy | esiste |
-Da disegnare (10): bigodini, zenzero, caramelle, baffi di panna, berretto da capotreno, spilla a pacchetto, maglione a trecce, matita, ciuffo intruso, cappello regalo. In più: 3 card (nordica, vintage, olografica; la card si cambia dal guardaroba) e due limiti (simbolo, parola). La corona di lucine non ha più un gioco (Luci sull'albero dà la card olografica).
+Da disegnare (10): maglione palline, maglione omino di zenzero, bigodini, caramelle (cucitura: nel bordo della toppa, SOTTO il personaggio), baffi di panna, berretto da capotreno, maglione a trecce, occhiali a mezzaluna, cappello da detective, cappello regalo. Scartati dopo la bozza (niente spille): matita, ciuffo intruso, spilla a pacchetto, colore zenzero. In più: 3 card (nordica, vintage, olografica; la card si cambia dal guardaroba) e due limiti (simbolo, parola). La corona di lucine non ha più un gioco (Luci sull'albero dà la card olografica).
 Bozze dei disegni: `/prove/doni-bozze` (componenti in `components/bozze/`, NON collegati al sito).
 
 ### Albero (regole di Marzia, 1/12, valide solo se i doni sopra convincono)

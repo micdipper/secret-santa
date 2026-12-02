@@ -166,33 +166,12 @@ export default async function PaginaGruppo({ params }: { params: Promise<{ id: s
       ) : destinatario ? (
         <CardRegalo
           groupId={id}
-          fronte={
-            <>
-              <RubberStamp giro="Busta aperta ✦ acqua in bocca ✦" parola="Aperta" className="timbro-entra absolute -top-8 -right-3 !size-24" />
-              <p className="text-sm text-inchiostro/70">Il tuo regalo è per</p>
-              <div className="mt-3 flex items-center gap-4 pr-12">
-                <ToppaAvatar look={look(destinatario)} nome={destinatario.display_name} />
-                <TitoloRiquadro>
-                  <Scribble tipo="sottolineato">{destinatario.display_name}</Scribble>
-                </TitoloRiquadro>
-              </div>
-            </>
-          }
-          nota={
-            <>
-              <p>
-                Acqua in bocca!
-                {gruppo.budget_eur !== null && ` Budget ${gruppo.budget_eur} €`}
-                {gruppo.exchange_date && `, scambio ${dataBreve(gruppo.exchange_date)}`}
-                {gruppo.budget_eur !== null || gruppo.exchange_date ? "." : ""}
-              </p>
-            </>
-          }
+          timbro={<RubberStamp giro="Busta aperta ✦ acqua in bocca ✦" parola="Aperta" className="timbro-entra absolute -top-8 -right-3 !size-24" />}
+          toppa={<ToppaAvatar look={look(destinatario)} nome={destinatario.display_name} />}
+          titolo={<Scribble tipo="sottolineato">{destinatario.display_name}</Scribble>}
           azioni={
             <>
-              <TastoLink href={`/gruppo/${id}/bacheca/${destinatario.id}`} className="mt-5">
-                Guarda la sua bacheca
-              </TastoLink>
+              <TastoLink href={`/gruppo/${id}/bacheca/${destinatario.id}`}>Guarda la sua bacheca</TastoLink>
               <TastoLink href={`/gruppo/${id}/biglietto`} tipo="secondario" className="mt-3">
                 Rivedi la sua card
               </TastoLink>

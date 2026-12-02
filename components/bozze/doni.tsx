@@ -3,14 +3,15 @@
 // BOZZE dei doni nuovi (PIANO-GIOCHI.md sezione 12): disegni da far approvare a Marzia PRIMA di entrare nel sito.
 // Niente di questo è collegato ad Avatar o al database: i disegni sono sovrapposti al personaggio vero (viewBox 0 0 100 100).
 // Quando Marzia approva, ogni pezzo diventa un componente dentro components/avatar.tsx (come CappelloCowboy, Paraorecchie…).
-import { Avatar, COLORI_CAPELLI, LOOK_BASE, MAGLIONI, PELLI, type Look } from "@/components/avatar";
+import { Avatar, LOOK_BASE, MAGLIONI, type Look } from "@/components/avatar";
 
 // Colori nuovi solo per la bozza (nel sito andranno in COLORI_CAPELLI e MAGLIONI, in coda)
-const ZENZERO = "#b5601f";
+const BORDO = "#a8321f";
+const MARRONE_ZENZERO = "#8c5a2f";
 const PANNA_LANA = "#c8b08a"; // lana color avena (si stacca dalla toppa crema)
-if (!COLORI_CAPELLI.includes(ZENZERO)) COLORI_CAPELLI.push(ZENZERO);
-if (!MAGLIONI.includes(PANNA_LANA)) MAGLIONI.push(PANNA_LANA);
-const IDX_ZENZERO = COLORI_CAPELLI.indexOf(ZENZERO);
+for (const c of [PANNA_LANA, BORDO, MARRONE_ZENZERO]) if (!MAGLIONI.includes(c)) MAGLIONI.push(c);
+const IDX_ZENZERO = MAGLIONI.indexOf(MARRONE_ZENZERO);
+const IDX_BORDO = MAGLIONI.indexOf(BORDO);
 const IDX_LANA = MAGLIONI.indexOf(PANNA_LANA);
 
 const base: Look = { ...LOOK_BASE, pelle: 1, capelli: 0, coloreCapelli: 1, maglione: 1 };
@@ -60,32 +61,6 @@ function BerrettoCapotreno() {
   );
 }
 
-function Matita({ pelle }: { pelle: string }) {
-  return (
-    <g>
-      <g transform="translate(71 41.5) rotate(112)">
-        <rect x="-1.9" y="-13" width="3.8" height="20" rx=".5" fill="#f6c94a" />
-        <path d="M-.6 -13v20M.6 -13v20" stroke="#c28a10" strokeWidth=".3" />
-        <rect x="-1.9" y="-16.4" width="3.8" height="3.6" rx="1" fill="#ee8fb0" />
-        <rect x="-1.9" y="-13.4" width="3.8" height="1.8" fill="#b7bcc2" />
-        <path d="M-1.9 7l1.9 4.6 1.9-4.6z" fill="#e8c9a0" />
-        <path d="M-.7 10l.7 1.7.7-1.7z" fill="#2a2a2e" />
-      </g>
-      {/* l'orecchio sopra la matita: sembra infilata dietro */}
-      <circle cx="69.5" cy="47" r="3.5" fill={pelle} />
-    </g>
-  );
-}
-
-function CiuffoIntruso() {
-  return (
-    <g>
-      <path d="M52 21c6 2 10 8 10 15 0 4-2 7-4.5 9-.5-4-1.5-7-3.5-10-1.7-2.6-4-4.4-6-5.4z" fill="#ff4fae" />
-      <path d="M55 25c2 2 3.5 5 4 8" stroke="#fff" strokeOpacity=".65" strokeWidth="1" fill="none" strokeLinecap="round" />
-    </g>
-  );
-}
-
 function BaffiPanna() {
   const lobo = (l: number) => (
     <g key={l}>
@@ -104,14 +79,96 @@ function BaffiPanna() {
   );
 }
 
-function SpillaPacchetto() {
+function MaglionePalline() {
+  // maglione bordeaux con una fila di grosse palline di Natale appese (diverso dalle lucine: niente filo, palline grandi e ferme)
+  const palle: [number, string][] = [[27, "#f3e8cf"], [38.5, "#e9a81c"], [50, "#7fd3ff"], [61.5, "#e9a81c"], [73, "#f3e8cf"]];
   return (
-    <g transform="translate(29 79) scale(1.35) rotate(-8)">
-      <path d="M-1.5 9l11 .6" stroke="#c3c8ce" strokeWidth=".7" strokeLinecap="round" />
-      <rect x="0" y="2" width="8.5" height="7" rx=".9" fill="#e5481e" stroke="#fff" strokeWidth=".55" />
-      <rect x="3.5" y="2" width="1.6" height="7" fill="#fbf6ea" />
-      <rect x="0" y="4.7" width="8.5" height="1.5" fill="#fbf6ea" />
-      <path d="M4.3 2c-2.8-3.4-5.4-1.6-3.8.2.9 1.1 2.7.9 3.8-.2zM4.3 2c2.8-3.4 5.4-1.6 3.8.2-.9 1.1-2.7.9-3.8-.2z" fill="#fbf6ea" stroke="#cdbb94" strokeWidth=".3" />
+    <g>
+      <defs>
+        <clipPath id="clip-palline">
+          <path d="M14 100c0-18 14-30 36-30s36 12 36 30z" />
+        </clipPath>
+      </defs>
+      <g clipPath="url(#clip-palline)">
+        <rect x="0" y="75.5" width="100" height="25" fill="#a8321f" />
+        <path d="M14 79c8-2 14-3 22-3s14 1 22 3 14 2 28 0" stroke="#f3e8cf" strokeWidth="1.3" strokeDasharray="3 2.6" fill="none" strokeLinecap="round" opacity=".9" />
+        {palle.map(([x, c], i) => (
+          <g key={i}>
+            <path d={`M${x} 80v3`} stroke="#f3e8cf" strokeWidth=".8" />
+            <rect x={x - 1.8} y="82.4" width="3.6" height="2.2" rx=".6" fill="#e9a81c" />
+            <circle cx={x} cy="90.2" r="5.6" fill={c} stroke="rgba(0,0,0,.25)" strokeWidth=".6" />
+            <path d={`M${x - 4.4} ${90 + (i % 2 ? 0.8 : -0.4)}q4.4 2 8.8 0`} stroke="#fff" strokeOpacity=".7" strokeWidth=".9" fill="none" />
+            <circle cx={x - 1.9} cy="87.6" r="1.1" fill="#fff" opacity=".6" />
+          </g>
+        ))}
+      </g>
+    </g>
+  );
+}
+
+function MaglioneZenzero() {
+  // maglione marrone "pan di zenzero" con un omino di glassa bianca e bottoni
+  return (
+    <g>
+      <defs>
+        <clipPath id="clip-zenzero">
+          <path d="M14 100c0-18 14-30 36-30s36 12 36 30z" />
+        </clipPath>
+      </defs>
+      <g clipPath="url(#clip-zenzero)">
+        <rect x="0" y="75.5" width="100" height="25" fill="#8c5a2f" />
+        <path d="M14 79.5c10-2 20-3 36-3s26 1 36 3" stroke="#fbf6ea" strokeWidth="1.2" strokeDasharray="2 2" fill="none" strokeLinecap="round" />
+        <g transform="translate(50 92) scale(1.3) translate(-50 -92)">
+        <g fill="#c9915a" stroke="#fbf6ea" strokeWidth="1" strokeLinejoin="round">
+          <circle cx="50" cy="82.6" r="4.4" />
+          <rect x="45.4" y="86.6" width="9.2" height="9" rx="2.6" />
+          <rect x="35.6" y="87" width="11" height="4.2" rx="2.1" />
+          <rect x="53.4" y="87" width="11" height="4.2" rx="2.1" />
+          <rect x="45.4" y="94" width="4.4" height="8" rx="2.2" />
+          <rect x="50.2" y="94" width="4.4" height="8" rx="2.2" />
+        </g>
+        <circle cx="48.4" cy="82" r=".7" fill="#fbf6ea" />
+        <circle cx="51.6" cy="82" r=".7" fill="#fbf6ea" />
+        <path d="M48.4 84.2c.9.8 2.3.8 3.2 0" stroke="#fbf6ea" strokeWidth=".7" fill="none" strokeLinecap="round" />
+        <circle cx="50" cy="89.4" r="1.1" fill="#e5481e" />
+        <circle cx="50" cy="92.6" r="1.1" fill="#3f8f5a" />
+        </g>
+      </g>
+    </g>
+  );
+}
+
+function OcchialiMezzaluna() {
+  // montatura dorata sottile, lenti a mezzaluna (piatte sopra) abbassate sul naso, come un contabile
+  const lente = (cx: number) => `M${cx - 6.4} 45.6h12.8a6.4 5.6 0 0 1-12.8 0z`;
+  return (
+    <g>
+      <path d="M30.5 46c1.5-.6 3-.7 4.5-.5M69.5 46c-1.5-.6-3-.7-4.5-.5" stroke="#d9a441" strokeWidth="1" fill="none" strokeLinecap="round" />
+      <path d="M49.6 46.4c.2-.8.6-1.1.9-1.1s.7.3.9 1.1" stroke="#d9a441" strokeWidth="1" fill="none" />
+      {[43, 57].map((x) => (
+        <g key={x}>
+          <path d={lente(x)} fill="#dff3ff" fillOpacity=".4" stroke="#d9a441" strokeWidth="1.3" strokeLinejoin="round" />
+          <path d={`M${x - 4} 47.6c1.4.8 3 1 4.6.6`} stroke="#fff" strokeWidth=".8" fill="none" strokeLinecap="round" opacity=".8" />
+        </g>
+      ))}
+    </g>
+  );
+}
+
+function CappelloDetective() {
+  // il classico "deerstalker": tweed a quadri, due visiere e le paraorecchie legate sopra con un fiocco
+  return (
+    <g transform="rotate(-3 50 28)">
+      <path d="M31 30c-1.5-11 4-18 11-19.5 5-1 11-1 16 0 7 1.5 12.5 8.5 11 19.5z" fill="#a6824f" />
+      <g stroke="#6e5230" strokeWidth=".6" opacity=".7" fill="none">
+        <path d="M38 12v18M44 11v19M50 10.8v19.2M56 11v19M62 12v18" />
+        <path d="M32 17h36M31.4 22h37.2M31.2 27h37.6" />
+      </g>
+      <path d="M44 11c2-4 10-4 12 0" fill="#8c6a3c" />
+      <path d="M50 11c-3-5-9-4.5-8-1.2.7 2.2 4.3 2.2 8 1.2zM50 11c3-5 9-4.5 8-1.2-.7 2.2-4.3 2.2-8 1.2z" fill="#6b4a26" />
+      <circle cx="50" cy="11" r="1.6" fill="#8c6a3c" />
+      <path d="M31.6 30c7 5.5 29.8 5.5 36.8 0-1 4.6-8 7-18.4 7s-17.4-2.4-18.4-7z" fill="#6b4a26" />
+      <path d="M33 31c5 2.4 29 2.4 34 0" stroke="#d9c08a" strokeWidth=".6" strokeDasharray="1.4 1.2" fill="none" />
     </g>
   );
 }
@@ -150,24 +207,26 @@ function Trecce() {
   );
 }
 
-function Caramelle() {
-  const candy = (a: number) => {
-    const x = 50 + 44 * Math.cos(a);
-    const y = 50 + 44 * Math.sin(a);
-    const gradi = (a * 180) / Math.PI;
+function Caramelle({ dimensione }: { dimensione: number }) {
+  // una cucitura "di lusso": segue la stessa linea della filza (dentro il bordo della toppa) e sta SOTTO il busto
+  const R = ((dimensione / 2 - Math.max(4, dimensione * 0.07) - 0.75) * 100) / dimensione;
+  const candy = (gradi: number) => {
+    const a = (gradi * Math.PI) / 180;
+    const x = 50 + R * Math.cos(a);
+    const y = 50 + R * Math.sin(a);
     return (
-      <g key={a} transform={`translate(${x} ${y}) rotate(${gradi + 90})`}>
-        <path d="M-7 -3l4 3-4 3zM7 -3l-4 3 4 3z" fill="#fbf6ea" stroke="#cdbb94" strokeWidth=".4" />
-        <circle r="4" fill="#e5481e" stroke="#fff" strokeWidth=".6" />
-        <path d="M-3 -2.5c2 1 4 3 6 6" stroke="#fff" strokeWidth="1.2" fill="none" />
+      <g key={gradi} transform={`translate(${x} ${y}) rotate(${gradi + 90})`}>
+        <path d="M-5.6 -2.4l3.4 2.4-3.4 2.4zM5.6 -2.4l-3.4 2.4 3.4 2.4z" fill="#fbf6ea" stroke="rgba(44,74,50,.55)" strokeWidth=".5" />
+        <circle r="3.1" fill="#e5481e" stroke="#fbf6ea" strokeWidth=".7" />
+        <path d="M-2.2 -1.4c1.6.8 3 2.2 4.4 4.4" stroke="#fbf6ea" strokeWidth=".9" fill="none" />
       </g>
     );
   };
   return (
     <g>
-      <circle cx="50" cy="50" r="44" fill="none" stroke="#fbf6ea" strokeWidth="3.6" />
-      <circle cx="50" cy="50" r="44" fill="none" stroke="#e5481e" strokeWidth="3.6" strokeDasharray="6.9 6.9" />
-      {[0.8, 2.37, 3.94, 5.51].map(candy)}
+      <circle cx="50" cy="50" r={R} fill="none" stroke="#fbf6ea" strokeWidth="3" />
+      <circle cx="50" cy="50" r={R} fill="none" stroke="#e5481e" strokeWidth="3" strokeDasharray="5.4 5.4" />
+      {[-155, -115, -75, -35].map(candy)}
     </g>
   );
 }
@@ -198,58 +257,44 @@ function Scheda({ titolo, gioco, note, children }: { titolo: string; gioco: stri
 }
 
 export function SchedeDoni() {
-  const pelle = PELLI[base.pelle];
+  const dim = 150;
   return (
     <div className="grid grid-cols-2 gap-3">
-      <Scheda titolo="Bigodini" gioco="2 · La tombola" note="taglio: chioma con i bigodini colorati">
-        <Sovrapposto look={{ ...base, capelli: 5 }} extra={<Bigodini />} dimensione={150} />
+      <Scheda titolo="Maglione Palline" gioco="1 · Il barattolo delle palline" note="bordeaux, palline grosse e ferme (le lucine sono un filo con lampadine)">
+        <Sovrapposto look={{ ...base, capelli: 0, maglione: IDX_BORDO }} extra={<MaglionePalline />} dimensione={dim} />
       </Scheda>
-      <Scheda titolo="Cappello regalo" gioco="23 · Impila i regali" note="un cappello: niente altri cappelli insieme">
-        <Sovrapposto look={{ ...base, capelli: 0 }} extra={<CappelloRegalo />} dimensione={150} />
+      <Scheda titolo="Maglione Omino di zenzero" gioco="4 · Biscotti allo zenzero" note="marrone con l'omino di glassa e i bottoni">
+        <Sovrapposto look={{ ...base, capelli: 0, maglione: IDX_ZENZERO }} extra={<MaglioneZenzero />} dimensione={dim} />
+      </Scheda>
+      <Scheda titolo="Occhiali a mezzaluna" gioco="15 · Il conto dell'elfo" note="da contabile: montatura dorata, lenti basse">
+        <Sovrapposto look={{ ...base, capelli: 0 }} extra={<OcchialiMezzaluna />} dimensione={dim} />
+      </Scheda>
+      <Scheda titolo="Cappello da detective" gioco="19 · Trova l'intruso" note="tweed a quadri, due visiere; è un cappello">
+        <Sovrapposto look={{ ...base, capelli: 0 }} extra={<CappelloDetective />} dimensione={dim} />
+      </Scheda>
+      <Scheda titolo="Bigodini" gioco="2 · La tombola" note="taglio: chioma con i bigodini colorati">
+        <Sovrapposto look={{ ...base, capelli: 5 }} extra={<Bigodini />} dimensione={dim} />
+      </Scheda>
+      <Scheda titolo="Cappello regalo" gioco="23 · Impila i regali" note="un cappello">
+        <Sovrapposto look={{ ...base, capelli: 0 }} extra={<CappelloRegalo />} dimensione={dim} />
       </Scheda>
       <Scheda titolo="Berretto da capotreno" gioco="7 · Il trenino" note="un cappello">
-        <Sovrapposto look={{ ...base, capelli: 0 }} extra={<BerrettoCapotreno />} dimensione={150} />
-      </Scheda>
-      <Scheda titolo="Matita dietro l'orecchio" gioco="15 · Il conto dell'elfo" note="conta come cappello">
-        <Sovrapposto look={{ ...base, capelli: 0 }} extra={<Matita pelle={pelle} />} dimensione={150} />
-      </Scheda>
-      <Scheda titolo="Ciuffo Intruso" gioco="19 · Trova l'intruso" note="una ciocca di un altro colore (qui rosa)">
-        <Sovrapposto look={{ ...base, capelli: 0 }} extra={<CiuffoIntruso />} dimensione={150} />
+        <Sovrapposto look={{ ...base, capelli: 0 }} extra={<BerrettoCapotreno />} dimensione={dim} />
       </Scheda>
       <Scheda titolo="Baffi di panna" gioco="6 · Le tre tazze" note="una barba in più nell'editor">
-        <Sovrapposto look={{ ...base, capelli: 0 }} extra={<BaffiPanna />} dimensione={150} />
+        <Sovrapposto look={{ ...base, capelli: 0 }} extra={<BaffiPanna />} dimensione={dim} />
       </Scheda>
-      <Scheda titolo="Spilla a pacchetto" gioco="11 · Pacchi sul nastro" note="sul maglione (qui verde)">
-        <Sovrapposto look={{ ...base, capelli: 0 }} extra={<SpillaPacchetto />} dimensione={150} />
+      <Scheda titolo="Maglione a trecce" gioco="13 · Il gomitolo" note="lana color avena con trecce">
+        <Sovrapposto look={{ ...base, capelli: 0, maglione: IDX_LANA }} extra={<Trecce />} dimensione={dim} />
       </Scheda>
-      <Scheda titolo="Maglione a trecce" gioco="13 · Il gomitolo" note="lana panna con trecce">
-        <Sovrapposto look={{ ...base, capelli: 0, maglione: IDX_LANA }} extra={<Trecce />} dimensione={150} />
+      <Scheda titolo="Cucitura Caramelle" gioco="5 · Dolcetti in fila" note="come le altre cuciture: nel bordo della toppa, sotto il personaggio">
+        <span className="toppa toppa-senza-cucitura overflow-hidden" style={{ width: dim, height: dim }}>
+          <svg viewBox="0 0 100 100" className="pointer-events-none absolute inset-0 h-full w-full overflow-visible" aria-hidden>
+            <Caramelle dimensione={dim} />
+          </svg>
+          <Avatar look={{ ...base, capelli: 0 }} className="relative top-[8%] h-full w-full" />
+        </span>
       </Scheda>
-      <div className="col-span-2">
-        <Scheda titolo="Cucitura Caramelle" gioco="5 · Dolcetti in fila" note="il bordo della toppa a strisce rosse e crema, con quattro caramelle">
-          <div className="relative" style={{ width: 170, height: 170 }}>
-            <svg viewBox="0 0 100 100" className="absolute inset-0 h-full w-full" aria-hidden>
-              <circle cx="50" cy="50" r="48" fill="#f3e8cf" />
-            </svg>
-            <div className="absolute inset-[5%]">
-              <Avatar look={{ ...base, capelli: 0 }} className="h-full w-full" />
-            </div>
-            <svg viewBox="0 0 100 100" className="absolute inset-0 h-full w-full overflow-visible" aria-hidden>
-              <Caramelle />
-            </svg>
-          </div>
-        </Scheda>
-      </div>
-      <div className="col-span-2">
-        <Scheda titolo='Colore "Zenzero"' gioco="4 · Biscotti allo zenzero" note="vale per capelli, barba e baffi (come tutti i colori dei capelli); a destra i vicini già esistenti">
-          <div className="flex items-end gap-1">
-            <Sovrapposto look={{ ...base, capelli: 4, coloreCapelli: 4, barba: 2 }} dimensione={96} />
-            <Sovrapposto look={{ ...base, capelli: 4, coloreCapelli: IDX_ZENZERO, barba: 2 }} dimensione={120} />
-            <Sovrapposto look={{ ...base, capelli: 4, coloreCapelli: 2, barba: 2 }} dimensione={96} />
-          </div>
-          <p className="mt-1 text-xs text-inchiostro/70">arancio (c&apos;è già) · ZENZERO · castano (c&apos;è già)</p>
-        </Scheda>
-      </div>
     </div>
   );
 }
