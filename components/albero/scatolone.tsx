@@ -322,9 +322,13 @@ export function Scatolone({ voci, aperto, onApri, onTrascina, onRegala, classNam
 
         {/* «Regala»: sul doppione toccato, nella pillola vermiglio a toppa, sopra lo scatolone */}
         {scelta?.doppione && !trascino && (
-          <button onClick={() => { const v = scelta; setScelta(null); onRegala?.(v); }} className="cucitura cliccabile stoffa-vermiglio absolute left-1/2 z-20 flex h-14 -translate-x-1/2 items-center justify-center gap-3 rounded-full px-8 font-titolo text-[20px] whitespace-nowrap" style={{ top: -52 }}>
-            <svg viewBox="0 0 24 24" className="relative size-7 fill-none stroke-current stroke-2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="4" rx="1" /><path d="M5 12v8h14v-8M12 8v12M12 8C9 8 7 6.5 8 5s4 0 4 3zM12 8c3 0 5-1.500 4-3s-4 0-4 3z" /></svg>
-            <span className="relative">Fai un regalo</span>
+          <button onClick={() => { const v = scelta; setScelta(null); onRegala?.(v); }} className="tasto cucitura cliccabile stoffa-vermiglio absolute inset-x-0 z-20 mx-auto" style={{ top: -68, width: "fit-content", paddingInline: 28 }}>
+            <span>
+              <span className="inline-flex items-center gap-2">
+                <svg viewBox="0 0 24 24" className="size-[22px] fill-none stroke-current stroke-2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="4" rx="1" /><path d="M5 12v8h14v-8M12 8v12M12 8C9 8 7 6.5 8 5s4 0 4 3zM12 8c3 0 5-1.500 4-3s-4 0-4 3z" /></svg>
+                Fai un regalo
+              </span>
+            </span>
           </button>
         )}
       </div>

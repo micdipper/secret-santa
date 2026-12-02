@@ -12,9 +12,9 @@ import { CARTE, COLORI_LUCI, COLORI_TINSEL, FIOCCHI, PIANI, type ColoreLuce, typ
 import { alone, cimaDi, disegnaPallina } from "./pallina";
 
 export const LARGHEZZA = 300;
-export const ALTEZZA = 366;
+export const ALTEZZA = 386; // 20 in più di prima: i regali davanti stanno a terra, più in basso della fine del vaso
 export const SOPRA = 36; // spazio sopra la cima per la stella
-export const REGALO_S = 45; // larghezza di un regalo sotto l'albero (1,5 volte la prima versione)
+export const REGALO_S = 37; // larghezza di un regalo sotto l'albero (una via di mezzo: 30 era troppo poco, 45 troppo)
 const CX = 150;
 const BASE_Y = 304;
 const POT_Y = 318;
@@ -513,13 +513,15 @@ export default function AlberoGira({ piani = PIANI, decorazioni, notte = false, 
       // suolo, tronco, vaso
       ctx.fillStyle = buio ? "#1b3324" : "#fbf6ea";
       ctx.beginPath();
-      ctx.ellipse(CX, ALTEZZA - 12, 118, 11, 0, 0, 7);
+      ctx.ellipse(CX, ALTEZZA - 18, 126, 14, 0, 0, 7);
       ctx.fill();
       // i regali sotto l'albero (quelli dietro al vaso prima, quelli davanti dopo l'albero)
       const regaliPos = (regali ?? []).slice(0, 10).map((r, i) => {
         const a = i * 2.39996 + 0.5;
         const R = 94 + (i % 2) * 24;
-        const pr = proietta(R, a, ALTEZZA - 20);
+        // appoggiati a terra: quelli davanti (z > 0) toccano il suolo più in basso della fine del vaso, quelli dietro più in alto (dietro al vaso)
+        const p0 = proietta(R, a, 0);
+        const pr = { x: p0.x, z: p0.z, y: ALTEZZA - 20 + p0.z * R * 0.14 };
         return { r, i, ...pr, sc: 0.85 + 0.15 * pr.z };
       });
       visti.regali = regaliPos.map((g) => ({ x: g.x, y: g.y - REGALO_S * 0.52 * g.sc, z: g.z, w: REGALO_S * g.sc, h: REGALO_S * 1.04 * g.sc }));

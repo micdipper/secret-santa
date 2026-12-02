@@ -584,3 +584,14 @@ textarea {
 }
 .ss-scribble::after { background: var(--accent); }
 .ss-scribble--sottolineato::after { bottom: -5px; height: 9px; }
+
+/* Liste a scorrimento dentro riquadri e pop-up: i bordi sfumano (niente tagli netti). Mettere un po' di margine interno
+   (pt/pb o px) così la prima e l'ultima voce, a riposo, restano ben visibili. */
+.sfuma-v {
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 20px, #000 calc(100% - 32px), transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 20px, #000 calc(100% - 32px), transparent 100%);
+}
+.sfuma-o {
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 16px, #000 calc(100% - 24px), transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0, #000 16px, #000 calc(100% - 24px), transparent 100%);
+}

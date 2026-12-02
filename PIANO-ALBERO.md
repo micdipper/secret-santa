@@ -18,6 +18,13 @@ Richiesta di Marzia del 30/11/2026, stato al 1/12. Documento di passaggio. Non a
 - «Fai un regalo» rifatto: riquadri come il guardaroba, regalo grande fisso che si rimpicciolisce scorrendo, timbro con l'avatar, anonimo/firma illustrati, ricamo a tasto; cosa dentro il pacco ~3× (`DIM_DENTRO`).
 - Pulsante «Prove» in sala prove: quantità nello scatolone, tipo di regalo scartato, persone, saluto simulato. Pulsante «Fai un regalo» come nella foto e avviso alla prima apertura dello scatolone: fatti. Sfondo baita: solo due prove in immagine, non nel sito.
 
+## Seconda revisione del 2/12 (grafica, da tenere come regole)
+- **Palette**: solo i colori delle stoffe (`lib/parole.ts`): un solo rosso (vermiglio), un solo celeste (ghiaccio). Varianti = «sbiadito» (`sbiadito()` in `lib/albero.ts`, 50% verso il bianco). Carta: 6 colori; fiocco = stesso colore sbiadito; palline: vermiglio, senape, rosa, crema, ghiaccio, kraft, bordeaux, notte + corallo e burro (sbiaditi).
+- Testi e misure come il resto del sito (titoli 24, tasti 18 Basteleur, testo 16, note 14; campioni 44; riquadri p-6). Liste a scorrimento con bordi sfumati (`.sfuma-v`, `.sfuma-o` in globals.css).
+- «A chi?» e «Chi lo manda?» sono condivisi (`components/albero/scelte-regalo.tsx`): usati in «Fai un regalo» e nella lettera (firma compatta).
+- Albero a metà tra la prima versione e quella enorme; regali 37 px a terra (davanti più in basso del vaso); sfondo baita (`sfondo-baita.tsx`); scritta «Il tuo scatolone» su una riga sua.
+- Saluti: timer di 1 minuto per ogni persona. Costo: trascurabile (al massimo 49 messaggi al minuto a testa in un gruppo da 50).
+
 ## Regole decise
 - **Sblocco**: card sotto Santa Chat e Mini giochi; si apre quando tutti gli *entrati* hanno fatto sondaggio e messo qualcosa in bacheca; prima lucchetto e chi manca. Scriverlo nella sezione bacheca/sondaggio.
 - **Albero uguale per tutti**: 60 palline, 4 luci, 4 tinsel. Cresce in 10 giorni, 2 annaffiate al giorno a persona (ora italiana); una annaffiata vale 1/(persone×20); bonus del podio (3/2/1) valgono metà e solo finché cresce.

@@ -199,8 +199,8 @@ export default function ProvaAlbero() {
           <p className="mt-4 font-titolo text-lg text-abete">Il premio del 1°: due palline insieme</p>
           <div className="mt-2 grid grid-cols-2 gap-3">
             {[
-              { t: "Stesso colore, forme diverse", a: { forma: "stella", colore: "turchese" }, b: { forma: "cuore", colore: "turchese" } },
-              { t: "Stessa forma, colori diversi", a: { forma: "campana", colore: "oro" }, b: { forma: "campana", colore: "lilla" } },
+              { t: "Stesso colore, forme diverse", a: { forma: "stella", colore: "ghiaccio" }, b: { forma: "cuore", colore: "ghiaccio" } },
+              { t: "Stessa forma, colori diversi", a: { forma: "campana", colore: "senape" }, b: { forma: "campana", colore: "notte" } },
             ].map((x) => (
               <div key={x.t} className="flex flex-col items-center gap-1 rounded-2xl bg-abete/10 p-2">
                 <div className="flex"><PallinaCanvas p={x.a as Pallina} dimensione={56} /><PallinaCanvas p={x.b as Pallina} dimensione={56} /></div>
