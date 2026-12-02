@@ -373,4 +373,4 @@ export function testoPunti(n: number, punteggio: number): [string, string] {
 }
 
 // Il numero dei giochi è scritto anche in avvento.ts (per le pagine che non devono caricare i giochi): devono coincidere
-if (GIOCHI.length !== NUMERO_GIOCHI) throw new Error("GIOCHI e NUMERO_GIOCHI (avvento.ts) non coincidono");
+if (GIOCHI.length + GIOCHI_NUOVI.length !== NUMERO_GIOCHI) throw new Error("GIOCHI e NUMERO_GIOCHI (avvento.ts) non coincidono");

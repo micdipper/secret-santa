@@ -6,7 +6,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Pacchetto } from "@/components/giochi/pacchetto";
 import { StellaNordica } from "@/components/ornamenti";
 import { Icone, TastoTondo } from "@/components/ui";
-import { GIORNO } from "@/lib/giochi/avvento";
+import { GIORNO, regaliScartati, segnaScartato } from "@/lib/giochi/avvento";
 import { fraseVincitore, type Esito } from "@/lib/giochi/frasi";
 import { suoni } from "@/lib/suoni";
 
@@ -18,7 +18,7 @@ import { suoni } from "@/lib/suoni";
   - Griglia: 25 giorni in 5×5 con le date;
   - Fila: pacchetti che scorrono col dito, partendo da oggi; i giorni lontani dal centro sono più
     piccoli e svaniscono verso i bordi PRIMA della cucitura.
-  Per ora vive in sala prove (/prove/giochi); il collegamento ai dati veri arriva col blocco F7.
+  Dati veri: app/gruppo/[id]/giochi/page.tsx; in sala prove (/prove/giochi) dati finti.
 */
 
 export type GiornoAvvento = {
@@ -334,9 +334,17 @@ export function CalendarioAvvento({ giorni, gruppo, sempreAperti = false }: { gi
       localStorage.setItem(MEMORIA, v);
     } catch {}
   };
-  void gruppo; // la memoria dei regali scartati per gruppo arriva col blocco F7
+  // i regali già scartati si ricordano nel telefono, per gruppo (in sala prove: niente)
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- memoria del telefono (solo nel browser)
+    if (gruppo) setScartati(regaliScartati(gruppo));
+  }, [gruppo]);
+  const scarta = (n: number) => {
+    setScartati((s) => (s.includes(n) ? s : [...s, n]));
+    if (gruppo) segnaScartato(gruppo, n);
+  };
   const oggi = giorni.find((g) => g.stato === "oggi")?.n ?? 0;
-  const p: VistaProps = { giorni, oggi, scartati, scarta: (n) => setScartati((s) => (s.includes(n) ? s : [...s, n])), sempreAperti };
+  const p: VistaProps = { giorni, oggi, scartati, scarta, sempreAperti };
   return (
     <div className="feltro px-4 pt-11 pb-6">
       <Anelli />

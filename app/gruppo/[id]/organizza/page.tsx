@@ -1,6 +1,7 @@
 "use client";
 
 import { AvvisoDataVicina, dataTroppoVicina } from "@/components/avviso-data";
+import { GIORNI_MINIMI_GIOCHI, NUMERO_GIOCHI } from "@/lib/giochi/avvento";
 import { ProponiGiorni } from "@/components/disponibilita";
 import { RiquadroEsclusioni, type Esclusione } from "@/components/esclusioni";
 import { RifaiEstrazione } from "@/components/rifai-estrazione";
@@ -130,16 +131,16 @@ function Organizza() {
     );
 
   const modificabile = gruppo.status === "aperto";
-  // Calendario dei giochi: servono almeno 6 giorni; da 5 giorni prima la data non si tocca più
+  // Calendario dei giochi: per averli tutti servono almeno 26 giorni (con meno se ne perdono alcuni); da 5 giorni prima la data non si tocca più (la regola vera del blocco la cambia la migrazione F8)
   const giorniAlloScambio = giorniMancanti(gruppo.exchange_date);
   const dataBloccata = gruppo.giochi_attivi && giorniAlloScambio !== null && giorniAlloScambio <= 5;
   const notaGiochi = !gruppo.exchange_date
-    ? "Con una data lontana almeno 6 giorni partono anche i mini giochi dell'avvento."
+    ? `Con una data lontana almeno ${GIORNI_MINIMI_GIOCHI} giorni (da oggi) ci sono tutti i ${NUMERO_GIOCHI} mini giochi dell'avvento.`
     : dataBloccata
       ? "La data è bloccata: i giochi stanno per iniziare."
       : gruppo.giochi_attivi
         ? `Dal ${dataBreve(giornoPrima(gruppo.exchange_date, 5))} la data si blocca: iniziano i giochi.`
-        : "Mancano meno di 6 giorni: niente giochi per questo gruppo.";
+        : `Mancano meno di ${GIORNI_MINIMI_GIOCHI} giorni: perdete alcuni mini giochi.`;
   const mancanti = membri.filter((m) => !m.user_id);
   const puoEstrarre =
     modificabile && mancanti.length === 0 && membri.length >= 3;

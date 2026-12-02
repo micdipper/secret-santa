@@ -14,7 +14,7 @@ type GiocoServer = {
 };
 export type DatiGiochi = { attivi: boolean; ora_server: string; mio_member_id: string; giochi: GiocoServer[] };
 
-// get_giochi: stato dei 5 giochi, i miei tentativi, i vincitori e l'ora del server
+// get_giochi: stato dei 25 giochi, i miei tentativi, i vincitori e l'ora del server
 export async function caricaGiochi(supabase: SupabaseClient, groupId: string) {
   const { data, error } = await supabase.rpc("get_giochi", { p_group_id: groupId });
   if (error || !data) return null;
@@ -46,6 +46,5 @@ export function finestreDa(dati: DatiGiochi, persone: Persona[]): Finestra[] {
 }
 
 // I vincitori da annunciare (giochi chiusi con un vincitore deciso).
-// n + 20: nel database i 5 giochi di oggi sono 1-5, nel codice 21-25 (togliere il +20 con la migrazione F8)
 export const vittorieDa = (finestre: Finestra[]) =>
-  finestre.flatMap((f) => (f.deciso && f.vincitore ? [{ n: f.n + 20, nome: f.vincitore.nome, look: f.vincitore.look, mio: !!f.vincitore.mio }] : []));
+  finestre.flatMap((f) => (f.deciso && f.vincitore ? [{ n: f.n, nome: f.vincitore.nome, look: f.vincitore.look, mio: !!f.vincitore.mio }] : []));

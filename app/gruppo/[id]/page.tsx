@@ -7,6 +7,8 @@ import { SceltaDestinatario } from "@/components/scelta-destinatario";
 import { Countdown, KnitBand, RubberStamp, Scribble, Segno } from "@/components/carta";
 import { FeedGruppo } from "@/components/feed-gruppo";
 import { AvvisoSblocchi } from "@/components/avviso-sblocchi";
+import { AvvisoNuoviGiochi } from "@/components/avviso-nuovi-giochi";
+import { giochiPersiDa, NUMERO_GIOCHI } from "@/lib/giochi/avvento";
 import type { Profilo } from "@/lib/totem";
 import { EtichettaStoffa, Feltro, FrecciaAvanti, Icone, TastoLink, TitoloRiquadro } from "@/components/ui";
 import { dataBreve, giornoPrima, giorniMancanti } from "@/lib/date";
@@ -47,9 +49,11 @@ export default async function PaginaGruppo({ params }: { params: Promise<{ id: s
   const organizzatore = gruppo.organizer_id === userId;
   const entrati = membri.filter((m) => m.user_id).length;
   const giorni = giorniMancanti(gruppo.exchange_date);
-  // Santa Chat: si apre quando TUTTI hanno aperto la busta. Giochi: il calendario si apre a T−5, se il gruppo li ha.
+  // Santa Chat: si apre quando TUTTI hanno aperto la busta. Giochi: il calendario si apre 25 giorni prima, se il gruppo li ha.
   const chatAperta = gruppo.status !== "aperto" && membri.every((m) => m.envelope_opened_at);
-  const giochiAperti = gruppo.giochi_attivi && giorni !== null && giorni <= 5 && giorni >= -1; // il calendario si apre a T−5
+  const giochiAperti = gruppo.giochi_attivi && giorni !== null && giorni <= NUMERO_GIOCHI; // il calendario si apre 25 giorni prima dello scambio
+  // data ancora modificabile (dai 5 giorni prima è bloccata) e giochi persi con questa data: pop-up "nuovi giochi"
+  const giochiPersi = giorni !== null && giorni > 5 ? giochiPersiDa(giorni) : 0;
 
   // A che punto è il gruppo (riquadro dell'organizzatore, in alto)
   const mancanti = membri.filter((m) => !m.user_id);
@@ -75,11 +79,11 @@ export default async function PaginaGruppo({ params }: { params: Promise<{ id: s
     ? "Si sbloccano quando c'è la data dello scambio"
     : !gruppo.giochi_attivi
       ? "Niente giochi: lo scambio è troppo vicino"
-      : giorni! > 5
-        ? `Il calendario si apre ${dataBreve(giornoPrima(gruppo.exchange_date, 5))}`
+      : giorni! > NUMERO_GIOCHI
+        ? `Il calendario si apre ${dataBreve(giornoPrima(gruppo.exchange_date, NUMERO_GIOCHI))}`
         : giorni! < 0
           ? "Finiti: guarda chi ha vinto"
-          : giorni === 5
+          : giorni === NUMERO_GIOCHI
             ? "Il calendario è aperto!"
             : "Oggi c'è un regalo da scartare";
 
@@ -260,6 +264,7 @@ export default async function PaginaGruppo({ params }: { params: Promise<{ id: s
           </section>
 
           <AvvisoSblocchi groupId={id} chatAperta={chatAperta} giochiAperti={giochiAperti} />
+          {gruppo.giochi_attivi && !giochiAperti && <AvvisoNuoviGiochi groupId={id} organizzatore={organizzatore} persi={giochiPersi} />}
         </>
       )}
 
