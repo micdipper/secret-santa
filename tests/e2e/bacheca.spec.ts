@@ -188,10 +188,16 @@ test.describe("la tela: attaccare e togliere toppe", () => {
     const { chiamate } = await apri(page, context);
     await apriCassetto(page, "Parole");
     const prima = page.getByRole("button", { name: "Attacca alla tela: bello" });
-    await prima.scrollIntoViewIfNeeded();
-    const bb = (await prima.boundingBox())!;
-    await page.mouse.click(bb.x + bb.width / 2, bb.y + bb.height / 2);
-    await expect(elementi(page)).toHaveCount(1);
+    // il cassetto si muove mentre si apre: tocco solo quando il tasto è fermo, e riprovo se il tocco è andato a vuoto
+    await expect(async () => {
+      await prima.scrollIntoViewIfNeeded();
+      const a = (await prima.boundingBox())!;
+      await page.waitForTimeout(250);
+      const b = (await prima.boundingBox())!;
+      expect(Math.abs(a.x - b.x) + Math.abs(a.y - b.y)).toBeLessThan(1);
+      await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
+      await expect(elementi(page)).toHaveCount(1, { timeout: 2000 });
+    }).toPass({ timeout: 20_000 });
     const corpo = richiesteA(chiamate, "moodboard_items", "POST")[0].corpo as { width: number; content: { tipo: string } };
     expect(corpo.content.tipo).toBe("parola");
     expect(corpo.width).toBeGreaterThan(26);
