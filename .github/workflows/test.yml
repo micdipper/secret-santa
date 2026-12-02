@@ -1,0 +1,77 @@
+name: Test
+
+# Parte su ogni pull request e su ogni push su main, su Linux e su Mac.
+# Esegue anche gli hook (.githooks/) esattamente come girano sul computer di chi fa commit e push.
+# La regola di GitHub su main deve richiedere il controllo "test" (quello finale qui sotto).
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  prove:
+    name: prove (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    env:
+      CI: "true"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Installa le dipendenze
+        run: npm ci
+
+      - name: Postgres per i test del database (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y postgresql
+      - name: Postgres per i test del database (Mac)
+        if: runner.os == 'macOS'
+        run: |
+          brew install postgresql@16
+          echo "$(brew --prefix postgresql@16)/bin" >> "$GITHUB_PATH"
+
+      - name: Browser per i test end-to-end
+        run: npx playwright install --with-deps chromium
+
+      # Gli hook, come sul computer di chi lavora: se falliscono qui, falliscono anche lì.
+      - name: "Hook pre-commit: lint, tipi, test unitari"
+        run: bash .githooks/pre-commit
+      - name: "Hook pre-push: tutto (lint, tipi, unitari, database, end-to-end)"
+        run: bash .githooks/pre-push
+
+      # Gli stessi test end-to-end, ma con ogni risposta del database finto rallentata di 300 ms: trova le attese sbagliate
+      # (un test che "va" solo se tutto è velocissimo) prima che le trovi un telefono lento. Costa circa 4 minuti.
+      - name: "Test end-to-end con risposte rallentate (macchina lenta)"
+        run: npm run test:e2e:lento
+
+      - name: Report dei test end-to-end (solo se falliscono)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: risultati-e2e-${{ matrix.os }}
+          path: test-results/
+          if-no-files-found: ignore
+
+  # Controllo unico da richiedere nella protezione di main: passa solo se TUTTE le prove (Linux e Mac) passano.
+  test:
+    name: test
+    needs: prove
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Tutte le prove devono essere verdi
+        run: |
+          if [ "${{ needs.prove.result }}" != "success" ]; then
+            echo "Le prove sono: ${{ needs.prove.result }}"; exit 1
+          fi
