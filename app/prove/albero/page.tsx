@@ -8,12 +8,12 @@ import AlberoGira, { type Comandi } from "@/components/albero/albero-gira";
 import { AnimazioneAnnaffia } from "@/components/albero/annaffia";
 import { PallinaCanvas } from "@/components/albero/pallina";
 import { TinselSvg } from "@/components/albero/tinsel";
-import { COLORI_LUCI, FINITURE, COPPIE, LISCE, FORME, LUCI, MOTIVI, NOMI_MOTIVO, SPECIALI, pallinaDiProva, PIANI, POSTI, TINSEL, filiPerPersona, pallinePerPersona, valoreAnnaffiata, type ColoreLuce, type ColoreTinsel, type Pallina } from "@/lib/albero";
+import { COLORI_LUCI, FINITURE, COPPIE, LISCE, FORME, LUCI, MOTIVI, NOMI_MOTIVO, SPECIALI, pallinaDiProva, PIANI, POSTI, TINSEL, luciPerPersona, tinselPerPersona, pallinePerPersona, valoreAnnaffiata, type ColoreLuce, type ColoreTinsel, type Pallina } from "@/lib/albero";
 import { EtichettaStoffa, Feltro, Icone, Tasto, TastoLink, TastoTondo, TestataInterna, TitoloRiquadro } from "@/components/ui";
 import { useRiduciMovimento } from "@/lib/movimento";
 
-const LUCI_PROVA: ColoreLuce[] = ["oro", "rosso", "verde", "bianco"];
-const TINSEL_PROVA: ColoreTinsel[] = ["rosso", "argento", "oro", "verde"];
+const LUCI_PROVA: ColoreLuce[] = ["oro", "rosso", "verde", "bianco", "blu", "viola"];
+const TINSEL_PROVA: ColoreTinsel[] = ["rosso", "argento", "oro", "verde", "blu", "viola"];
 
 function pallineDiProva(riempite: number): (Pallina | null)[] {
   return Array.from({ length: POSTI }, (_, i) => (i >= riempite ? null : pallinaDiProva(i)));
@@ -137,7 +137,7 @@ export default function ProvaAlbero() {
               ["Una annaffiata", pct(valoreAnnaffiata(persone)) + " dell'albero"],
               ["Una bonus (podio)", pct(valoreAnnaffiata(persone) / 2)],
               ["Palline a testa", `fino a ${pallinePerPersona(persone)}`],
-              ["Luci e tinsel a testa", `${filiPerPersona(persone)} + ${filiPerPersona(persone)}`],
+              ["Luci e tinsel a testa", `${luciPerPersona(persone)} + ${tinselPerPersona(persone)}`],
             ].map(([a, b]) => (
               <div key={a} className="rounded-2xl bg-abete/10 p-3"><span className="block text-[13px] text-inchiostro/70">{a}</span><span className="block font-titolo text-lg leading-tight text-abete">{b}</span></div>
             ))}
@@ -215,7 +215,7 @@ export default function ProvaAlbero() {
               <div key={c} className="flex flex-col items-center">
                 <svg viewBox="0 0 60 60" className="w-full max-w-14"><rect width="60" height="60" fill="#1c3a26" rx="8" /><path d="M6 22q24 20 48 0" fill="none" stroke="#000" strokeOpacity=".5" />{[0, 1, 2, 3].map((k) => <g key={k}><circle cx={12 + k * 12} cy={30 + Math.sin((k / 3) * Math.PI) * 6} r="8" fill={COLORI_LUCI[c]} opacity=".3" /><ellipse cx={12 + k * 12} cy={30 + Math.sin((k / 3) * Math.PI) * 6} rx="3.2" ry="4" fill={COLORI_LUCI[c]} /></g>)}</svg>
                 <span className="text-[12px] text-inchiostro">{c}</span>
-                <span className="text-[11px] text-inchiostro/60">{c === "oro" || c === "bianco" ? "rara" : c === "blu" || c === "viola" ? "media" : "comune"}</span>
+                <span className="text-[11px] text-inchiostro/60">{c === "blu" || c === "viola" ? "rara" : c === "oro" || c === "bianco" ? "media" : "comune"}</span>
               </div>
             ))}
           </div>
@@ -225,7 +225,7 @@ export default function ProvaAlbero() {
               <div key={c} className="flex flex-col items-center gap-1">
                 <div className="w-full rounded-2xl bg-[#3f7d4a] p-2"><TinselSvg colore={c} className="w-full" seme={11 + i * 5} /></div>
                 <span className="text-[13px] text-inchiostro">{c}</span>
-                <span className="text-[12px] text-inchiostro/60">{c === "oro" || c === "argento" ? "raro" : c === "blu" || c === "viola" ? "medio" : "comune"}</span>
+                <span className="text-[12px] text-inchiostro/60">{c === "blu" || c === "viola" ? "raro" : c === "oro" || c === "argento" ? "medio" : "comune"}</span>
               </div>
             ))}
           </div>

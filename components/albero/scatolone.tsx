@@ -10,7 +10,7 @@
 // appunti attaccati sul fondo e le cose li possono coprire. Una cosa si trascina fuori e si lascia sull'albero.
 import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion, useTransform, type MotionValue } from "framer-motion";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { COLORI_LUCI, FINITURE, NOMI_MOTIVO, chiavePallina, eSpeciale, pallinaDiProva, type ColoreLuce, type ColoreTinsel, type Pallina } from "@/lib/albero";
+import { COLORI_LUCI, FINITURE, NOMI_MOTIVO, TUTTE_LE_PALLINE, chiavePallina, eSpeciale, pallinaDiProva, type ColoreLuce, type ColoreTinsel, type Pallina } from "@/lib/albero";
 import type { Tipo } from "./albero-gira";
 import { PallinaCanvas } from "./pallina";
 import { TinselSvg } from "./tinsel";
@@ -85,14 +85,19 @@ function Luci({ c, className, style }: { c: ColoreLuce; className?: string; styl
 // Voci di prova: quante palline, luci e tinsel ci sono nello scatolone si decide dalla sala prove.
 // Le palline sono assortite (forma, finitura e motivo diversi); le prime due, la prima luce e il primo tinsel sono «doppioni»
 // (si possono regalare: così si prova il regalo con ognuno dei tre tipi).
-const COLORI_LUCE_PROVA: ColoreLuce[] = ["rosso", "rosso", "viola", "blu"];
-const COLORI_TINSEL_PROVA: ColoreTinsel[] = ["verde", "verde", "blu", "viola"];
+const COLORI_LUCE_PROVA: ColoreLuce[] = ["rosso", "rosso", "rosso", "viola", "blu", "verde"];
+const COLORI_TINSEL_PROVA: ColoreTinsel[] = ["verde", "verde", "verde", "blu", "viola", "argento"];
 export function vociProva(palline = 16, luci = 2, tinsel = 2): Voce[] {
   const out: Voce[] = [];
-  // qualche doppione vero: la 2ª e la 4ª sono uguali alla 1ª e alla 3ª
-  for (let i = 0; i < palline; i++) out.push({ id: `p${i}`, tipo: "pallina", pallina: pallinaDiProva(i % 4 === 1 && i > 0 ? i - 1 : i) });
-  for (let i = 0; i < luci; i++) out.push({ id: `l${i}`, tipo: "luce", luce: COLORI_LUCE_PROVA[i % 4] });
-  for (let i = 0; i < tinsel; i++) out.push({ id: `t${i}`, tipo: "tinsel", tinsel: COLORI_TINSEL_PROVA[i % 4] });
+  if (palline >= TUTTE_LE_PALLINE.length) {
+    // tutte e 70, una per una (nel sito vero non c'è nessun tetto oltre al catalogo)
+    TUTTE_LE_PALLINE.forEach((p, i) => out.push({ id: `p${i}`, tipo: "pallina", pallina: p }));
+  } else {
+    // qualche doppione vero: ×2, ×2 e ×3 (nel gioco ne possono uscire anche ×4, ×5…)
+    for (let i = 0; i < palline; i++) out.push({ id: `p${i}`, tipo: "pallina", pallina: pallinaDiProva(i < 2 ? 0 : i < 4 ? 2 : i < 7 ? 4 : i) });
+  }
+  for (let i = 0; i < luci; i++) out.push({ id: `l${i}`, tipo: "luce", luce: COLORI_LUCE_PROVA[i % 6] });
+  for (let i = 0; i < tinsel; i++) out.push({ id: `t${i}`, tipo: "tinsel", tinsel: COLORI_TINSEL_PROVA[i % 6] });
   return out;
 }
 export const VOCI_PROVA: Voce[] = vociProva();
@@ -194,19 +199,20 @@ export function Scatolone({ voci, aperto, onApri, onTrascina, onRegala, classNam
   };
   const yTaglio = taglio * CORPO_A;
 
-  // disposizione stabile: le cose occupano tutto lo scomparto; se sono tante si sovrappongono un po' a caso
-  const { posti, dims } = useMemo(() => {
+  // disposizione stabile: le cose occupano tutto lo scomparto; se sono tante si sovrappongono un po' a caso.
+  // I DOPPIONI (cose identiche: ×2, ×3, ×4… senza limite) formano un solo gruppo: stanno uniti, impilati, con un solo segno ×N.
+  const { posti, dims, gruppi } = useMemo(() => {
     const rnd = casuale(23);
-    const out = new Map<string, { c: number; x: number; y: number; rot: number }>();
+    const out = new Map<string, { x: number; y: number; rot: number }>();
     const dims = [0, 0, 0];
+    const gruppi: { id: string; c: 0 | 1 | 2; voci: Voce[] }[] = [];
     for (let c = 0 as 0 | 1 | 2; c < 3; c = (c + 1) as 0 | 1 | 2) {
       const sc = SCOMPARTI[c];
-      // i doppioni stanno uniti: ogni gruppo di cose uguali è di seguito
-      const grezzo = voci.filter((v) => catDi(v) === c && !v.usata);
-      const primo = new Map<string, number>();
-      grezzo.forEach((v, i) => { if (!primo.has(chiaveVoce(v))) primo.set(chiaveVoce(v), i); });
-      const di = grezzo.map((v, i) => ({ v, i })).sort((a, b) => (primo.get(chiaveVoce(a.v))! - primo.get(chiaveVoce(b.v))!) || a.i - b.i).map((x) => x.v);
-      const n = di.length;
+      const perChiave = new Map<string, Voce[]>();
+      for (const v of voci) if (catDi(v) === c && !v.usata) perChiave.set(chiaveVoce(v), [...(perChiave.get(chiaveVoce(v)) ?? []), v]);
+      const gr = [...perChiave.values()].map((vs) => ({ id: vs[0].id, c, voci: vs }));
+      gruppi.push(...gr);
+      const n = gr.length;
       const d = dimensioneCose(c, n);
       dims[c] = d;
       const iw = d * sc.aw;
@@ -227,7 +233,7 @@ export function Scatolone({ voci, aperto, onApri, onTrascina, onRegala, classNam
       const passoX = cols === 1 ? 0 : (sc.w - iw) / (cols - 1);
       const passoY = righe === 1 ? 0 : (sc.h - ih) / (righe - 1);
       const largoX = Math.min(passoX, Math.max(iw * 1.15, passoX));
-      di.forEach((v, i) => {
+      gr.forEach((g, i) => {
         const col = i % cols;
         const riga = Math.floor(i / cols);
         const x = cols === 1 ? sc.w / 2 : iw / 2 + col * Math.max(passoX, 0);
@@ -235,11 +241,11 @@ export function Scatolone({ voci, aperto, onApri, onTrascina, onRegala, classNam
         const jx = (sparso ? 0.55 : 0.12) * (sparso ? Math.max(passoX, iw * 0.5) : Math.min(largoX, iw));
         const jy = (sparso ? 0.55 : 0.12) * (sparso ? Math.max(passoY, ih * 0.5) : Math.min(passoY || ih, ih));
         const px = Math.min(sc.w - iw / 2, Math.max(iw / 2, x + (rnd() - 0.5) * jx));
-        const py = Math.min(sc.h - ih / 2, Math.max(ih / 2 + 6, y + (rnd() - 0.5) * jy)); // un po' d'aria sopra, per il segno «×2»
-        out.set(v.id, { c, x: px, y: py, rot: (rnd() - 0.5) * (v.tipo === "pallina" ? (sparso ? 70 : 40) : 20) });
+        const py = Math.min(sc.h - ih / 2, Math.max(ih / 2 + 6, y + (rnd() - 0.5) * jy)); // un po' d'aria sopra, per il segno «×N»
+        out.set(g.id, { x: px, y: py, rot: (rnd() - 0.5) * (c === 0 ? (sparso ? 70 : 40) : 20) });
       });
     }
-    return { posti: out, dims };
+    return { posti: out, dims, gruppi };
   }, [voci]);
 
   const giu = (e: React.PointerEvent, v: Voce) => {
@@ -300,23 +306,31 @@ export function Scatolone({ voci, aperto, onApri, onTrascina, onRegala, classNam
                     {RAGNATELE.filter((r) => r.c === c && ragnatele.includes(r.id)).map((r) => <Ragnatela key={r.id} angolo={r.angolo} onTocca={() => setRagnatele((x) => x.filter((i) => i !== r.id))} />)}
                   </AnimatePresence>
                 )}
-                {voci.map((v) => {
-                  const q = posti.get(v.id);
-                  if (!q || q.c !== c) return null;
+                {gruppi.filter((g) => g.c === c).map((g) => {
+                  const q = posti.get(g.id)!;
+                  const v = g.voci[g.voci.length - 1]; // quello che si trascina o si regala
+                  const m = Math.min(g.voci.length, 3); // al massimo 3 copie impilate; il numero vero è nel segno ×N
+                  const d = dims[c];
+                  const dx = (c === 0 ? 0.17 : 0.1) * d;
+                  const dy = (c === 0 ? 0.03 : 0.12) * d;
                   return (
                     <div
-                      key={v.id}
+                      key={g.id}
                       className="absolute cursor-grab touch-none transition-[left,top] duration-300 ease-out"
-                      style={{ left: q.x, top: q.y, transform: `translate(-50%,-50%) rotate(${q.rot}deg)`, opacity: trascino?.v.id === v.id ? 0.25 : 1, zIndex: scelta?.id === v.id ? 50 : 1 }}
+                      style={{ left: q.x, top: q.y, width: (c === 0 ? d : d * 1.2) + (m - 1) * dx, height: (c === 0 ? d : d * 0.95) + (m - 1) * dy, transform: `translate(-50%,-50%) rotate(${q.rot}deg)`, zIndex: scelta && g.voci.some((x) => x.id === scelta.id) ? 50 : 1 }}
                       onPointerDown={(e) => giu(e, v)}
                       onPointerMove={muovi}
                       onPointerUp={su}
                       onPointerCancel={su}
                       role="button"
-                      aria-label={nomeVoce(v)}
+                      aria-label={g.voci.length > 1 ? `${nomeVoce(v)}, ${g.voci.length} uguali` : nomeVoce(v)}
                     >
-                      <FiguraVoce v={v} dim={dims[c]} />
-                      {eDoppione(v) && <span className={`absolute flex size-4 items-center justify-center rounded-full bg-senape text-[9px] font-bold text-inchiostro shadow ${v.tipo === "pallina" ? "top-[14%] right-[16%]" : "-top-1 -right-1"}`}>×{conta.get(chiaveVoce(v))}</span>}
+                      {Array.from({ length: m }, (_, k) => (
+                        <div key={k} className="absolute" style={{ left: k * dx, top: (m - 1 - k) * dy, opacity: trascino?.v.id === v.id && k === m - 1 ? 0.25 : 1 }}>
+                          <FiguraVoce v={v} dim={d} />
+                        </div>
+                      ))}
+                      {g.voci.length > 1 && <span className={`absolute flex h-4 min-w-4 items-center justify-center rounded-full bg-senape px-1 text-[9px] font-bold text-inchiostro shadow ${c === 0 ? "top-[14%] right-[8%]" : "-top-1 -right-1"}`}>×{g.voci.length}</span>}
                     </div>
                   );
                 })}

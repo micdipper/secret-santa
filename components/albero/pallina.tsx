@@ -81,6 +81,16 @@ function motivo(ctx: CanvasRenderingContext2D, m: MotivoPallina, col: string) {
   }
 }
 
+// piccole scintille che si accendono e si spengono (olografica e brina): l'effetto «particellare»
+const SCINTILLE: [number, number][] = [[-0.5, -0.3], [0.3, -0.55], [0.55, 0.15], [-0.2, 0.4], [0.05, -0.1], [-0.55, 0.55], [0.4, 0.65]];
+function scintille(ctx: CanvasRenderingContext2D, ora: number, fase: number) {
+  ctx.fillStyle = "rgba(255,255,255,.95)";
+  SCINTILLE.forEach(([x, y], k) => {
+    const lampo = Math.max(0, Math.sin(ora / 260 + fase * 3 + k * 1.9));
+    if (lampo > 0.05) stellina(ctx, x, y, 0.2 * lampo);
+  });
+}
+
 // colore (o sfumatura) di fondo di una pallina: finitura normale, metallizzata (oro, argento) o speciale
 const ORO = "#e4b43a";
 function fondo(ctx: CanvasRenderingContext2D, p: Pallina, ora: number, fase: number): CanvasGradient | string {
@@ -93,10 +103,11 @@ function fondo(ctx: CanvasRenderingContext2D, p: Pallina, ora: number, fase: num
     return g;
   }
   if (p.colore === "brina") {
-    const g = ctx.createRadialGradient(-0.3, -0.3, 0, 0, 0, 1.3);
-    g.addColorStop(0, "#ffffff");
-    g.addColorStop(0.6, "#dcecf7");
-    g.addColorStop(1, "#b3cfe3");
+    // ghiaccio cangiante: bianco, azzurro e lilla pallidi che scorrono piano
+    const cols = ["#ffffff", "#cfe8ff", "#e6dcff", "#d6f5ff", "#ffffff"];
+    const off = ((ora / 3200 + fase * 0.3) % 1) * 2;
+    const g = ctx.createLinearGradient(-3 + off, -3, 3 + off, 3);
+    for (let rip = 0; rip < 3; rip++) cols.forEach((c, i) => g.addColorStop(Math.min(1, (rip + i / cols.length) / 3), c));
     return g;
   }
   if (p.colore === "neon") {
@@ -145,7 +156,16 @@ export function disegnaPallina(ctx: CanvasRenderingContext2D, p: Pallina, x: num
     ctx.drawImage(alone("#ff2bd6"), x - s / 2, y - s / 2, s, s);
     ctx.globalCompositeOperation = "source-over";
   }
-  ctx.globalAlpha = buio && !neon ? 0.5 : 1;
+  // olografica, brina e fiocco: un alone leggero e freddo (molto meno del neon)
+  const lucida = p.colore === "olo" || p.colore === "brina" || p.forma === "fiocco";
+  if (lucida) {
+    ctx.globalCompositeOperation = "lighter";
+    ctx.globalAlpha = buio ? 0.6 : 0.28;
+    const s = r * 3;
+    ctx.drawImage(alone(p.colore === "olo" ? "#e2d4ff" : "#d6eeff"), x - s / 2, y - s / 2, s, s);
+    ctx.globalCompositeOperation = "source-over";
+  }
+  ctx.globalAlpha = buio && !neon && !lucida ? 0.5 : 1;
   if (appesa) {
     const top = y - CIMA[p.forma] * r;
     if (filo) {
@@ -195,7 +215,10 @@ export function disegnaPallina(ctx: CanvasRenderingContext2D, p: Pallina, x: num
         ctx.stroke(paths().fiocco);
         ctx.restore();
       }
-    } else if (p.colore !== "olo" && p.colore !== "neon" && p.motivo && p.motivo !== "tinta" && FINITURE[p.colore].accento) {
+      scintille(ctx, ora, fase);
+    } else if (p.colore === "olo") {
+      scintille(ctx, ora, fase);
+    } else if (p.colore !== "neon" && p.motivo && p.motivo !== "tinta" && FINITURE[p.colore].accento) {
       motivo(ctx, p.motivo, FINITURE[p.colore].accento!);
     }
     ctx.restore();

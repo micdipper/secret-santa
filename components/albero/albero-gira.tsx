@@ -294,7 +294,7 @@ function ciuffo(ctx: CanvasRenderingContext2D, x: number, y: number, verso: 1 | 
   }
 }
 
-// Gli otto fili si alternano: luce, tinsel, luce, tinsel… e ALTERNANO ANCHE IL VERSO (sia le luci sia i tinsel ne hanno
+// I dodici fili (6 luci e 6 tinsel) si alternano: luce, tinsel, luce, tinsel… e ALTERNANO ANCHE IL VERSO (sia le luci sia i tinsel ne hanno
 // di entrambi): ognuno ha la sua quota, la sua fase e il suo passo, non ce ne sono mai due uguali e si incrociano.
 type Spec = { y0: number; y1: number; fase: number; passo: number; verso: 1 | -1 };
 const SPEC: Spec[] = [
@@ -306,6 +306,10 @@ const SPEC: Spec[] = [
   { y0: 0.0, y1: 0.4, fase: 5.4, passo: 0.64, verso: -1 }, // tinsel 3
   { y0: 0.62, y1: 0.97, fase: 0.7, passo: 0.56, verso: -1 }, // luce 4
   { y0: 0.22, y1: 0.68, fase: 2.9, passo: 0.56, verso: 1 }, // tinsel 4
+  { y0: 0.15, y1: 0.55, fase: 1.6, passo: 0.52, verso: 1 }, // luce 5
+  { y0: 0.5, y1: 0.95, fase: 0.4, passo: 0.6, verso: -1 }, // tinsel 5
+  { y0: 0.35, y1: 0.8, fase: 3.7, passo: 0.54, verso: -1 }, // luce 6
+  { y0: 0.05, y1: 0.5, fase: 4.9, passo: 0.58, verso: 1 }, // tinsel 6
 ];
 type Campione = { y: number; a: number; R: number };
 type Setola = { i: number; dR: number; da: number; dy: number; c: 0 | 1 | 2 };
@@ -810,7 +814,7 @@ export default function AlberoGira({ piani = PIANI, decorazioni, notte = false, 
       const { giraDaSolo: auto, decorazioni: d, riduciMovimento: fermo } = prop.current;
       if (stato.giu || stato.vel !== 0 || stato.mira !== null || (!fermo && auto && stato.auto)) return true;
       if (!fermo && ang.some((a, i) => Math.abs(a) > 0.003 || Math.abs(vang[i]) > 0.01)) return true;
-      return !fermo && !!d?.palline.some((p) => p?.colore === "olo"); // l'olografica cambia colore
+      return !fermo && !!d?.palline.some((p) => p?.colore === "olo" || p?.colore === "brina"); // olografica e brina brillano
     };
     const ciclo = (ora: number) => {
       raf = 0;

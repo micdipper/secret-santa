@@ -51,15 +51,17 @@ Nello scatolone ne stanno al massimo una cinquantina. Si parte con 2 standard a 
 
 **Premio del minigioco** (dopo le 3 partite):
 
-| Posizione | 2 palline | doppie tra loro | luce/tinsel verde o rosso | luce/tinsel blu o viola | luce/tinsel oro o argento |
+| Posizione | 2 palline | doppie tra loro | luce/tinsel verde o rosso (comuni) | luce/tinsel oro o argento (medi) | luce/tinsel blu o viola (rari) |
 |---|---|---|---|---|---|
 | 4° e oltre | 1 pallina (100%) | – | – | – | – |
 | 3° | 80% | 15% | 14% | 4% | 2% |
 | 2° | 65% | 5% | 22% | 8% | 5% |
 | 1° | 40% (sempre diverse tra loro; doppioni solo rispetto a ciò che hai già) | 0% | – | – | – |
-| 1°, se esce una luce o un tinsel (30% luce, 30% tinsel) | – | – | 30% | 30% | 40% |
+| 1°, se esce una luce o un tinsel (30% luce, 30% tinsel) | – | – | 30% | 45% | 25% |
 
-Chi vince palline non vince luci o tinsel (sono doni diversi). Al 1° posto il 15% delle volte una delle due palline è speciale. Luci: verde, rosso, oro, bianco, blu, viola. Tinsel: rosso, verde, argento, oro, blu, viola (per le luci «argento» = bianco). Sull'albero restano 4 luci e 4 tinsel: le quote a testa non cambiano (`pallinePerPersona`, `filiPerPersona`); aggiungere colori cambia solo cosa si può scegliere.
+Chi vince palline non vince luci o tinsel (sono doni diversi). Al 1° posto il 15% delle volte una delle due palline è speciale. Luci: verde, rosso, oro, bianco, blu, viola. Tinsel: rosso, verde, argento, oro, blu, viola (per le luci «argento» = bianco). Sull'albero stanno **6 luci e 6 tinsel**. Quote a testa (`luciPerPersona`, `tinselPerPersona`): fino a 5 persone 2 luci + 2 tinsel; da 6 a 20 persone 2 luci + 1 tinsel; oltre (fino a 50) 1 luce + 1 tinsel (gruppi da 1-2 persone: 6 o 3 a testa).
+
+**Doppioni**: nello scatolone sono un solo gruppo unito con il segno ×N (N qualsiasi: ×2, ×3, ×4…); nel sito vero e nella sala prove ci possono essere tutte e 70 le palline (nessun tetto oltre il catalogo).
 
 ## Regole decise
 - **Sblocco**: card sotto Santa Chat e Mini giochi; si apre quando tutti gli *entrati* hanno fatto sondaggio e messo qualcosa in bacheca; prima lucchetto e chi manca. Scriverlo nella sezione bacheca/sondaggio.

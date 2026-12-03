@@ -16,7 +16,8 @@ import { PopUp } from "@/components/pop-up";
 import { Tasto, Icone } from "@/components/ui";
 import { SfondoBaita } from "@/components/albero/sfondo-baita";
 import { ADestinatario, NASCONDI_SCROLL, SceltaFirma } from "@/components/albero/scelte-regalo";
-import { POSTI, pallinaDiProva, filiPerPersona, pallinePerPersona, type ColoreLuce, type ColoreTinsel, type Lettera, type Pallina, type Regalo } from "@/lib/albero";
+import { POSTI, pallinaDiProva, luciPerPersona, tinselPerPersona, pallinePerPersona, type ColoreLuce, type ColoreTinsel, type Lettera, type Pallina, type Regalo } from "@/lib/albero";
+import { useBloccaScorrimento } from "@/lib/blocca-scorrimento";
 import { useRiduciMovimento } from "@/lib/movimento";
 
 type Messa<T> = { cosa: T; mia: boolean; voce?: string } | null;
@@ -35,8 +36,8 @@ const SCARTI: Record<Tipo, Voce> = {
 function iniziale() {
   const palline: Messa<Pallina>[] = Array.from({ length: POSTI }, (_, i) => (i % 3 === 0 || i % 7 === 2 ? { cosa: pallinaDiProva(i * 5 + 2), mia: false } : null));
   [1, 4, 8].forEach((i, k) => (palline[i] = { cosa: pallinaDiProva(k * 9 + 3), mia: true, voce: `gia${k}` }));
-  const luci: Messa<ColoreLuce>[] = [{ cosa: "oro", mia: false }, null, { cosa: "bianco", mia: false }, null];
-  const tinsel: Messa<ColoreTinsel>[] = [null, { cosa: "argento", mia: false }, null, null];
+  const luci: Messa<ColoreLuce>[] = [{ cosa: "oro", mia: false }, null, { cosa: "bianco", mia: false }, null, null, null];
+  const tinsel: Messa<ColoreTinsel>[] = [null, { cosa: "argento", mia: false }, null, null, null, null];
   return { palline, luci, tinsel };
 }
 const REGALI0: Regalo[] = [
@@ -123,6 +124,7 @@ function BustaSporgente({ onClick }: { onClick: () => void }) {
 }
 
 export default function ProvaDecora() {
+  useBloccaScorrimento();
   const fermo = useRiduciMovimento() ?? false;
   const [persone, setPersone] = useState(12);
   const [notte, setNotte] = useState(false);
@@ -179,7 +181,8 @@ export default function ProvaDecora() {
   };
 
   const quotaP = pallinePerPersona(persone);
-  const quotaF = filiPerPersona(persone);
+  const quotaL = luciPerPersona(persone);
+  const quotaT = tinselPerPersona(persone);
   const mie = { palline: dec.palline.map((x) => !!x?.mia), luci: dec.luci.map((x) => !!x?.mia), tinsel: dec.tinsel.map((x) => !!x?.mia) };
   const n = { palline: mie.palline.filter(Boolean).length, luci: mie.luci.filter(Boolean).length, tinsel: mie.tinsel.filter(Boolean).length };
 
@@ -191,7 +194,7 @@ export default function ProvaDecora() {
   const decorazioni = useMemo(() => ({ palline: dec.palline.map((x) => x?.cosa ?? null), luci: dec.luci.map((x) => x?.cosa ?? null), tinsel: dec.tinsel.map((x) => x?.cosa ?? null) }), [dec]);
 
   const posa = (v: Voce, indice: number) => {
-    const quota = v.tipo === "pallina" ? quotaP : quotaF;
+    const quota = v.tipo === "pallina" ? quotaP : v.tipo === "luce" ? quotaL : quotaT;
     const miei = v.tipo === "pallina" ? n.palline : v.tipo === "luce" ? n.luci : n.tinsel;
     if (miei >= quota) {
       dai(v.tipo === "pallina" ? `Puoi appendere al massimo ${quota} palline. Tocca una tua sull'albero per toglierla.` : `Puoi mettere al massimo ${quota} ${v.tipo === "luce" ? "luci" : "tinsel"}. Tocca la tua sull'albero per toglierla.`);
@@ -277,8 +280,8 @@ export default function ProvaDecora() {
       {/* i tre conti, in colonna a sinistra sotto il tasto indietro */}
       <div className="absolute top-[100px] left-5 z-20 flex flex-col items-start gap-2">
         <Mini>Palline {n.palline}/{quotaP}</Mini>
-        <Mini>Luci {n.luci}/{quotaF}</Mini>
-        <Mini>Tinsel {n.tinsel}/{quotaF}</Mini>
+        <Mini>Luci {n.luci}/{quotaL}</Mini>
+        <Mini>Tinsel {n.tinsel}/{quotaT}</Mini>
         <button onClick={() => setProve(true)} className="cliccabile stoffa-chiara mt-1 min-h-11 rounded-full px-5 font-titolo text-[18px]">Prove</button>
       </div>
 
@@ -346,17 +349,17 @@ export default function ProvaDecora() {
         <h2 id="titolo-prove" className="font-titolo text-2xl leading-tight text-abete">Prove</h2>
         <div className={`sfuma-v -mx-6 flex max-h-[56dvh] flex-col gap-4 overflow-y-auto px-6 pt-5 pb-9 ${NASCONDI_SCROLL}`}>
           <section>
-            <p className="text-[16px] font-medium text-abete">Palline nello scatolone: <b>{conti.palline}</b></p>
-            <input type="range" min={0} max={50} value={conti.palline} onChange={(e) => cambiaConti({ palline: Number(e.target.value) })} className="h-11 w-full accent-vermiglio" aria-label="Quante palline" />
-            <div className="flex flex-wrap gap-2">{[1, 2, 5, 14, 30, 50].map((q) => <Chip key={q} attivo={conti.palline === q} onClick={() => cambiaConti({ palline: q })}>{q}</Chip>)}</div>
+            <p className="text-[16px] font-medium text-abete">Palline nello scatolone: <b>{conti.palline}</b>{conti.palline >= 70 && " (tutte)"}</p>
+            <input type="range" min={0} max={70} value={conti.palline} onChange={(e) => cambiaConti({ palline: Number(e.target.value) })} className="h-11 w-full accent-vermiglio" aria-label="Quante palline" />
+            <div className="flex flex-wrap gap-2">{[1, 2, 5, 14, 30, 50, 70].map((q) => <Chip key={q} attivo={conti.palline === q} onClick={() => cambiaConti({ palline: q })}>{q}</Chip>)}</div>
           </section>
           <section>
             <p className="text-[16px] font-medium text-abete">Luci nello scatolone</p>
-            <div className="mt-1 flex gap-2">{[0, 1, 2, 3, 4].map((q) => <Chip key={q} attivo={conti.luci === q} onClick={() => cambiaConti({ luci: q })}>{q}</Chip>)}</div>
+            <div className="mt-1 flex gap-2">{[0, 1, 2, 3, 6].map((q) => <Chip key={q} attivo={conti.luci === q} onClick={() => cambiaConti({ luci: q })}>{q}</Chip>)}</div>
           </section>
           <section>
             <p className="text-[16px] font-medium text-abete">Tinsel nello scatolone</p>
-            <div className="mt-1 flex gap-2">{[0, 1, 2, 3, 4].map((q) => <Chip key={q} attivo={conti.tinsel === q} onClick={() => cambiaConti({ tinsel: q })}>{q}</Chip>)}</div>
+            <div className="mt-1 flex gap-2">{[0, 1, 2, 3, 6].map((q) => <Chip key={q} attivo={conti.tinsel === q} onClick={() => cambiaConti({ tinsel: q })}>{q}</Chip>)}</div>
           </section>
           <section>
             <p className="text-[16px] font-medium text-abete">Dentro il regalo che scarti (quello per te sotto l&apos;albero)</p>
@@ -364,7 +367,7 @@ export default function ProvaDecora() {
           </section>
           <section>
             <p className="text-[16px] font-medium text-abete">Persone nel gruppo (cambia le quote)</p>
-            <div className="mt-1 flex flex-wrap gap-2">{[5, 12, 20, 50].map((q) => <Chip key={q} attivo={persone === q} onClick={() => setPersone(q)}>{q}</Chip>)}</div>
+            <div className="mt-1 flex flex-wrap gap-2">{[1, 5, 12, 20, 50].map((q) => <Chip key={q} attivo={persone === q} onClick={() => setPersone(q)}>{q}</Chip>)}</div>
           </section>
           <section>
             <p className="text-[16px] font-medium text-abete">Persone che guardano l&apos;albero ora: <b>{nPresenti}</b></p>

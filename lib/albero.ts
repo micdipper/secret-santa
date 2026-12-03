@@ -4,8 +4,8 @@ import { STOFFE, type Stoffa } from "@/lib/parole";
 // ha a disposizione ogni persona, così un gruppo piccolo non ha un albero più povero di uno grande.
 
 export const POSTI = 60; // palline
-export const LUCI = 4;
-export const TINSEL = 4;
+export const LUCI = 6; // fili di luci sull'albero
+export const TINSEL = 6; // fili di tinsel sull'albero
 export const PIANI = 7;
 export const GIORNI_CRESCITA = 10;
 export const ANNAFFIATE_AL_GIORNO = 2;
@@ -20,9 +20,13 @@ export function valoreAnnaffiata(persone: number) {
 export function pallinePerPersona(persone: number) {
   return Math.max(2, Math.ceil(POSTI / Math.max(1, persone)));
 }
-// Luci e tinsel: 1 a testa; nei gruppi di 1-3 persone di più, per coprire i 4 posti.
-export function filiPerPersona(persone: number) {
-  return Math.max(1, Math.ceil(LUCI / Math.max(1, persone)));
+// Luci e tinsel che ognuno può appendere (sull'albero ce ne stanno 6 + 6). Gruppi piccoli: di più, per coprire i posti;
+// fino a 5 persone 2 luci e 2 tinsel; da 6 a 20 persone 2 luci e 1 tinsel; oltre (fino a 50) 1 luce e 1 tinsel.
+export function luciPerPersona(persone: number) {
+  return persone <= 1 ? LUCI : persone === 2 ? LUCI / 2 : persone <= 20 ? 2 : 1;
+}
+export function tinselPerPersona(persone: number) {
+  return persone <= 1 ? TINSEL : persone === 2 ? TINSEL / 2 : persone <= 5 ? 2 : 1;
 }
 
 // I colori vengono dalla palette del sito (le stoffe della bacheca, lib/parole.ts): un solo rosso (vermiglio), un solo
@@ -73,6 +77,8 @@ export const CATALOGO_STANDARD: Pallina[] = [
   ...FORME.flatMap((forma) => LISCE.map((colore): Pallina => ({ forma, colore, motivo: "tinta" }))),
   ...FORME.flatMap((forma) => MOTIVI_PER_FORMA[forma].flatMap((motivo) => COPPIE.map((colore): Pallina => ({ forma, colore, motivo })))),
 ];
+// tutte e 70 (66 standard + 4 speciali)
+export const TUTTE_LE_PALLINE: Pallina[] = [...CATALOGO_STANDARD, ...SPECIALI];
 export const chiavePallina = (p: Pallina) => `${p.forma}|${p.colore}|${p.motivo ?? ""}`;
 // Una pallina per la sala prove, ben assortita (la i-esima): ogni 12ª una speciale, le altre dal catalogo (tutte diverse).
 export function pallinaDiProva(i: number): Pallina {
