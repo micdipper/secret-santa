@@ -308,7 +308,10 @@ export default async function PaginaGruppo({ params }: { params: Promise<{ id: s
         <p className="mt-2 text-sm text-crema/70">Tocca una persona per vedere la sua bacheca. Chi non è ancora entrato ha la toppa vuota.</p>
       </section>
 
-      <TastoLink href={`/gruppo/${id}/sicurezza`} tipo="secondario" className="mt-8">
+      <TastoLink href={`/gruppo/${id}/notifiche`} tipo="secondario" className="mt-8">
+        Notifiche
+      </TastoLink>
+      <TastoLink href={`/gruppo/${id}/sicurezza`} tipo="secondario" className="mt-4">
         Password e codice di recupero
       </TastoLink>
 

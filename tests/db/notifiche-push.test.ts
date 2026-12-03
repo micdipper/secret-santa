@@ -1,0 +1,296 @@
+import { describe, expect, it } from "vitest";
+import { randomUUID } from "node:crypto";
+import { admin, come, comeServizio, destinatarioDi, giorno, gruppoConMembri, gruppoEstratto, orario, utenteDelMembro } from "./aiuti";
+
+const EP = (n: number | string) => `https://push.esempio.test/ep/${n}-${"x".repeat(30)}`;
+const CHIAVE = "B".repeat(40);
+const AUTH = "a".repeat(20);
+const iscrivi = (utente: string, n: number | string = 1) => come(utente, `select public.registra_push('${EP(n)}', '${CHIAVE}', '${AUTH}')`);
+const coda = (utente: string) => admin(`select tipo||'|'||titolo||'|'||corpo||'|'||url from private.push_coda where user_id='${utente}' order by id`);
+const sale = () => randomUUID().slice(0, 8);
+/** Righe in coda delle persone di questo gruppo (il database di prova è condiviso con gli altri test). */
+const inCoda = (gruppo: string) => admin(`select count(*) from private.push_coda where user_id in (select user_id from public.group_members where group_id='${gruppo}')`);
+const nCoda = (utente: string) => Number(admin(`select count(*) from private.push_coda where user_id='${utente}'`));
+const messaggio = (g: { gruppo: string }, utente: string, dalBabbo: boolean, testo: string) =>
+  come(utente, `select (public.invia_santa_message('${g.gruppo}', ${dalBabbo}, '${testo}')).id`);
+
+describe("iscrizioni dei telefoni", () => {
+  it("una persona collegata si iscrive; due volte lo stesso telefono è una sola iscrizione", () => {
+    const g = gruppoConMembri(2);
+    const u = g.utenti[1];
+    expect(iscrivi(u).ok).toBe(true);
+    expect(iscrivi(u).ok).toBe(true);
+    expect(admin(`select count(*) from public.push_subscriptions where user_id='${u}'`)).toBe("1");
+  });
+  it("lo stesso telefono si iscrive anche con un altro accesso (un accesso per gruppo)", () => {
+    const g = gruppoConMembri(3);
+    const tel = `tel${sale()}`;
+    iscrivi(g.utenti[1], tel);
+    iscrivi(g.utenti[2], tel);
+    expect(admin(`select count(*) from public.push_subscriptions where endpoint='${EP(tel)}'`)).toBe("2");
+  });
+  it("chi non è collegato non può iscriversi", () => {
+    expect(come(null, `select public.registra_push('${EP(1)}', '${CHIAVE}', '${AUTH}')`).ok).toBe(false);
+    expect(come("00000000-0000-0000-0000-000000000000", `select public.registra_push('${EP(1)}', '${CHIAVE}', '${AUTH}')`).ok).toBe(false);
+  });
+  it("indirizzi o chiavi non validi vengono rifiutati", () => {
+    const g = gruppoConMembri(2);
+    expect(come(g.utenti[1], `select public.registra_push('http://non-sicuro.test/abcdefghijklmnop', '${CHIAVE}', '${AUTH}')`).ok).toBe(false);
+    expect(come(g.utenti[1], `select public.registra_push('${EP(1)}', 'corta', '${AUTH}')`).ok).toBe(false);
+  });
+  it("al massimo 5 telefoni a persona", () => {
+    const g = gruppoConMembri(2);
+    for (let i = 1; i <= 7; i++) {
+      expect(iscrivi(g.utenti[1], i).ok).toBe(true);
+      admin(`update public.push_subscriptions set created_at = now() + interval '${i} seconds' where endpoint='${EP(i)}'`);
+    }
+    expect(admin(`select count(*) from public.push_subscriptions where user_id='${g.utenti[1]}'`)).toBe("5");
+  });
+  it("le chiavi delle iscrizioni non si leggono dal browser, neanche le proprie", () => {
+    const g = gruppoConMembri(2);
+    iscrivi(g.utenti[1]);
+    expect(come(g.utenti[1], `select * from public.push_subscriptions`).ok).toBe(false);
+    expect(come(g.utenti[1], `select * from private.push_coda`).ok).toBe(false);
+  });
+  it("si toglie solo il proprio telefono", () => {
+    const g = gruppoConMembri(3);
+    const tel = `tel${sale()}`;
+    iscrivi(g.utenti[1], tel);
+    iscrivi(g.utenti[2], tel);
+    come(g.utenti[1], `select public.togli_push('${EP(tel)}')`);
+    expect(admin(`select count(*) from public.push_subscriptions where endpoint='${EP(tel)}'`)).toBe("1");
+    expect(admin(`select user_id from public.push_subscriptions where endpoint='${EP(tel)}'`)).toBe(g.utenti[2]);
+  });
+});
+
+describe("preferenze", () => {
+  it("di base tutto acceso; si salvano e si leggono; il telefono risulta iscritto o no", () => {
+    const g = gruppoConMembri(2);
+    const u = g.utenti[1];
+    const prima = JSON.parse(come(u, `select public.mie_preferenze_push('${EP(1)}')`).out);
+    expect(prima).toEqual({ chat: true, novita: true, giochi: true, albero: true, iscritto: false });
+    iscrivi(u);
+    expect(come(u, `select public.salva_preferenze_push(false, true, false, true)`).ok).toBe(true);
+    const dopo = JSON.parse(come(u, `select public.mie_preferenze_push('${EP(1)}')`).out);
+    expect(dopo).toEqual({ chat: false, novita: true, giochi: false, albero: true, iscritto: true });
+  });
+  it("senza accesso non si salvano né si leggono", () => {
+    expect(come(null, `select public.salva_preferenze_push(true,true,true,true)`).ok).toBe(false);
+    expect(come(null, `select public.mie_preferenze_push(null)`).ok).toBe(false);
+  });
+  it("con un tipo spento quella notifica non finisce in coda", () => {
+    const g = gruppoEstratto(3);
+    const babbo = g.utenti[1];
+    const dest = utenteDelMembro(destinatarioDi(g.gruppo, babbo));
+    iscrivi(dest);
+    come(dest, `select public.salva_preferenze_push(false, true, true, true)`);
+    expect(messaggio(g, babbo, true, "ciao").ok).toBe(true);
+    expect(nCoda(dest)).toBe(0);
+  });
+});
+
+describe("Santa Chat: la notifica non rivela nulla", () => {
+  it("il messaggio del Babbo avvisa chi riceve, senza testo e senza nome", () => {
+    const g = gruppoEstratto(4);
+    const babbo = g.utenti[1];
+    const dest = utenteDelMembro(destinatarioDi(g.gruppo, babbo));
+    iscrivi(dest);
+    expect(messaggio(g, babbo, true, "indovina chi sono").ok).toBe(true);
+    const [riga, ...altre] = coda(dest).split("\n");
+    expect(altre).toEqual([]);
+    expect(riga).toBe(`chat|Santa Chat · Gruppo prova|Il tuo Babbo Segreto ti ha scritto|/gruppo/${g.gruppo}/santa-chat`);
+    expect(riga).not.toContain("indovina");
+    expect(Number(inCoda(g.gruppo))).toBe(1);
+  });
+  it("la risposta di chi riceve avvisa solo chi gli regala", () => {
+    const g = gruppoEstratto(4);
+    const babbo = g.utenti[1];
+    const dest = utenteDelMembro(destinatarioDi(g.gruppo, babbo));
+    iscrivi(babbo);
+    iscrivi(dest);
+    iscrivi(g.utenti[2]);
+    expect(messaggio(g, dest, false, "chi sei?").ok).toBe(true);
+    expect(coda(babbo)).toBe(`chat|Santa Chat · Gruppo prova|Ti ha risposto la persona a cui fai il regalo|/gruppo/${g.gruppo}/santa-chat`);
+    expect(nCoda(dest)).toBe(0);
+    expect(Number(inCoda(g.gruppo))).toBe(1);
+  });
+  it("chi non ha telefoni iscritti non genera niente in coda", () => {
+    const g = gruppoEstratto(3);
+    expect(messaggio(g, g.utenti[1], true, "ciao").ok).toBe(true);
+    expect(inCoda(g.gruppo)).toBe("0");
+  });
+});
+
+describe("Novità: i post", () => {
+  it("avvisano gli altri del gruppo, non chi scrive; senza il testo del post", () => {
+    const g = gruppoConMembri(3);
+    for (const u of g.utenti) iscrivi(u);
+    expect(come(g.utenti[1], `select (public.pubblica_post('${g.gruppo}', 'segreto del post', null)).id`).ok).toBe(true);
+    expect(nCoda(g.utenti[1])).toBe(0);
+    for (const u of [g.utenti[0], g.utenti[2]]) {
+      const riga = coda(u);
+      expect(riga).toBe(`novita|Gruppo prova|Amico 1 ha postato nelle Novità|/gruppo/${g.gruppo}/novita`);
+    }
+  });
+  it("le altre voci automatiche (entrato, busta…) non mandano niente", () => {
+    const g = gruppoConMembri(3);
+    for (const u of g.utenti) iscrivi(u);
+    admin(`update public.group_members set envelope_opened_at = now() where user_id='${g.utenti[1]}'`);
+    expect(inCoda(g.gruppo)).toBe("0");
+  });
+  it("chi è in un altro gruppo non riceve niente", () => {
+    const g = gruppoConMembri(2);
+    const altro = gruppoConMembri(2);
+    iscrivi(altro.utenti[0]);
+    come(g.utenti[1], `select (public.pubblica_post('${g.gruppo}', 'ciao', null)).id`);
+    expect(nCoda(altro.utenti[0])).toBe(0);
+  });
+});
+
+describe("ore di silenzio (22-8, ora italiana)", () => {
+  const consegna = (ora: string) => {
+    const g = gruppoConMembri(2);
+    iscrivi(g.utenti[0]);
+    admin(`set giochi.ora_finta = '${ora}'; select private.push_accoda('${g.utenti[0]}', 'novita', 't', 'c', '/', null, null)`);
+    return admin(`select consegna_dopo::text from private.push_coda where user_id='${g.utenti[0]}'`);
+  };
+  const romaDi = (istante: string) => admin(`select to_char('${istante}'::timestamptz at time zone 'Europe/Rome', 'YYYY-MM-DD HH24:MI')`);
+  it("di giorno parte subito", () => {
+    const ora = orario(giorno(10), "10:30:00");
+    expect(romaDi(consegna(ora))).toBe(romaDi(ora));
+  });
+  it("di sera tardi aspetta le 8 del giorno dopo", () => {
+    const d = giorno(10);
+    expect(romaDi(consegna(orario(d, "23:30:00")))).toBe(`${giorno(11)} 08:00`);
+  });
+  it("a notte fonda aspetta le 8 dello stesso giorno", () => {
+    const d = giorno(10);
+    expect(romaDi(consegna(orario(d, "03:00:00")))).toBe(`${d} 08:00`);
+  });
+  it("le 22:00 esatte sono già silenzio, le 8:00 esatte no", () => {
+    const d = giorno(10);
+    expect(romaDi(consegna(orario(d, "22:00:00")))).toBe(`${giorno(11)} 08:00`);
+    expect(romaDi(consegna(orario(d, "08:00:00")))).toBe(`${d} 08:00`);
+  });
+});
+
+describe("promemoria dei giochi", () => {
+  const gruppoGiochi = () => {
+    const g = gruppoConMembri(3);
+    const scambio = giorno(30);
+    admin(`update public.groups set exchange_date = '${scambio}' where id='${g.gruppo}'`);
+    for (const u of g.utenti) iscrivi(u);
+    const giornoDi = (k: number) => admin(`select ('${scambio}'::date - ${5 - k})::text`);
+    return { ...g, giornoDi };
+  };
+  const corpi = (u: string) => admin(`select coalesce(string_agg(corpo, ' // ' order by id), '') from private.push_coda where user_id='${u}'`);
+
+  it("il giorno in cui un gioco si apre, dalle 9, tutti sono avvisati una volta sola", () => {
+    const g = gruppoGiochi();
+    const ora = orario(g.giornoDi(1), "09:05:00");
+    admin(`set giochi.ora_finta = '${ora}'; select private.push_promemoria(); select private.push_promemoria()`);
+    for (const u of g.utenti) expect(corpi(u)).toBe("Si è aperto un nuovo gioco: hai 3 tentativi!");
+    expect(admin(`select count(*) from private.push_coda where url = '/gruppo/${g.gruppo}/giochi'`)).toBe("3");
+  });
+  it("prima delle 9 e dopo le 22 non parte niente; i giorni senza gioco nuovo nemmeno", () => {
+    const g = gruppoGiochi();
+    admin(`set giochi.ora_finta = '${orario(g.giornoDi(1), "07:00:00")}'; select private.push_promemoria()`);
+    admin(`set giochi.ora_finta = '${orario(g.giornoDi(1), "22:30:00")}'; select private.push_promemoria()`);
+    admin(`set giochi.ora_finta = '${orario(giorno(2), "12:00:00")}'; select private.push_promemoria()`);
+    expect(inCoda(g.gruppo)).toBe("0");
+  });
+  it("dalle 18 le ultime ore arrivano solo a chi ha ancora tentativi; chi li ha finiti no", () => {
+    const g = gruppoGiochi();
+    const [a, b, c] = g.utenti;
+    const membroB = admin(`select id from public.group_members where user_id='${b}'`);
+    const membroC = admin(`select id from public.group_members where user_id='${c}'`);
+    for (let t = 1; t <= 3; t++) {
+      admin(`insert into public.game_runs (group_id, member_id, game, tentativo, seme, started_at, finished_at, score)
+             values ('${g.gruppo}', '${membroB}', 1, ${t}, 1, now(), now(), 5)`);
+    }
+    admin(`insert into public.game_runs (group_id, member_id, game, tentativo, seme, started_at, finished_at, score)
+           values ('${g.gruppo}', '${membroC}', 1, 1, 1, now(), now(), 5)`);
+    admin(`set giochi.ora_finta = '${orario(g.giornoDi(1), "18:10:00")}'; select private.push_promemoria(); select private.push_promemoria()`);
+    expect(corpi(a)).toBe("Ultime ore: il gioco chiude a mezzanotte e ti restano 3 tentativi");
+    expect(corpi(b)).toBe("");
+    expect(corpi(c)).toBe("Ultime ore: il gioco chiude a mezzanotte e ti restano 2 tentativi");
+  });
+  it("chi ha già avuto l'avviso del mattino riceve la sera solo le ultime ore", () => {
+    const g = gruppoGiochi();
+    admin(`set giochi.ora_finta = '${orario(g.giornoDi(2), "10:00:00")}'; select private.push_promemoria()`);
+    admin(`set giochi.ora_finta = '${orario(g.giornoDi(2), "19:00:00")}'; select private.push_promemoria()`);
+    expect(corpi(g.utenti[0])).toBe("Si è aperto un nuovo gioco: hai 3 tentativi! // Ultime ore: il gioco chiude a mezzanotte e ti restano 3 tentativi");
+  });
+  it("un gruppo senza giochi (scambio troppo vicino) non manda niente", () => {
+    const g = gruppoConMembri(2);
+    admin(`update public.groups set exchange_date = '${giorno(3)}' where id='${g.gruppo}'`);
+    iscrivi(g.utenti[0]);
+    admin(`set giochi.ora_finta = '${orario(giorno(-1), "10:00:00")}'; select private.push_promemoria()`);
+    admin(`set giochi.ora_finta = '${orario(giorno(0), "10:00:00")}'; select private.push_promemoria()`);
+    expect(inCoda(g.gruppo)).toBe("0");
+  });
+  it("un tipo spento (giochi) non finisce in coda", () => {
+    const g = gruppoGiochi();
+    come(g.utenti[1], `select public.salva_preferenze_push(true, true, false, true)`);
+    admin(`set giochi.ora_finta = '${orario(g.giornoDi(1), "10:00:00")}'; select private.push_promemoria()`);
+    expect(nCoda(g.utenti[1])).toBe(0);
+    expect(nCoda(g.utenti[0])).toBe(1);
+  });
+});
+
+describe("push_da_inviare (solo il sito, con la chiave segreta)", () => {
+  it("il browser non può chiamarla, né quella che toglie i telefoni spenti", () => {
+    const g = gruppoConMembri(2);
+    expect(come(g.utenti[0], `select * from public.push_da_inviare(10)`).ok).toBe(false);
+    expect(come(null, `select * from public.push_da_inviare(10)`).ok).toBe(false);
+    expect(come(g.utenti[0], `select public.push_togli_spente(array['x'])`).ok).toBe(false);
+    expect(come(g.utenti[0], `select private.push_promemoria()`).ok).toBe(false);
+    expect(come(g.utenti[0], `select private.push_accoda('${g.utenti[0]}', 'chat', 't', 'c', '/')`).ok).toBe(false);
+  });
+  it("restituisce le notifiche pronte con i telefoni, una volta sola; quelle nelle ore di silenzio aspettano", () => {
+    const g = gruppoConMembri(2);
+    const u = g.utenti[0];
+    const t = sale();
+    iscrivi(u, `${t}a`);
+    iscrivi(u, `${t}b`);
+    const di = orario(giorno(10), "12:00:00");
+    const notte = orario(giorno(10), "23:00:00");
+    admin(`set giochi.ora_finta = '${di}'; select private.push_accoda('${u}', 'novita', 'Titolo${t}', 'Corpo', '/x', 'tag1', null)`);
+    admin(`set giochi.ora_finta = '${notte}'; select private.push_accoda('${u}', 'novita', 'Notte${t}', 'Corpo2', '/y', null, null)`);
+    const prese = comeServizio(`set giochi.ora_finta = '${di}'; select titolo||'|'||endpoint from public.push_da_inviare(500) where titolo like '%${t}' order by endpoint`);
+    expect(prese.ok, prese.err).toBe(true);
+    expect(prese.out.split("\n")).toEqual([`Titolo${t}|${EP(`${t}a`)}`, `Titolo${t}|${EP(`${t}b`)}`]);
+    expect(comeServizio(`set giochi.ora_finta = '${di}'; select count(*) from public.push_da_inviare(500) where titolo like '%${t}'`).out).toBe("0");
+    // la mattina dopo parte quella della notte
+    const mattina = orario(giorno(11), "08:01:00");
+    expect(comeServizio(`set giochi.ora_finta = '${mattina}'; select titolo from public.push_da_inviare(500) where titolo like '%${t}' limit 1`).out).toBe(`Notte${t}`);
+  });
+  it("le notifiche troppo vecchie (più di 12 ore di ritardo) non partono più", () => {
+    const g = gruppoConMembri(2);
+    const t = sale();
+    iscrivi(g.utenti[0]);
+    admin(`set giochi.ora_finta = '${orario(giorno(10), "12:00:00")}'; select private.push_accoda('${g.utenti[0]}', 'novita', 'Vecchia${t}', 'c', '/')`);
+    const tardi = orario(giorno(11), "09:00:00");
+    expect(comeServizio(`set giochi.ora_finta = '${tardi}'; select count(*) from public.push_da_inviare(500) where titolo like '%${t}'`).out).toBe("0");
+  });
+  it("togli_spente cancella solo i telefoni indicati", () => {
+    const g = gruppoConMembri(2);
+    const t = sale();
+    iscrivi(g.utenti[0], `${t}a`);
+    iscrivi(g.utenti[0], `${t}b`);
+    expect(comeServizio(`select public.push_togli_spente(array['${EP(`${t}a`)}'])`).out).toBe("1");
+    expect(admin(`select count(*) from public.push_subscriptions where user_id='${g.utenti[0]}'`)).toBe("1");
+  });
+});
+
+describe("pulizia", () => {
+  it("quando un accesso sparisce (gruppo cancellato) spariscono iscrizioni, preferenze e coda", () => {
+    const g = gruppoConMembri(2);
+    const u = g.utenti[0];
+    iscrivi(u);
+    come(u, `select public.salva_preferenze_push(true,true,true,true)`);
+    admin(`select private.push_accoda('${u}', 'novita', 't', 'c', '/')`);
+    admin(`delete from auth.users where id='${u}'`);
+    expect(admin(`select (select count(*) from public.push_subscriptions where user_id='${u}') + (select count(*) from public.push_preferenze where user_id='${u}') + (select count(*) from private.push_coda where user_id='${u}')`)).toBe("0");
+  });
+});

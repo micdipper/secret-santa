@@ -3,6 +3,10 @@
 Aggiornato al 28/11/2026 (recupero dell'accesso, qui sotto). Prima, al 22/11/2026 (blocchi 1-5 dei giochi fatti = tutti e 5 i giochi + annuncio del vincitore; prossimo il blocco 6 = collaudo completo; in più le richieste di Marzia del 15/11 sera, qui sotto). Da leggere insieme a `CLAUDE.md` (brief e regole). Qui c'è solo **come stanno le cose oggi**: la cronologia completa delle giornate è nella storia di git (la versione lunga di questo file è nel commit `8fd57b6`).
 **Aggiornarlo a fine blocco** riscrivendo le voci che cambiano, senza aggiungere diari giornalieri.
 
+## 🔶 Notifiche sul telefono (richiesta di Marzia del 3/12) — codice pronto, migrazione NON applicata
+- Piano e decisioni in `PIANO-NOTIFICHE.md` (Santa Chat, post, inizio/fine giochi, albero da agganciare; silenzio 22-8; `web-push` installato; invio da pg_cron ogni minuto → `app/api/push`). Da fare per pubblicare: migrazione, chiavi VAPID + `PUSH_SECRET` su Vercel, `supabase/push-cron.sql`, prova dal telefono, voce nelle novità (testo da confermare a Marzia).
+- Provato: `tests/db/notifiche-push.test.ts` (31), `tests/unit/push.test.ts`, `tests/e2e/notifiche.spec.ts`. Non coperto: invio vero, service worker.
+
 ## 🔶 Recupero dell'accesso (richiesta di Marzia del 28/11) — migrazione APPLICATA il 28/11, PR micdipper/secret-santa#14
 - **Cosa**: codice di recupero + cambia password da collegati; **tolto** il link "Reimposta password" dell'organizzatore (chiude anche il punto 2 dei "da decidere" del 16/11). Regole complete in `CLAUDE.md` (sezione Accesso).
 - **Migrazione `20261128100000_codice_recupero.sql` — ✅ applicata il 28/11** (sul database vero, prima della pubblicazione del sito: finché non si pubblica, il tasto "Reimposta password" dell'organizzatore dà errore): tabella `private.recovery_codes`, `genera_codice_recupero`, `ho_codice_recupero`, `recupera_con_codice` (restituisce l'esito invece di lanciare errori, altrimenti il conteggio dei tentativi si annullerebbe), `cambia_password`, `private.crea_link_reimposta` (solo database), `use_password_reset` riscritta (toglie anche il codice); elimina `create_password_reset` e i link non usati.
