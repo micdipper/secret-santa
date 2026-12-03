@@ -210,7 +210,7 @@ export function Scatolone({ voci, aperto, onApri, onTrascina, onRegala, classNam
       const sc = SCOMPARTI[c];
       const perChiave = new Map<string, Voce[]>();
       for (const v of voci) if (catDi(v) === c && !v.usata) perChiave.set(chiaveVoce(v), [...(perChiave.get(chiaveVoce(v)) ?? []), v]);
-      const gr = [...perChiave.values()].map((vs) => ({ id: vs[0].id, c, voci: vs }));
+      const gr = [...perChiave.entries()].map(([chiave, vs]) => ({ id: chiave, c, voci: vs })); // id = l'oggetto stesso: il gruppo non cambia posto quando ne esce uno
       gruppi.push(...gr);
       const n = gr.length;
       const d = dimensioneCose(c, n);

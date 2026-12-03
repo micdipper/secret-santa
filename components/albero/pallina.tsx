@@ -176,7 +176,7 @@ export function disegnaPallina(ctx: CanvasRenderingContext2D, p: Pallina, x: num
       ctx.moveTo(x, top - r * 0.55);
       ctx.lineTo(x, top);
       ctx.stroke();
-      ctx.globalAlpha = buio && !neon ? 0.5 : 1;
+      ctx.globalAlpha = buio && !neon && !lucida ? 0.5 : 1;
     }
     ctx.fillStyle = "#c9a24f";
     ctx.fillRect(x - r * 0.3, top - r * 0.32, r * 0.6, r * 0.34);

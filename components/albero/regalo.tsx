@@ -22,6 +22,23 @@ export const PERSONE_PROVA = ["Anna", "Bruno", "Carla", "Dario", "Elisa", "Fabio
 // la copre senza tagli). Unità del disegno (largo 240): posizione e misura del riquadro in cui sta, e il suo centro.
 // valori d'animazione fissi (se cambiano a ogni disegno, framer-motion riparte da capo)
 const OP_PIENO = { opacity: 1 };
+// le animazioni dello scarto: valori FISSI fuori dal componente (se cambiano a ogni disegno, framer-motion riparte da capo)
+const SC = {
+  coperchio: { scaleY: [1, 1, -0.85, -0.85, -0.85] },
+  coperchioFermo: { scaleY: 1 },
+  tCoperchio: { duration: 3, times: [0, 0.2, 0.42, 0.6, 1], ease: "easeInOut" as const },
+  sfuma: { opacity: [1, 1, 0] },
+  tSfuma: { duration: 3, times: [0, 0.3, 0.34] },
+  ritira: { pathLength: [1, 1, 0] },
+  pieno: { pathLength: 1 },
+  tRitira: { duration: 3, times: [0, 0.12, 0.3], ease: "easeIn" as const },
+  fiocco: { scale: [1, 1.2, 0.05], rotate: [0, 0, 70], y: [0, -6, -40] },
+  fioccoFermo: { scale: 1 },
+  tFiocco: { duration: 3, times: [0, 0.07, 0.17], ease: "easeInOut" as const },
+  toppa: { y: [0, 0, 130], rotate: [0, 0, 35] },
+  toppaMetti: [-22, 9, -4, 0],
+  tToppa: { duration: 3, times: [0, 0.2, 0.36], ease: "easeIn" as const },
+};
 const OP_SCARTO = { opacity: [1, 1, 0, 0] };
 const T_SCARTO = { duration: 3, times: [0, 0.61, 0.62, 1], ease: "linear" as const };
 
@@ -96,8 +113,8 @@ export function RegaloSvg({ r, anima = 0, scarta = false, voce }: { r: Pick<Rega
         <motion.g
           key={`l${k}${scarta}`}
           initial={{ scaleY: k ? -0.85 : 1 }}
-          animate={scarta ? { scaleY: [1, 1, -0.85, -0.85, -0.85] } : { scaleY: 1 }}
-          transition={scarta ? { duration: 3, times: [0, 0.2, 0.42, 0.6, 1], ease: "easeInOut" } : { ...molla, delay: d(0.7) }}
+          animate={scarta ? SC.coperchio : SC.coperchioFermo}
+          transition={scarta ? SC.tCoperchio : { ...molla, delay: d(0.7) }}
           style={{ originX: 0.5, originY: 0 }}
         >
           <path d={TOP} fill="#e0cba3" stroke="#a98f62" strokeWidth="1.2" strokeLinejoin="round" />
@@ -108,21 +125,21 @@ export function RegaloSvg({ r, anima = 0, scarta = false, voce }: { r: Pick<Rega
           </motion.g>
         </motion.g>
         {/* il nastro: dentro i contorni del pacco; prima in verticale poi in orizzontale; scartando scivola via */}
-        <motion.g key={`n${k}${scarta}`} animate={scarta ? { opacity: [1, 1, 0] } : { opacity: 1 }} transition={{ duration: 3, times: [0, 0.3, 0.34] }}>
-          <motion.path d="M120 100V200" stroke={nastro} strokeWidth="20" initial={{ pathLength: k ? 0 : 1 }} animate={{ pathLength: scarta ? [1, 1, 0] : 1 }} transition={scarta ? { duration: 3, times: [0, 0.12, 0.3], ease: "easeIn" } : { duration: d(0.4), delay: d(2.7) }} />
+        <motion.g key={`n${k}${scarta}`} animate={scarta ? SC.sfuma : OP_PIENO} transition={SC.tSfuma}>
+          <motion.path d="M120 100V200" stroke={nastro} strokeWidth="20" initial={{ pathLength: k ? 0 : 1 }} animate={scarta ? SC.ritira : SC.pieno} transition={scarta ? SC.tRitira : { duration: d(0.4), delay: d(2.7) }} />
           {!scarta && <motion.path d="M110 100L130 100L124 54L116 54Z" fill={nastro} initial={{ opacity: k ? 0 : 1 }} animate={OP_PIENO} transition={{ delay: d(2.7), duration: 0 }} />}
         </motion.g>
-        <motion.g key={`h${k}${scarta}`} animate={scarta ? { opacity: [1, 1, 0] } : { opacity: 1 }} transition={{ duration: 3, times: [0, 0.3, 0.34] }}>
-          <motion.path d="M40 150H200" stroke={nastro} strokeWidth="18" initial={{ pathLength: k ? 0 : 1 }} animate={{ pathLength: scarta ? [1, 1, 0] : 1 }} transition={scarta ? { duration: 3, times: [0, 0.12, 0.3], ease: "easeIn" } : { duration: d(0.4), delay: d(3.05) }} />
+        <motion.g key={`h${k}${scarta}`} animate={scarta ? SC.sfuma : OP_PIENO} transition={SC.tSfuma}>
+          <motion.path d="M40 150H200" stroke={nastro} strokeWidth="18" initial={{ pathLength: k ? 0 : 1 }} animate={scarta ? SC.ritira : SC.pieno} transition={scarta ? SC.tRitira : { duration: d(0.4), delay: d(3.05) }} />
         </motion.g>
         {/* il fiocco, semplice: due occhielli e il nodo. Nasce con una molla; scartando si scioglie */}
-        <motion.g key={`f${k}${scarta}`} initial={{ scale: k ? 0 : 1 }} animate={scarta ? { scale: [1, 1.2, 0.05], rotate: [0, 0, 70], y: [0, -6, -40] } : { scale: 1 }} transition={scarta ? { duration: 3, times: [0, 0.07, 0.17], ease: "easeInOut" } : { ...molla, delay: d(3.45) }} style={{ originX: 0.5, originY: 0.5 }}>
+        <motion.g key={`f${k}${scarta}`} initial={{ scale: k ? 0 : 1 }} animate={scarta ? SC.fiocco : SC.fioccoFermo} transition={scarta ? SC.tFiocco : { ...molla, delay: d(3.45) }} style={{ originX: 0.5, originY: 0.5 }}>
           <ellipse cx="100" cy="52" rx="20" ry="11" transform="rotate(-18 100 52)" fill={nastro} stroke="rgba(0,0,0,.25)" strokeWidth="1.2" />
           <ellipse cx="140" cy="52" rx="20" ry="11" transform="rotate(18 140 52)" fill={nastro} stroke="rgba(0,0,0,.25)" strokeWidth="1.2" />
           <circle cx="120" cy="54" r="8" fill={nastro} stroke="rgba(0,0,0,.3)" strokeWidth="1.2" />
         </motion.g>
         {/* la toppa col nome (come le toppe-parola della bacheca): arriva dall'alto; scartando si stacca e cade */}
-        <motion.g key={`e${k}${scarta}`} initial={{ y: k ? -260 : 0, rotate: k ? -22 : 0 }} animate={scarta ? { y: [0, 0, 130], rotate: [0, 0, 35] } : { y: 0, rotate: k ? [-22, 9, -4, 0] : 0 }} transition={scarta ? { duration: 3, times: [0, 0.2, 0.36], ease: "easeIn" } : { duration: d(0.8), delay: d(3.85) }} style={{ originX: 0.5, originY: 0 }}>
+        <motion.g key={`e${k}${scarta}`} initial={{ y: k ? -260 : 0, rotate: k ? -22 : 0 }} animate={scarta ? SC.toppa : { y: 0, rotate: k ? SC.toppaMetti : 0 }} transition={scarta ? SC.tToppa : { duration: d(0.8), delay: d(3.85) }} style={{ originX: 0.5, originY: 0 }}>
           <svg x={120 - largT / 2} y={164} width={largT} height={altT} viewBox={`0 0 ${L.w} ${L.h}`} overflow="visible">
             <ToppaParola righe={righeDa(r.per || "…")} stoffa={r.etichetta} />
           </svg>
