@@ -10,7 +10,7 @@ import { ToppaAvatar, lookIniziale } from "@/components/avatar";
 import { PopUp } from "@/components/pop-up";
 import { ToppaParola } from "@/components/toppe";
 import { Feltro, Icone, Tasto, TitoloRiquadro } from "@/components/ui";
-import { CARTE, COLONNE_PUNTI, FIOCCHI, MOTIVI_CARTA, RIGHE_PUNTI, STOFFE_REGALO, inchiostroCarta, type MotivoCarta, type Regalo } from "@/lib/albero";
+import { CARTE, COLONNE_PUNTI, FIOCCHI, MOTIVI_CARTA, RIGHE_PUNTI, STOFFE_REGALO, bandeTartan, inchiostroCarta, type MotivoCarta, type Regalo } from "@/lib/albero";
 import { impagina, righeDa, STOFFE } from "@/lib/parole";
 import { FILI, NOMI_FILI } from "@/lib/ricamo";
 import { ADestinatario, Incognito, SceltaFirma } from "./scelte-regalo";
@@ -51,13 +51,14 @@ export function RegaloSvg({ r, anima = 0, scarta = false, voce }: { r: Pick<Rega
   const molla = { type: "spring" as const, stiffness: 240, damping: 15 };
   const TOP = "M40 100L200 100L178 54L62 54Z"; // il coperchio: più alto di prima, così la bocca della scatola è più grande
   const ink = inchiostroCarta(r.carta);
+  const bande = bandeTartan(r.carta);
   return (
     <svg viewBox="0 4 240 204" className="w-full overflow-hidden" role="img" aria-label="Il regalo">
       <defs>
         <pattern id="rg-pois" width="26" height="24" patternUnits="userSpaceOnUse"><circle cx="7" cy="7" r="3.4" fill={ink} /><circle cx="20" cy="19" r="3.4" fill={ink} /></pattern>
         <pattern id="rg-zucchero" width="18" height="18" patternUnits="userSpaceOnUse" patternTransform="rotate(30)"><rect width="7" height="18" fill={ink} opacity=".8" /></pattern>
-        <pattern id="rg-vichy" width="36" height="36" patternUnits="userSpaceOnUse"><rect x="6" width="8" height="36" fill="#2c4a32" opacity=".4" /><rect y="6" width="36" height="8" fill="#2c4a32" opacity=".4" /></pattern>
-        <pattern id="rg-tartan" width="92" height="92" patternUnits="userSpaceOnUse"><g fill="#2c4a32" opacity=".5"><rect x="12" width="10" height="92" /><rect x="52" width="10" height="92" /><rect y="12" width="92" height="10" /><rect y="52" width="92" height="10" /></g><g stroke="#e9a81c" strokeWidth="1.4"><path d="M32 0v92M72 0v92M0 32h92M0 72h92" /></g></pattern>
+        <pattern id="rg-tartan" width="92" height="92" patternUnits="userSpaceOnUse"><g fill={bande} opacity=".55"><rect x="12" width="10" height="92" /><rect x="52" width="10" height="92" /><rect y="12" width="92" height="10" /><rect y="52" width="92" height="10" /></g><g stroke="#e9a81c" strokeWidth="1.4"><path d="M32 0v92M72 0v92M0 32h92M0 72h92" /></g></pattern>
+        <pattern id="rg-velluto" width="8" height="8" patternUnits="userSpaceOnUse"><rect width="3" height="8" fill="#000" opacity=".22" /></pattern>
         <pattern id="rg-maglia" width="14" height="14" patternUnits="userSpaceOnUse"><path d="M3 3l4 6 4-6" fill="none" stroke={ink} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></pattern>
         <clipPath id="rg-dentro"><path d={TOP} /></clipPath>
       </defs>
@@ -104,7 +105,7 @@ export function RegaloSvg({ r, anima = 0, scarta = false, voce }: { r: Pick<Rega
         {/* il nastro: dentro i contorni del pacco; prima in verticale poi in orizzontale; scartando scivola via */}
         <motion.g key={`n${k}${scarta}`} animate={scarta ? { opacity: [1, 1, 0] } : { opacity: 1 }} transition={{ duration: 3, times: [0, 0.3, 0.34] }}>
           <motion.path d="M120 100V200" stroke={nastro} strokeWidth="20" initial={{ pathLength: k ? 0 : 1 }} animate={{ pathLength: scarta ? [1, 1, 0] : 1 }} transition={scarta ? { duration: 3, times: [0, 0.12, 0.3], ease: "easeIn" } : { duration: d(0.4), delay: d(2.7) }} />
-          <motion.path d="M110 100L130 100L124 54L116 54Z" fill={nastro} initial={{ opacity: k ? 0 : 1 }} animate={{ opacity: 1 }} transition={{ delay: d(2.7), duration: 0 }} />
+          <motion.path d="M110 100L130 100L124 54L116 54Z" fill={nastro} initial={{ opacity: k ? 0 : 1 }} animate={{ opacity: scarta ? [1, 1, 0] : 1 }} transition={scarta ? { duration: 3, times: [0, 0.08, 0.1] } : { delay: d(2.7), duration: 0 }} />
         </motion.g>
         <motion.g key={`h${k}${scarta}`} animate={scarta ? { opacity: [1, 1, 0] } : { opacity: 1 }} transition={{ duration: 3, times: [0, 0.3, 0.34] }}>
           <motion.path d="M40 150H200" stroke={nastro} strokeWidth="18" initial={{ pathLength: k ? 0 : 1 }} animate={{ pathLength: scarta ? [1, 1, 0] : 1 }} transition={scarta ? { duration: 3, times: [0, 0.12, 0.3], ease: "easeIn" } : { duration: d(0.4), delay: d(3.05) }} />

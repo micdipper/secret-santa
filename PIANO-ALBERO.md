@@ -31,6 +31,21 @@ Richiesta di Marzia del 30/11/2026, stato al 1/12. Documento di passaggio. Non a
 - Sfondo baita giorno (camino spento, sole) e notte (camino acceso, luna); il tappeto mattone è il suolo sotto l'albero (disegnato dall'albero).
 - Pacco: il dono è già dentro, fermo, e si chiude solo la scatola; scartando resta fermo finché la scatola non va via, poi si ingrandisce.
 
+## Palline e doni dai minigiochi (decisioni di Marzia, 4/12) — tabella con le percentuali
+**Catalogo**: 60 palline standard = 4 forme (tonda, goccia, ghiacciolo, pigna) × 3 finiture (rossa e crema, verde e oro, crema e oro) × 5 motivi (liscia, rete, stelline, squame, quadri). Pigna sempre tinta unita di base. 4 speciali: olografica (solo tonda, colori dei capelli), brina (solo goccia), neon (solo pigna), fiocco di neve (senza finitura né motivo). Nello scatolone ne stanno al massimo una cinquantina.
+**Estrazione delle standard**: tutte a caso, ma le finiture pesano 3 : 1,5 : 1 (rossa e crema 55%, verde e oro 27%, crema e oro 18%), così la maggior parte è a prevalenza rossa. Un doppione esce da solo, per caso, tanto più spesso quante più ne hai già (chance = possedute ÷ 60).
+**All'inizio**: 2 standard a caso a testa (mai speciali).
+
+| Posizione nel minigioco | 2 palline | di cui 2 doppie tra loro | luce o tinsel verde/rosso | luce o tinsel oro/argento |
+|---|---|---|---|---|
+| 4° e oltre | 1 pallina standard (100%) | – | – | – |
+| 3° | 80% | 15% | 17% | 3% |
+| 2° | 65% | 5% | 28% | 7% |
+| 1° | 40% (sempre diverse tra loro; doppioni solo rispetto a quelle che hai già) | 0% | – | – |
+| 1°, luce (30%) o tinsel (30%) | – | – | 50% | 50% (oro e argento alti) |
+
+Note: chi vince palline non vince luci/tinsel (sono doni diversi); l'esito del 1° (2 palline / una luce / un tinsel) è a sorte. Le speciali: solo al 1°, 25% che una delle due palline sia speciale. **Da confermare con Marzia**: le percentuali e quest'ultima regola sulle speciali sono una mia proposta. Per le luci «oro e argento» vale oro e bianco.
+
 ## Regole decise
 - **Sblocco**: card sotto Santa Chat e Mini giochi; si apre quando tutti gli *entrati* hanno fatto sondaggio e messo qualcosa in bacheca; prima lucchetto e chi manca. Scriverlo nella sezione bacheca/sondaggio.
 - **Albero uguale per tutti**: 60 palline, 4 luci, 4 tinsel. Cresce in 10 giorni, 2 annaffiate al giorno a persona (ora italiana); una annaffiata vale 1/(persone×20); bonus del podio (3/2/1) valgono metà e solo finché cresce.

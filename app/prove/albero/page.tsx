@@ -8,7 +8,7 @@ import AlberoGira, { type Comandi } from "@/components/albero/albero-gira";
 import { AnimazioneAnnaffia } from "@/components/albero/annaffia";
 import { PallinaCanvas } from "@/components/albero/pallina";
 import { TinselSvg } from "@/components/albero/tinsel";
-import { COLORI_LUCI, FINITURE, FINITURE_ID, FORME, LUCI, MOTIVI, NOMI_MOTIVO, pallinaDiProva, PIANI, POSTI, TINSEL, filiPerPersona, pallinePerPersona, valoreAnnaffiata, type ColoreLuce, type ColoreTinsel, type Pallina } from "@/lib/albero";
+import { COLORI_LUCI, FINITURE, FINITURE_ID, FORME, LUCI, MOTIVI, NOMI_MOTIVO, SPECIALI, pallinaDiProva, PIANI, POSTI, TINSEL, filiPerPersona, pallinePerPersona, valoreAnnaffiata, type ColoreLuce, type ColoreTinsel, type Pallina } from "@/lib/albero";
 import { EtichettaStoffa, Feltro, Icone, Tasto, TastoLink, TastoTondo, TestataInterna, TitoloRiquadro } from "@/components/ui";
 import { useRiduciMovimento } from "@/lib/movimento";
 
@@ -178,28 +178,28 @@ export default function ProvaAlbero() {
         </Sezione>
 
         {/* 7. Catalogo */}
-        <Sezione numero="7" titolo="Palline, luci, tinsel e stella" nota={<>Poche forme, pochi motivi, tante combinazioni. Ogni minigioco dà a ogni giocatore una pallina diversa (a caso); i primi tre ne ricevono di più. I doppioni sono rari ma possibili, così si possono regalare.</>}>
+        <Sezione numero="7" titolo="Palline, luci, tinsel e stella" nota={<>Le palline standard sono 60: 4 forme × 3 finiture × 5 motivi. Si parte con 2 a caso; ogni minigioco ne dà una (i primi tre del podio di più). In più 4 speciali, che non si trovano all&apos;inizio.</>}>
           <p className="font-titolo text-lg text-abete">Le forme</p>
           <div className="mt-2 grid grid-cols-4 gap-2">
             {FORME.map((f, i) => (
-              <div key={f} className="flex flex-col items-center"><PallinaCanvas p={{ forma: f, colore: FINITURE_ID[i * 2], motivo: "pois" }} dimensione={64} sfondo="#2f5a3a" className="w-full max-w-16" /><span className="text-[14px] text-inchiostro/70">{f}</span></div>
+              <div key={f} className="flex flex-col items-center"><PallinaCanvas p={{ forma: f, colore: FINITURE_ID[i % 3], motivo: "tinta" }} dimensione={64} sfondo="#2f5a3a" className="w-full max-w-16" /><span className="text-[14px] text-inchiostro/70">{f}</span></div>
             ))}
           </div>
-          <p className="mt-4 font-titolo text-lg text-abete">Le finiture (con prevalenza del rosso o della crema)</p>
-          <div className="mt-2 grid grid-cols-5 gap-2">
+          <p className="mt-4 font-titolo text-lg text-abete">Le finiture</p>
+          <div className="mt-2 grid grid-cols-3 gap-2">
             {FINITURE_ID.map((c, i) => (
-              <div key={c} className="flex flex-col items-center"><PallinaCanvas p={{ forma: "tonda", colore: c, motivo: MOTIVI[(i % 7) + 1] }} dimensione={64} sfondo="#2f5a3a" className="w-full max-w-16" /><span className="text-center text-[14px] leading-tight text-inchiostro/70">{FINITURE[c].nome}</span></div>
+              <div key={c} className="flex flex-col items-center"><PallinaCanvas p={{ forma: "tonda", colore: c, motivo: MOTIVI[i + 1] }} dimensione={64} sfondo="#2f5a3a" className="w-full max-w-16" /><span className="text-center text-[14px] leading-tight text-inchiostro/70">{FINITURE[c].nome}</span></div>
             ))}
           </div>
           <p className="mt-4 font-titolo text-lg text-abete">I motivi</p>
-          <div className="mt-2 grid grid-cols-4 gap-2">
-            {MOTIVI.map((m, i) => (
-              <div key={m} className="flex flex-col items-center"><PallinaCanvas p={{ forma: "tonda", colore: i % 2 ? "panna" : "rosso", motivo: m }} dimensione={64} sfondo="#2f5a3a" className="w-full max-w-16" /><span className="text-[14px] text-inchiostro/70">{NOMI_MOTIVO[m]}</span></div>
+          <div className="mt-2 grid grid-cols-5 gap-2">
+            {MOTIVI.map((m) => (
+              <div key={m} className="flex flex-col items-center"><PallinaCanvas p={{ forma: "tonda", colore: "rosso", motivo: m }} dimensione={64} sfondo="#2f5a3a" className="w-full max-w-16" /><span className="text-center text-[13px] leading-tight text-inchiostro/70">{NOMI_MOTIVO[m]}</span></div>
             ))}
           </div>
-          <p className="mt-4 font-titolo text-lg text-abete">Speciali (olografica, brina, neon e il fiocco di neve)</p>
+          <p className="mt-4 font-titolo text-lg text-abete">Speciali</p>
           <div className="mt-2 grid grid-cols-4 gap-2">
-            {([{ forma: "tonda", colore: "olo" }, { forma: "goccia", colore: "brina" }, { forma: "pigna", colore: "neon" }, { forma: "fiocco", colore: "brina" }] as Pallina[]).map((p, i) => (
+            {SPECIALI.map((p, i) => (
               <div key={i} className="flex flex-col items-center"><PallinaCanvas p={p} dimensione={64} sfondo={i === 2 ? "#1c3a26" : "#2f5a3a"} className="w-full max-w-16" /><span className="text-[14px] text-inchiostro/70">{p.forma === "fiocco" ? "fiocco" : p.colore}</span></div>
             ))}
           </div>

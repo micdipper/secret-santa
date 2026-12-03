@@ -42,7 +42,7 @@ function iniziale() {
 const REGALI0: Regalo[] = [
   { id: "g1", per: "Bruno", carta: "verde", motivo: "pois", fiocco: "oro", etichetta: "crema" },
   { id: "g2", per: IO, perMe: true, carta: "rosa", motivo: "zucchero", fiocco: "vermiglio", etichetta: "verde", firma: "Anna" },
-  { id: "g3", per: "Carla", carta: "senape", motivo: "vichy", fiocco: "abete", etichetta: "vermiglio" },
+  { id: "g3", per: "Carla", carta: "senape", motivo: "tartan", fiocco: "abete", etichetta: "vermiglio" },
   { id: "g4", per: "Elisa", carta: "notte", motivo: "maglia", fiocco: "argento", etichetta: "rosa" },
 ];
 const LETTERE0: Lettera[] = [
@@ -347,8 +347,8 @@ export default function ProvaDecora() {
         <div className={`sfuma-v -mx-6 flex max-h-[56dvh] flex-col gap-4 overflow-y-auto px-6 pt-5 pb-9 ${NASCONDI_SCROLL}`}>
           <section>
             <p className="text-[16px] font-medium text-abete">Palline nello scatolone: <b>{conti.palline}</b></p>
-            <input type="range" min={0} max={92} value={conti.palline} onChange={(e) => cambiaConti({ palline: Number(e.target.value) })} className="h-11 w-full accent-vermiglio" aria-label="Quante palline" />
-            <div className="flex flex-wrap gap-2">{[1, 2, 5, 14, 30, 60, 92].map((q) => <Chip key={q} attivo={conti.palline === q} onClick={() => cambiaConti({ palline: q })}>{q}</Chip>)}</div>
+            <input type="range" min={0} max={50} value={conti.palline} onChange={(e) => cambiaConti({ palline: Number(e.target.value) })} className="h-11 w-full accent-vermiglio" aria-label="Quante palline" />
+            <div className="flex flex-wrap gap-2">{[1, 2, 5, 14, 30, 50].map((q) => <Chip key={q} attivo={conti.palline === q} onClick={() => cambiaConti({ palline: q })}>{q}</Chip>)}</div>
           </section>
           <section>
             <p className="text-[16px] font-medium text-abete">Luci nello scatolone</p>

@@ -8,7 +8,7 @@
 // fondo (niente ombre): più sono poche e più sono grandi (senza esagerare); oltre una certa quantità smettono di
 // rimpicciolire e si sovrappongono un po' a caso, come le toppe nei cassetti della bacheca. I cartellini di stoffa sono
 // appunti attaccati sul fondo e le cose li possono coprire. Una cosa si trascina fuori e si lascia sull'albero.
-import { animate, motion, useMotionValue, useReducedMotion, useTransform, type MotionValue } from "framer-motion";
+import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion, useTransform, type MotionValue } from "framer-motion";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { COLORI_LUCI, FINITURE, NOMI_MOTIVO, eSpeciale, pallinaDiProva, type ColoreLuce, type ColoreTinsel, type Pallina } from "@/lib/albero";
 import type { Tipo } from "./albero-gira";
@@ -121,6 +121,9 @@ export function Scatolone({ voci, aperto, onApri, onTrascina, onRegala, classNam
   const attivo = useRef(false);
   const [trascino, setTrascino] = useState<{ v: Voce; x: number; y: number } | null>(null);
   const [scelta, setScelta] = useState<Voce | null>(null);
+  // se quando si apre non c'è né una luce né un tinsel, negli angoli dei loro scomparti ci sono le ragnatele (si tolgono toccandole)
+  const senzaFili = !voci.some((v) => v.tipo !== "pallina" && !v.usata);
+  const [ragnatele, setRagnatele] = useState<string[]>(() => (aperto && senzaFili ? RAGNATELE.map((r) => r.id) : []));
   const drag = useRef<{ v: Voce; partito: boolean; x0: number; y0: number } | null>(null);
   const apertoOra = taglio >= 1;
   const fermo = useReducedMotion();
@@ -156,6 +159,7 @@ export function Scatolone({ voci, aperto, onApri, onTrascina, onRegala, classNam
       if (n >= 1 && t < 1) {
         setTimeout(onApri, 0);
         setTimeout(apriAlette, 0);
+        if (senzaFili) setTimeout(() => setRagnatele(RAGNATELE.map((r) => r.id)), 0);
       }
       return n;
     });
@@ -264,6 +268,11 @@ export function Scatolone({ voci, aperto, onApri, onTrascina, onRegala, classNam
                 <span className="etichetta-stoffa absolute bottom-1 left-1 bg-feltro px-1.5 py-0.5 text-[11px] leading-none text-abete shadow-sm" style={{ transform: `rotate(${c % 2 ? 3 : -4}deg)` }}>
                   {sc.nome}
                 </span>
+                {c > 0 && (
+                  <AnimatePresence>
+                    {RAGNATELE.filter((r) => r.c === c && ragnatele.includes(r.id)).map((r) => <Ragnatela key={r.id} angolo={r.angolo} onTocca={() => setRagnatele((x) => x.filter((i) => i !== r.id))} />)}
+                  </AnimatePresence>
+                )}
                 {voci.map((v) => {
                   const q = posti.get(v.id);
                   if (!q || q.c !== c) return null;
@@ -323,13 +332,9 @@ export function Scatolone({ voci, aperto, onApri, onTrascina, onRegala, classNam
 
         {/* «Regala»: sul doppione toccato, nella pillola vermiglio a toppa, sopra lo scatolone */}
         {scelta?.doppione && !trascino && (
-          <button onClick={() => { const v = scelta; setScelta(null); onRegala?.(v); }} className="tasto cucitura cliccabile stoffa-vermiglio absolute inset-x-0 z-20 mx-auto" style={{ top: -56, width: "fit-content", minHeight: 44, padding: "6px 20px" }}>
-            <span>
-              <span className="inline-flex items-center gap-2">
-                <svg viewBox="0 0 24 24" className="size-5 fill-none stroke-current stroke-2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="4" rx="1" /><path d="M5 12v8h14v-8M12 8v12M12 8C9 8 7 6.5 8 5s4 0 4 3zM12 8c3 0 5-1.500 4-3s-4 0-4 3z" /></svg>
-                Fai un regalo
-              </span>
-            </span>
+          <button onClick={() => { const v = scelta; setScelta(null); onRegala?.(v); }} className="cucitura cliccabile stoffa-vermiglio absolute inset-x-0 z-20 mx-auto flex min-h-11 w-fit items-center justify-center gap-2 rounded-full px-5 font-titolo text-[18px]" style={{ top: -56 }}>
+            <svg viewBox="0 0 24 24" className="relative size-5 fill-none stroke-current stroke-2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="4" rx="1" /><path d="M5 12v8h14v-8M12 8v12M12 8C9 8 7 6.5 8 5s4 0 4 3zM12 8c3 0 5-1.500 4-3s-4 0-4 3z" /></svg>
+            <span className="relative">Fai un regalo</span>
           </button>
         )}
       </div>
@@ -377,5 +382,49 @@ function Scritta() {
         <path d="M112 -30l3 7.4 7.4 .5 -5.9 4.9 2 7.4 -6.5 -4.2 -6.5 4.2 2 -7.4 -5.9 -4.9 7.4 -.5z" fill="#e9a81c" />
       </g>
     </svg>
+  );
+}
+
+// ---------------------------------------------------------------- le ragnatele (scatolone senza luci né tinsel)
+const RAGNATELE = [
+  { id: "r1", c: 1, angolo: "tr" },
+  { id: "r2", c: 2, angolo: "br" },
+  { id: "r3", c: 1, angolo: "bl" },
+] as const;
+type Angolo = "tl" | "tr" | "bl" | "br";
+
+// Una ragnatela d'angolo: toccandola ondeggia, si stacca e cade (un'animazione molto semplice)
+function Ragnatela({ angolo, onTocca }: { angolo: Angolo; onTocca: () => void }) {
+  const pos = { tl: { top: 0, left: 0 }, tr: { top: 0, right: 0 }, bl: { bottom: 0, left: 0 }, br: { bottom: 0, right: 0 } }[angolo];
+  const giro = { tl: "scale(1,1)", tr: "scale(-1,1)", bl: "scale(1,-1)", br: "scale(-1,-1)" }[angolo];
+  const origine = angolo[0] === "t" ? (angolo[1] === "l" ? "0% 0%" : "100% 0%") : angolo[1] === "l" ? "0% 100%" : "100% 100%";
+  const raggi = [0, 22, 45, 68, 90].map((g) => [Math.cos((g * Math.PI) / 180) * 62, Math.sin((g * Math.PI) / 180) * 62]);
+  const fili = [18, 34, 50].map((r) => raggi.map(([x, y], i) => {
+    const k = r / 62;
+    const px = x * k;
+    const py = y * k;
+    if (!i) return `M${px.toFixed(1)} ${py.toFixed(1)}`;
+    const [qx, qy] = raggi[i - 1];
+    return `Q${(((px + qx * k) / 2) * 0.82).toFixed(1)} ${(((py + qy * k) / 2) * 0.82).toFixed(1)} ${px.toFixed(1)} ${py.toFixed(1)}`;
+  }).join(""));
+  return (
+    <motion.button
+      type="button"
+      aria-label="Togli la ragnatela"
+      onClick={(e) => { e.stopPropagation(); onTocca(); }}
+      onPointerDown={(e) => e.stopPropagation()}
+      className="absolute z-30 size-16"
+      style={{ ...pos, transformOrigin: origine }}
+      initial={{ opacity: 0, scale: 0.7 }}
+      animate={{ opacity: 1, scale: 1 }}
+      exit={{ rotate: [0, -14, 12, -8, 34], y: [0, 0, 0, 0, 56], opacity: [1, 1, 1, 1, 0], transition: { duration: 0.65, times: [0, 0.14, 0.28, 0.42, 1], ease: "easeIn" } }}
+    >
+      <svg viewBox="0 0 62 62" className="size-full" style={{ transform: giro }} aria-hidden="true">
+        <g fill="none" stroke="#f3e8cf" strokeOpacity=".75" strokeWidth="1.1" strokeLinecap="round">
+          {raggi.map(([x, y], i) => <path key={i} d={`M0 0L${x.toFixed(1)} ${y.toFixed(1)}`} />)}
+          {fili.map((d, i) => <path key={i} d={d} />)}
+        </g>
+      </svg>
+    </motion.button>
   );
 }

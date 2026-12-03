@@ -8,7 +8,7 @@
 // (è il dito a muoverlo) e coi tasti a scatti. Un solo canvas, disegnato solo quando qualcosa si muove.
 import { useEffect, useRef } from "react";
 import { impagina, STOFFE, type Stoffa } from "@/lib/parole";
-import { CARTE, COLORI_LUCI, COLORI_TINSEL, FIOCCHI, PIANI, inchiostroCarta, type ColoreLuce, type ColoreTinsel, type Lettera, type Pallina, type Regalo } from "@/lib/albero";
+import { CARTE, COLORI_LUCI, COLORI_TINSEL, FIOCCHI, PIANI, bandeTartan, inchiostroCarta, type ColoreLuce, type ColoreTinsel, type Lettera, type Pallina, type Regalo } from "@/lib/albero";
 import { alone, cimaDi, disegnaPallina } from "./pallina";
 
 export const LARGHEZZA = 300;
@@ -162,7 +162,7 @@ export function disegnaToppaNome(ctx: CanvasRenderingContext2D, nome: string, st
 }
 
 // Le texture della carta sono quelle dei cassetti della bacheca (pois, bastoncino, vichy, tartan, maglia, velluto).
-function texture(ctx: CanvasRenderingContext2D, motivo: Regalo["motivo"], x: number, y: number, w: number, h: number, ink: string) {
+function texture(ctx: CanvasRenderingContext2D, motivo: Regalo["motivo"], x: number, y: number, w: number, h: number, ink: string, bande: string) {
   if (motivo === "tinta") return;
   ctx.save();
   ctx.beginPath();
@@ -185,18 +185,14 @@ function texture(ctx: CanvasRenderingContext2D, motivo: Regalo["motivo"], x: num
       ctx.lineTo(x + i * 18 * u - h, y + h);
       ctx.stroke();
     }
-  } else if (motivo === "vichy") {
-    ctx.fillStyle = "rgba(44,74,50,.4)";
-    for (let i = 0; i < 6; i++) {
-      ctx.fillRect(x + (6 + i * 18) * u, y, 8 * u, h);
-      ctx.fillRect(x, y + (6 + i * 18) * u * (h / w) * 1.4, w, 8 * u);
-    }
   } else if (motivo === "tartan") {
-    ctx.fillStyle = "rgba(44,74,50,.5)";
+    ctx.fillStyle = bande;
+    ctx.globalAlpha = 0.55;
     for (const p of [22, 46, 70]) {
       ctx.fillRect(x + p * u, y, 10 * u, h);
       ctx.fillRect(x, y + p * u * (h / w) * 1.4, w, 10 * u);
     }
+    ctx.globalAlpha = 1;
     ctx.strokeStyle = "rgba(233,168,28,.9)";
     ctx.lineWidth = 1.4 * u;
     for (const p of [38, 62, 86]) {
@@ -220,6 +216,9 @@ function texture(ctx: CanvasRenderingContext2D, motivo: Regalo["motivo"], x: num
       ctx.lineTo(cx + 4.5 * u, cy - 4 * u);
       ctx.stroke();
     }
+  } else if (motivo === "velluto") {
+    ctx.fillStyle = "rgba(0,0,0,.2)";
+    for (let i = 0; i < 14; i++) ctx.fillRect(x + (4 + i * 8) * u, y, 3 * u, h);
   }
   ctx.restore();
 }
@@ -231,12 +230,13 @@ export function disegnaRegalo(ctx: CanvasRenderingContext2D, g: Pick<Regalo, "ca
   const t = s * 0.24;
   const carta = CARTE[g.carta];
   const ink = inchiostroCarta(g.carta);
+  const bande = bandeTartan(g.carta);
   ctx.save();
   if (buio) ctx.globalAlpha = 0.55;
   // faccia davanti con la texture
   ctx.fillStyle = carta;
   ctx.fillRect(x - w / 2, y - h, w, h);
-  texture(ctx, g.motivo, x - w / 2, y - h, w, h, ink);
+  texture(ctx, g.motivo, x - w / 2, y - h, w, h, ink, bande);
   ctx.strokeStyle = "rgba(0,0,0,.22)";
   ctx.lineWidth = 0.8;
   ctx.strokeRect(x - w / 2, y - h, w, h);
@@ -249,7 +249,7 @@ export function disegnaRegalo(ctx: CanvasRenderingContext2D, g: Pick<Regalo, "ca
   ctx.lineTo(x - w / 2 + t * 0.5, y - h - t);
   ctx.closePath();
   ctx.fill();
-  texture(ctx, g.motivo, x - w / 2, y - h - t, w, t, ink);
+  texture(ctx, g.motivo, x - w / 2, y - h - t, w, t, ink, bande);
   ctx.stroke();
   // nastro: in verticale, in orizzontale e sopra
   const nastro = FIOCCHI[g.fiocco];

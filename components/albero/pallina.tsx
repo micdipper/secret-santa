@@ -3,7 +3,6 @@
 // Le palline disegnate su canvas (stessa grafica nell'albero, nello scatolone e nel catalogo).
 import { useEffect, useRef } from "react";
 import { FINITURE, type FormaPallina, type MotivoPallina, type Pallina } from "@/lib/albero";
-import { OLOGRAFIE, OLOGRAFIA_SCELTA } from "@/lib/olografie";
 
 // forme a raggio 1, centrate nell'origine (per ora: rotonda, goccia, ghiacciolo, pigna; il fiocco di neve è speciale)
 const DISEGNI: Record<FormaPallina, string> = {
@@ -57,26 +56,7 @@ function motivo(ctx: CanvasRenderingContext2D, m: MotivoPallina, col: string) {
   ctx.fillStyle = col;
   ctx.strokeStyle = col;
   ctx.lineCap = "butt";
-  if (m === "pois") {
-    [-0.7, -0.25, 0.2, 0.65].forEach((y, j) => [-0.7, -0.23, 0.23, 0.7].forEach((x) => {
-      ctx.beginPath();
-      ctx.arc(x + (j % 2) * 0.23, y, 0.11, 0, 7);
-      ctx.fill();
-    }));
-  } else if (m === "righe") {
-    ctx.fillRect(-2, -0.45, 4, 0.22);
-    ctx.fillRect(-2, 0.1, 4, 0.22);
-    ctx.fillRect(-2, 0.6, 4, 0.1);
-  } else if (m === "spirale") {
-    ctx.lineWidth = 0.34;
-    for (let k = 0; k < 6; k++) {
-      const a = (k * Math.PI) / 3;
-      ctx.beginPath();
-      ctx.moveTo(0, 0);
-      ctx.quadraticCurveTo(Math.cos(a + 0.9) * 0.9, Math.sin(a + 0.9) * 0.9, Math.cos(a + 0.5) * 1.6, Math.sin(a + 0.5) * 1.6);
-      ctx.stroke();
-    }
-  } else if (m === "rete") {
+  if (m === "rete") {
     ctx.lineWidth = 0.06;
     ctx.beginPath();
     for (let t = -2; t <= 2; t += 0.55) {
@@ -111,13 +91,11 @@ function motivo(ctx: CanvasRenderingContext2D, m: MotivoPallina, col: string) {
 }
 
 // colore (o sfumatura) di fondo di una pallina: finitura normale, metallizzata (oro, argento) o speciale
-const ORO = "#e4b43a";
-const ARGENTO = "#cfd6dc";
 function fondo(ctx: CanvasRenderingContext2D, p: Pallina, ora: number, fase: number): CanvasGradient | string {
   if (p.colore === "olo") {
-    // l'olografia dei capelli (ghiaccio e argento): le bande di colore scorrono piano
-    const cols = (OLOGRAFIE[OLOGRAFIA_SCELTA].match(/#[0-9a-f]{6}/gi) ?? ["#6fb8f2", "#e9f4ff", "#b9c6d6"]) as string[];
-    const off = ((ora / 2200 + fase * 0.3) % 1) * 2;
+    // l'olografia dei capelli del personaggio (rosa, azzurro, viola, giallo, verde): cangiante, le bande scorrono
+    const cols = ["#ff4fae", "#2fb8ff", "#8a5cff", "#ffc92e", "#1fd69a"];
+    const off = ((ora / 2600 + fase * 0.3) % 1) * 2;
     const g = ctx.createLinearGradient(-3 + off, -3, 3 + off, 3);
     for (let rip = 0; rip < 3; rip++) cols.forEach((c, i) => g.addColorStop(Math.min(1, (rip + i / cols.length) / 3), c));
     return g;
@@ -137,14 +115,6 @@ function fondo(ctx: CanvasRenderingContext2D, p: Pallina, ora: number, fase: num
     return g;
   }
   const base = FINITURE[p.colore].base;
-  if (base === ORO || base === ARGENTO) {
-    const g = ctx.createLinearGradient(-0.8, -0.9, 0.8, 0.9);
-    const [a, b, c] = base === ORO ? ["#f6dc8a", ORO, "#b98a1e"] : ["#f7f9fb", ARGENTO, "#8f9aa4"];
-    g.addColorStop(0, a);
-    g.addColorStop(0.5, b);
-    g.addColorStop(1, c);
-    return g;
-  }
   return base;
 }
 
@@ -233,17 +203,6 @@ export function disegnaPallina(ctx: CanvasRenderingContext2D, p: Pallina, x: num
     ctx.strokeStyle = contorno ? "#000" : "rgba(0,0,0,.22)";
     ctx.lineWidth = contorno ? 0.16 : 0.07;
     ctx.stroke(path);
-    if (p.forma === "pigna") {
-      ctx.strokeStyle = "rgba(0,0,0,.3)";
-      ctx.lineWidth = 0.09;
-      ctx.beginPath();
-      for (const yy of [-0.5, 0, 0.5]) {
-        ctx.moveTo(-0.6, yy + 0.2);
-        ctx.lineTo(0, yy - 0.15);
-        ctx.lineTo(0.6, yy + 0.2);
-      }
-      ctx.stroke();
-    }
     // riflesso
     ctx.fillStyle = "rgba(255,255,255,.5)";
     ctx.beginPath();
