@@ -10,7 +10,7 @@ import { ToppaAvatar, lookIniziale } from "@/components/avatar";
 import { PopUp } from "@/components/pop-up";
 import { ToppaParola } from "@/components/toppe";
 import { Feltro, Icone, Tasto, TitoloRiquadro } from "@/components/ui";
-import { CARTE, COLONNE_PUNTI, FIOCCHI, MOTIVI_CARTA, RIGHE_PUNTI, STOFFE_REGALO, type MotivoCarta, type Regalo } from "@/lib/albero";
+import { CARTE, COLONNE_PUNTI, FIOCCHI, MOTIVI_CARTA, RIGHE_PUNTI, STOFFE_REGALO, inchiostroCarta, type MotivoCarta, type Regalo } from "@/lib/albero";
 import { impagina, righeDa, STOFFE } from "@/lib/parole";
 import { FILI, NOMI_FILI } from "@/lib/ricamo";
 import { ADestinatario, Incognito, SceltaFirma } from "./scelte-regalo";
@@ -18,21 +18,25 @@ import { FiguraVoce, nomeVoce, type Voce } from "./scatolone";
 
 export const PERSONE_PROVA = ["Anna", "Bruno", "Carla", "Dario", "Elisa", "Fabio", "Gaia"];
 
-// Quanto è grande la cosa dentro il pacco (in unità del disegno, che è largo 240): molto più grande di prima, e diversa per
-// ognuna perché hanno forme diverse. cy = dove sta il suo centro (il disegno parte da y = 4).
-export const DIM_DENTRO = { pallina: 150, luce: 116, tinsel: 100 } as const;
-const CY_DENTRO = { pallina: 62, luce: 64, tinsel: 56 } as const;
-const BORDO = ((100 - 4) / 204) * 100; // il bordo davanti della scatola, in % dell'altezza: la cosa gli passa dietro
+// La cosa dentro il pacco: di dimensioni medio grandi, tutta dentro la bocca della scatola (così quando il coperchio si chiude
+// la copre senza tagli). Unità del disegno (largo 240): posizione e misura del riquadro in cui sta, e il suo centro.
+export const DENTRO = {
+  pallina: { dim: 88, x: 76, y: 28, w: 88, h: 88, cy: 77 },
+  luce: { dim: 74, x: 75, y: 53, w: 90, h: 48, cy: 77 },
+  tinsel: { dim: 48, x: 91, y: 54, w: 58, h: 46, cy: 77 },
+} as const;
+// quanto si ingrandisce, scartando, quando la scatola è andata via
+const CRESCE = { pallina: 2.3, luce: 2.2, tinsel: 2.9 } as const;
 
 // ---------------------------------------------------------------- il regalo disegnato
 // Una scatola vista di 3/4: faccia davanti e coperchio, della stessa carta (stessa tinta e texture, uniformi). Stati:
 //  · fermo: finito, così com'è sotto l'albero;
-//  · anima (conta le volte): si impacchetta partendo dalla scatola APERTA (la cosa dentro è un livello a parte, CosaNelPacco): il coperchio si chiude,
+//  · anima (conta le volte): si impacchetta partendo dalla scatola APERTA (la cosa è già dentro, ferma): il coperchio si chiude,
 //    la carta avvolge il davanti dal basso in su (come una barra di caricamento) e SOLO quando arriva al bordo avvolge
 //    il coperchio; poi il nastro, il fiocco e la toppa;
 //  · scarta: si scioglie il fiocco, il nastro scivola via, la toppa cade, il coperchio si apre e la scatola scende,
 //    e resta solo la cosa.
-export function RegaloSvg({ r, anima = 0, scarta = false }: { r: Pick<Regalo, "carta" | "motivo" | "fiocco" | "etichetta" | "per" | "punti">; anima?: number; scarta?: boolean }) {
+export function RegaloSvg({ r, anima = 0, scarta = false, voce }: { r: Pick<Regalo, "carta" | "motivo" | "fiocco" | "etichetta" | "per" | "punti">; anima?: number; scarta?: boolean; voce?: Voce | null }) {
   const carta = CARTE[r.carta];
   const nastro = FIOCCHI[r.fiocco];
   const k = anima;
@@ -45,21 +49,31 @@ export function RegaloSvg({ r, anima = 0, scarta = false }: { r: Pick<Regalo, "c
   const ch = 100 / RIGHE_PUNTI;
   const crociate = celle.flatMap((c, i) => (c === "." || c === "" ? [] : [{ x: 40 + (i % COLONNE_PUNTI) * cw + cw / 2, y: 100 + Math.floor(i / COLONNE_PUNTI) * ch + ch / 2, c: Number(c) }]));
   const molla = { type: "spring" as const, stiffness: 240, damping: 15 };
-  const TOP = "M40 100L200 100L176 66L64 66Z";
+  const TOP = "M40 100L200 100L178 54L62 54Z"; // il coperchio: più alto di prima, così la bocca della scatola è più grande
+  const ink = inchiostroCarta(r.carta);
   return (
     <svg viewBox="0 4 240 204" className="w-full overflow-hidden" role="img" aria-label="Il regalo">
       <defs>
-        <pattern id="rg-pois" width="26" height="24" patternUnits="userSpaceOnUse"><circle cx="7" cy="7" r="3.4" fill="#f3e8cf" /><circle cx="20" cy="19" r="3.4" fill="#f3e8cf" /></pattern>
-        <pattern id="rg-zucchero" width="18" height="18" patternUnits="userSpaceOnUse" patternTransform="rotate(30)"><rect width="7" height="18" fill="#fff" opacity=".7" /></pattern>
+        <pattern id="rg-pois" width="26" height="24" patternUnits="userSpaceOnUse"><circle cx="7" cy="7" r="3.4" fill={ink} /><circle cx="20" cy="19" r="3.4" fill={ink} /></pattern>
+        <pattern id="rg-zucchero" width="18" height="18" patternUnits="userSpaceOnUse" patternTransform="rotate(30)"><rect width="7" height="18" fill={ink} opacity=".8" /></pattern>
         <pattern id="rg-vichy" width="36" height="36" patternUnits="userSpaceOnUse"><rect x="6" width="8" height="36" fill="#2c4a32" opacity=".4" /><rect y="6" width="36" height="8" fill="#2c4a32" opacity=".4" /></pattern>
         <pattern id="rg-tartan" width="92" height="92" patternUnits="userSpaceOnUse"><g fill="#2c4a32" opacity=".5"><rect x="12" width="10" height="92" /><rect x="52" width="10" height="92" /><rect y="12" width="92" height="10" /><rect y="52" width="92" height="10" /></g><g stroke="#e9a81c" strokeWidth="1.4"><path d="M32 0v92M72 0v92M0 32h92M0 72h92" /></g></pattern>
-        <pattern id="rg-maglia" width="14" height="14" patternUnits="userSpaceOnUse"><path d="M3 3l4 6 4-6" fill="none" stroke="#f3e8cf" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></pattern>
-        <pattern id="rg-velluto" width="8" height="8" patternUnits="userSpaceOnUse"><rect width="3" height="8" fill="#000" opacity=".22" /></pattern>
-        <clipPath id="rg-dentro"><rect x="0" y="0" width="240" height="100" /></clipPath>
+        <pattern id="rg-maglia" width="14" height="14" patternUnits="userSpaceOnUse"><path d="M3 3l4 6 4-6" fill="none" stroke={ink} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></pattern>
+        <clipPath id="rg-dentro"><path d={TOP} /></clipPath>
       </defs>
       <motion.g animate={scarta ? { y: [0, 0, 0, 0, 280] } : { y: 0 }} transition={{ duration: 3, times: [0, 0.45, 0.6, 0.62, 0.9], ease: "easeInOut" }}>
         {/* l'interno della scatola e la cosa dentro (si vede finché il coperchio è aperto) */}
         <path d={TOP} fill="#4b3a20" />
+        {/* la cosa dentro: ferma, già nella scatola. Scartando resta lì finché la scatola non va via (poi la prende ApriRegalo) */}
+        {voce && (k > 0 || scarta) && (
+          <motion.g clipPath="url(#rg-dentro)" animate={scarta ? { opacity: [1, 1, 0, 0] } : { opacity: 1 }} transition={{ duration: 3, times: [0, 0.61, 0.62, 1], ease: "linear" }}>
+            <foreignObject x={DENTRO[voce.tipo].x} y={DENTRO[voce.tipo].y} width={DENTRO[voce.tipo].w} height={DENTRO[voce.tipo].h}>
+              <div className="flex size-full items-center justify-center">
+                <FiguraVoce v={voce} dim={DENTRO[voce.tipo].dim} />
+              </div>
+            </foreignObject>
+          </motion.g>
+        )}
         {/* la scatola di cartone sotto la carta */}
         <rect x="40" y="100" width="160" height="100" fill="#cdb48a" stroke="#a98f62" strokeWidth="1.5" />
         {/* la carta davanti: avvolge dal basso in su (una barra di caricamento verticale) */}
@@ -84,22 +98,22 @@ export function RegaloSvg({ r, anima = 0, scarta = false }: { r: Pick<Regalo, "c
           <motion.g initial={{ clipPath: k ? "inset(100% 0 0 0)" : "inset(0% 0 0 0)" }} animate={{ clipPath: "inset(0% 0 0 0)" }} transition={{ duration: d(0.4), delay: d(2.2), ease: "linear" }}>
             <path d={TOP} fill={carta} stroke="rgba(0,0,0,.22)" strokeWidth="1.2" strokeLinejoin="round" />
             {r.motivo !== "tinta" && <path d={TOP} fill={`url(#rg-${r.motivo})`} />}
-            <path d="M46 96L194 96L174 71L66 71Z" fill="none" stroke="#f3e8cf" strokeOpacity=".7" strokeWidth="1.3" strokeDasharray="5 4" />
+            <path d="M46 96L194 96L175 59L65 59Z" fill="none" stroke="#f3e8cf" strokeOpacity=".7" strokeWidth="1.3" strokeDasharray="5 4" />
           </motion.g>
         </motion.g>
         {/* il nastro: dentro i contorni del pacco; prima in verticale poi in orizzontale; scartando scivola via */}
         <motion.g key={`n${k}${scarta}`} animate={scarta ? { opacity: [1, 1, 0] } : { opacity: 1 }} transition={{ duration: 3, times: [0, 0.3, 0.34] }}>
           <motion.path d="M120 100V200" stroke={nastro} strokeWidth="20" initial={{ pathLength: k ? 0 : 1 }} animate={{ pathLength: scarta ? [1, 1, 0] : 1 }} transition={scarta ? { duration: 3, times: [0, 0.12, 0.3], ease: "easeIn" } : { duration: d(0.4), delay: d(2.7) }} />
-          <motion.path d="M110 100L130 100L124 66L116 66Z" fill={nastro} initial={{ opacity: k ? 0 : 1 }} animate={{ opacity: 1 }} transition={{ delay: d(2.7), duration: 0 }} />
+          <motion.path d="M110 100L130 100L124 54L116 54Z" fill={nastro} initial={{ opacity: k ? 0 : 1 }} animate={{ opacity: 1 }} transition={{ delay: d(2.7), duration: 0 }} />
         </motion.g>
         <motion.g key={`h${k}${scarta}`} animate={scarta ? { opacity: [1, 1, 0] } : { opacity: 1 }} transition={{ duration: 3, times: [0, 0.3, 0.34] }}>
           <motion.path d="M40 150H200" stroke={nastro} strokeWidth="18" initial={{ pathLength: k ? 0 : 1 }} animate={{ pathLength: scarta ? [1, 1, 0] : 1 }} transition={scarta ? { duration: 3, times: [0, 0.12, 0.3], ease: "easeIn" } : { duration: d(0.4), delay: d(3.05) }} />
         </motion.g>
         {/* il fiocco, semplice: due occhielli e il nodo. Nasce con una molla; scartando si scioglie */}
         <motion.g key={`f${k}${scarta}`} initial={{ scale: k ? 0 : 1 }} animate={scarta ? { scale: [1, 1.2, 0.05], rotate: [0, 0, 70], y: [0, -6, -40] } : { scale: 1 }} transition={scarta ? { duration: 3, times: [0, 0.07, 0.17], ease: "easeInOut" } : { ...molla, delay: d(3.45) }} style={{ originX: 0.5, originY: 0.5 }}>
-          <ellipse cx="100" cy="62" rx="20" ry="11" transform="rotate(-18 100 62)" fill={nastro} stroke="rgba(0,0,0,.25)" strokeWidth="1.2" />
-          <ellipse cx="140" cy="62" rx="20" ry="11" transform="rotate(18 140 62)" fill={nastro} stroke="rgba(0,0,0,.25)" strokeWidth="1.2" />
-          <circle cx="120" cy="64" r="8" fill={nastro} stroke="rgba(0,0,0,.3)" strokeWidth="1.2" />
+          <ellipse cx="100" cy="52" rx="20" ry="11" transform="rotate(-18 100 52)" fill={nastro} stroke="rgba(0,0,0,.25)" strokeWidth="1.2" />
+          <ellipse cx="140" cy="52" rx="20" ry="11" transform="rotate(18 140 52)" fill={nastro} stroke="rgba(0,0,0,.25)" strokeWidth="1.2" />
+          <circle cx="120" cy="54" r="8" fill={nastro} stroke="rgba(0,0,0,.3)" strokeWidth="1.2" />
         </motion.g>
         {/* la toppa col nome (come le toppe-parola della bacheca): arriva dall'alto; scartando si stacca e cade */}
         <motion.g key={`e${k}${scarta}`} initial={{ y: k ? -260 : 0, rotate: k ? -22 : 0 }} animate={scarta ? { y: [0, 0, 130], rotate: [0, 0, 35] } : { y: 0, rotate: k ? [-22, 9, -4, 0] : 0 }} transition={scarta ? { duration: 3, times: [0, 0.2, 0.36], ease: "easeIn" } : { duration: d(0.8), delay: d(3.85) }} style={{ originX: 0.5, originY: 0 }}>
@@ -112,48 +126,16 @@ export function RegaloSvg({ r, anima = 0, scarta = false }: { r: Pick<Regalo, "c
   );
 }
 
-// La cosa dentro il pacco, sopra al disegno. Sta ferma nella scatola aperta (esce un po' dalla bocca). Impacchettando SCIVOLA
-// giù dietro il bordo davanti, poi si chiude il coperchio; scartando SALE dal bordo mentre il coperchio si apre, resta ferma
-// finché la scatola non è tutta aperta e solo dopo, pian piano, si ingrandisce mentre la scatola scende e la scopre. Mai sfumature.
-export function CosaNelPacco({ voce, modo, chiave }: { voce: Voce; modo: "metti" | "togli"; chiave: number }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [w, setW] = useState(0);
-  useEffect(() => {
-    const el = ref.current!;
-    const ro = new ResizeObserver(() => setW(el.clientWidth));
-    ro.observe(el);
-    setW(el.clientWidth);
-    return () => ro.disconnect();
-  }, []);
-  const k = w / 240;
-  const dim = DIM_DENTRO[voce.tipo] * k;
-  const giu = 112 * k; // quanto scende per sparire dietro il bordo
-  const cy = ((CY_DENTRO[voce.tipo] - 4) / 204) * 100;
-  const chiuso = `inset(0% 0% ${BORDO}% 0%)`;
-  const dura = 3;
-  return (
-    <motion.div ref={ref} key={`${modo}${chiave}`} className="pointer-events-none absolute inset-0" initial={{ clipPath: chiuso }} animate={modo === "togli" ? { clipPath: [chiuso, chiuso, "inset(0% 0% 0% 0%)"] } : { clipPath: chiuso }} transition={{ duration: dura, times: [0, 0.55, 0.8], ease: "linear" }}>
-      {w > 0 && (
-        <motion.div
-          className="absolute flex items-center justify-center"
-          style={{ left: "50%", top: `${cy}%`, width: dim * 1.3, height: dim * 1.3, marginLeft: -dim * 0.65, marginTop: -dim * 0.65 }}
-          initial={{ y: modo === "togli" ? giu : 0, scale: 1 }}
-          animate={modo === "togli" ? { y: [giu, giu, 0, 0, 22 * k * 1.25], scale: [1, 1, 1, 1, 1.35] } : { y: [0, 0, giu] }}
-          transition={modo === "togli" ? { duration: dura, times: [0, 0.23, 0.45, 0.55, 1], ease: ["linear", "easeOut", "linear", "easeInOut"] } : { duration: 0.8, delay: 0.15, times: [0, 0.2, 1], ease: ["linear", "easeIn"] }}
-        >
-          <FiguraVoce v={voce} dim={dim} />
-        </motion.div>
-      )}
-    </motion.div>
-  );
-}
-
 // ---------------------------------------------------------------- componenti dell'editor
 // Stesse regole del guardaroba: riquadri di feltro con margine 24, titolo da 24 con 16 sotto, riquadri a 16 l'uno dall'altro.
 // I campioni di colore sono alti 44 (area toccabile minima) a distanza 12.
-const Campione = ({ scelto, onClick, nome, children }: { scelto: boolean; onClick: () => void; nome: string; children: ReactNode }) => (
-  <button type="button" role="radio" aria-checked={scelto} aria-label={nome} title={nome} onClick={onClick} className={`cliccabile size-11 overflow-hidden rounded-full ${scelto ? "outline-3 outline-offset-2 outline-vermiglio" : ""}`} style={{ ["--spessore" as string]: "rgb(0 0 0 / 0.3)" }}>{children}</button>
+const Campione = ({ scelto, onClick, nome, piccolo = false, children }: { scelto: boolean; onClick: () => void; nome: string; piccolo?: boolean; children: ReactNode }) => (
+  <button type="button" role="radio" aria-checked={scelto} aria-label={nome} title={nome} onClick={onClick} className={`cliccabile relative rounded-full before:absolute before:-inset-[3px] before:content-[''] ${piccolo ? "aspect-square w-full" : "size-11"} ${scelto ? "outline-3 outline-offset-2 outline-vermiglio" : ""}`} style={{ ["--spessore" as string]: "rgb(0 0 0 / 0.3)" }}>
+    <span className="block size-full overflow-hidden rounded-full">{children}</span>
+  </button>
 );
+// una griglia di tre campioni per riga, per i riquadri quadrati (due per riga)
+const Griglia = ({ children }: { children: ReactNode }) => <div className="mt-3 grid grid-cols-3 gap-1.5">{children}</div>;
 const Tondo = ({ onClick, etichetta, attivo = false, children }: { onClick: () => void; etichetta: string; attivo?: boolean; children: ReactNode }) => (
   <button onClick={onClick} aria-label={etichetta} title={etichetta} aria-pressed={attivo} className={`tasto-tondo cucitura cliccabile ${attivo ? "stoffa-vermiglio" : "stoffa-chiara"}`}>{children}</button>
 );
@@ -172,7 +154,7 @@ export function PreparaRegalo({ voce: voceIniziale, regalabili = [], persone = P
   const [per, setPer] = useState<string | null>(null);
   const [carta, setCarta] = useState<Regalo["carta"]>("vermiglio");
   const [motivo, setMotivo] = useState<MotivoCarta>("maglia");
-  const [fiocco, setFiocco] = useState<Regalo["fiocco"]>("senape");
+  const [fiocco, setFiocco] = useState<Regalo["fiocco"]>("oro");
   const [etichetta, setEtichetta] = useState<Regalo["etichetta"]>("crema");
   const [firmo, setFirmo] = useState(false);
   const [ricama, setRicama] = useState(false); // gli attrezzi del ricamo sono aperti e il pacco è un telaio
@@ -238,9 +220,8 @@ export function PreparaRegalo({ voce: voceIniziale, regalabili = [], persone = P
 
         {/* il regalo: grande, resta attaccato in alto mentre scorrono le scelte (come l'avatar del guardaroba) */}
         <div className="sticky z-20 mt-4 flex justify-center" style={{ top: RIGA_ALTA }}>
-          <div className="relative" style={{ width: LARGO, maxWidth: "100%" }}>
-            <RegaloSvg r={r} anima={anima} />
-            {fase === "imp" && <CosaNelPacco voce={voce} modo="metti" chiave={anima} />}
+          <div className="relative" style={{ width: LARGO, maxWidth: "100%", filter: "drop-shadow(0 8px 8px rgba(0,0,0,.45))" }}>
+            <RegaloSvg r={r} anima={anima} voce={voce} />
             {/* il telaio per ricamare: sta sopra la faccia davanti del pacco */}
             {ricama && fase !== "imp" && (
               <div
@@ -272,33 +253,33 @@ export function PreparaRegalo({ voce: voceIniziale, regalabili = [], persone = P
 
         {fase === "modifica" ? (
           <div className="mt-6 flex flex-col gap-4" role="radiogroup">
-            {/* due riquadri per riga */}
+            {/* due riquadri per riga, quadrati */}
             <div className="grid grid-cols-2 gap-4">
-              <Riquadro titolo="Carta">
-                <div className="mt-4 flex flex-wrap gap-3">
-                  {(Object.keys(CARTE) as Regalo["carta"][]).map((k) => <Campione key={k} nome={nomeStoffa(k)} scelto={carta === k} onClick={() => setCarta(k)}><span className="block size-full" style={{ background: CARTE[k] }} /></Campione>)}
-                </div>
+              <Riquadro titolo="Carta" className="aspect-square">
+                <Griglia>
+                  {(Object.keys(CARTE) as Regalo["carta"][]).map((k) => <Campione piccolo key={k} nome={nomeStoffa(k)} scelto={carta === k} onClick={() => setCarta(k)}><span className="block size-full" style={{ background: CARTE[k] }} /></Campione>)}
+                </Griglia>
               </Riquadro>
-              <Riquadro titolo="Texture">
-                <div className="mt-4 flex flex-wrap gap-3">
+              <Riquadro titolo="Texture" className="aspect-square">
+                <Griglia>
                   {MOTIVI_CARTA.map((m) => (
-                    <Campione key={m.id} nome={m.nome} scelto={motivo === m.id} onClick={() => setMotivo(m.id)}>
+                    <Campione piccolo key={m.id} nome={m.nome} scelto={motivo === m.id} onClick={() => setMotivo(m.id)}>
                       <svg viewBox="0 0 44 44" className="size-full"><rect width="44" height="44" fill={CARTE[carta]} />{m.id !== "tinta" && <rect width="44" height="44" fill={`url(#rg-${m.id})`} />}</svg>
                     </Campione>
                   ))}
-                </div>
+                </Griglia>
               </Riquadro>
             </div>
             <div className="grid grid-cols-2 gap-4">
-              <Riquadro titolo="Fiocco">
-                <div className="mt-4 flex flex-wrap gap-3">
-                  {(Object.keys(FIOCCHI) as Regalo["fiocco"][]).map((k) => <Campione key={k} nome={`${nomeStoffa(k)} sbiadito`} scelto={fiocco === k} onClick={() => setFiocco(k)}><span className="block size-full" style={{ background: FIOCCHI[k] }} /></Campione>)}
-                </div>
+              <Riquadro titolo="Fiocco" className="aspect-square">
+                <Griglia>
+                  {(Object.keys(FIOCCHI) as Regalo["fiocco"][]).map((k) => <Campione piccolo key={k} nome={k} scelto={fiocco === k} onClick={() => setFiocco(k)}><span className="block size-full" style={{ background: FIOCCHI[k] }} /></Campione>)}
+                </Griglia>
               </Riquadro>
-              <Riquadro titolo="Toppa">
-                <div className="mt-4 flex flex-wrap gap-3">
-                  {STOFFE_REGALO.map((k) => <Campione key={k} nome={nomeStoffa(k)} scelto={etichetta === k} onClick={() => setEtichetta(k)}><span className="block size-full" style={{ background: STOFFE[k].fondo }} /></Campione>)}
-                </div>
+              <Riquadro titolo="Toppa" className="aspect-square">
+                <Griglia>
+                  {STOFFE_REGALO.map((k) => <Campione piccolo key={k} nome={nomeStoffa(k)} scelto={etichetta === k} onClick={() => setEtichetta(k)}><span className="block size-full" style={{ background: STOFFE[k].fondo }} /></Campione>)}
+                </Griglia>
               </Riquadro>
             </div>
 
@@ -407,8 +388,19 @@ export function ApriRegalo({ r, voce, da, onChiudi, onPrendi }: { r: Regalo; voc
           <p className="text-[16px] text-crema/85">{da ? `Da ${da}` : "Non si sa da chi arriva…"}</p>
         </div>
         <div className="relative mx-auto mt-4 w-[300px] max-w-full">
-          <RegaloSvg r={r} scarta={aperto} />
-          {aperto && <CosaNelPacco voce={voce} modo="togli" chiave={1} />}
+          <RegaloSvg r={r} scarta={aperto} voce={voce} />
+          {/* la cosa resta ferma nella scatola finché la scatola non va via; poi (stesso posto, stessa misura) si ingrandisce piano piano */}
+          {aperto && voce && (
+            <motion.div
+              className="pointer-events-none absolute flex items-center justify-center"
+              style={{ left: "50%", top: `${((DENTRO[voce.tipo].cy - 4) / 204) * 100}%`, width: DENTRO[voce.tipo].dim * 1.25 * 1.4, height: DENTRO[voce.tipo].dim * 1.25 * 1.4, marginLeft: -DENTRO[voce.tipo].dim * 1.25 * 0.7, marginTop: -DENTRO[voce.tipo].dim * 1.25 * 0.7 }}
+              initial={{ opacity: 0, scale: 1, y: 0 }}
+              animate={{ opacity: 1, scale: CRESCE[voce.tipo], y: 12 }}
+              transition={{ opacity: { duration: 0, delay: 1.86 }, scale: { duration: 1.7, delay: 1.86, ease: "easeOut" }, y: { duration: 1.7, delay: 1.86, ease: "easeOut" } }}
+            >
+              <FiguraVoce v={voce} dim={DENTRO[voce.tipo].dim * 1.25} />
+            </motion.div>
+          )}
           {finito && (
             <svg viewBox="-150 -140 300 200" className="pointer-events-none absolute inset-0 h-full w-full overflow-visible" aria-hidden="true">
               {SCINTILLE.map((s, i) => (

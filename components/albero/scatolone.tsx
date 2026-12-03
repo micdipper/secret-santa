@@ -10,7 +10,7 @@
 // appunti attaccati sul fondo e le cose li possono coprire. Una cosa si trascina fuori e si lascia sull'albero.
 import { animate, motion, useMotionValue, useReducedMotion, useTransform, type MotionValue } from "framer-motion";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { COLORI, COLORI_LUCI, FORME, type ColoreLuce, type ColoreTinsel, type Pallina } from "@/lib/albero";
+import { COLORI_LUCI, FINITURE, NOMI_MOTIVO, eSpeciale, pallinaDiProva, type ColoreLuce, type ColoreTinsel, type Pallina } from "@/lib/albero";
 import type { Tipo } from "./albero-gira";
 import { PallinaCanvas } from "./pallina";
 import { TinselSvg } from "./tinsel";
@@ -20,14 +20,18 @@ const KRAFT_CHIARO = "#e0cba3";
 const KRAFT_SCURO = "#a98f62";
 const FONT = { fontFamily: "var(--font-basteleur), Georgia, serif" } as const;
 
-const NOMI_FORMA: Record<string, string> = { tonda: "Pallina tonda", goccia: "Goccia", stella: "Stella", cuore: "Cuore", campana: "Campana", rombo: "Rombo", fiocco: "Fiocco di neve", ghiacciolo: "Ghiacciolo", pigna: "Pigna" };
+const NOMI_FORMA: Record<string, string> = { tonda: "Pallina rotonda", goccia: "Goccia", fiocco: "Fiocco di neve", ghiacciolo: "Ghiacciolo", pigna: "Pigna" };
 export type Voce = { id: string; tipo: Tipo; pallina?: Pallina; luce?: ColoreLuce; tinsel?: ColoreTinsel; usata?: boolean; doppione?: boolean };
-export const speciale = (v: Voce) => v.tipo === "pallina" && (v.pallina?.colore === "olo" || v.pallina?.colore === "luminosa");
+export const speciale = (v: Voce) => v.tipo === "pallina" && eSpeciale(v.pallina!);
 export function nomeVoce(v: Voce) {
   if (v.tipo === "luce") return `Luci ${v.luce}`;
   if (v.tipo === "tinsel") return `Tinsel ${v.tinsel}`;
   const p = v.pallina!;
-  return p.colore === "olo" ? `${NOMI_FORMA[p.forma]} olografica` : p.colore === "luminosa" ? `${NOMI_FORMA[p.forma]} illuminata` : `${NOMI_FORMA[p.forma]} · ${p.colore}`;
+  const forma = NOMI_FORMA[p.forma];
+  if (p.colore === "olo") return `${forma} olografica`;
+  if (p.colore === "brina") return `${forma} brina`;
+  if (p.colore === "neon") return `${forma} neon`;
+  return `${forma} ${NOMI_MOTIVO[p.motivo ?? "tinta"]} · ${FINITURE[p.colore].nome}`;
 }
 
 function casuale(seme: number) {
@@ -59,16 +63,13 @@ function Luci({ c, className, style }: { c: ColoreLuce; className?: string; styl
 }
 
 // Voci di prova: quante palline, luci e tinsel ci sono nello scatolone si decide dalla sala prove.
-// Le palline sono tutte diverse (9 forme × 10 colori); le prime due, la prima luce e il primo tinsel sono «doppioni»
+// Le palline sono assortite (forma, finitura e motivo diversi); le prime due, la prima luce e il primo tinsel sono «doppioni»
 // (si possono regalare: così si prova il regalo con ognuno dei tre tipi).
 const COLORI_LUCE_PROVA: ColoreLuce[] = ["rosso", "oro", "verde", "bianco"];
 const COLORI_TINSEL_PROVA: ColoreTinsel[] = ["verde", "argento", "rosso", "oro"];
 export function vociProva(palline = 16, luci = 2, tinsel = 2): Voce[] {
   const out: Voce[] = [];
-  for (let i = 0; i < palline; i++) {
-    const speciale = i === 14 ? "olo" : i === 15 ? "luminosa" : null;
-    out.push({ id: `p${i}`, tipo: "pallina", pallina: { forma: FORME[(i * 4) % 9], colore: speciale ?? COLORI[(i * 7 + Math.floor(i / 9)) % 10] }, doppione: i < 2 });
-  }
+  for (let i = 0; i < palline; i++) out.push({ id: `p${i}`, tipo: "pallina", pallina: pallinaDiProva(i), doppione: i < 2 });
   for (let i = 0; i < luci; i++) out.push({ id: `l${i}`, tipo: "luce", luce: COLORI_LUCE_PROVA[i % 4], doppione: i === 0 });
   for (let i = 0; i < tinsel; i++) out.push({ id: `t${i}`, tipo: "tinsel", tinsel: COLORI_TINSEL_PROVA[i % 4], doppione: i === 0 });
   return out;
@@ -322,10 +323,10 @@ export function Scatolone({ voci, aperto, onApri, onTrascina, onRegala, classNam
 
         {/* «Regala»: sul doppione toccato, nella pillola vermiglio a toppa, sopra lo scatolone */}
         {scelta?.doppione && !trascino && (
-          <button onClick={() => { const v = scelta; setScelta(null); onRegala?.(v); }} className="tasto cucitura cliccabile stoffa-vermiglio absolute inset-x-0 z-20 mx-auto" style={{ top: -68, width: "fit-content", paddingInline: 28 }}>
+          <button onClick={() => { const v = scelta; setScelta(null); onRegala?.(v); }} className="tasto cucitura cliccabile stoffa-vermiglio absolute inset-x-0 z-20 mx-auto" style={{ top: -56, width: "fit-content", minHeight: 44, padding: "6px 20px" }}>
             <span>
               <span className="inline-flex items-center gap-2">
-                <svg viewBox="0 0 24 24" className="size-[22px] fill-none stroke-current stroke-2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="4" rx="1" /><path d="M5 12v8h14v-8M12 8v12M12 8C9 8 7 6.5 8 5s4 0 4 3zM12 8c3 0 5-1.500 4-3s-4 0-4 3z" /></svg>
+                <svg viewBox="0 0 24 24" className="size-5 fill-none stroke-current stroke-2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="4" rx="1" /><path d="M5 12v8h14v-8M12 8v12M12 8C9 8 7 6.5 8 5s4 0 4 3zM12 8c3 0 5-1.500 4-3s-4 0-4 3z" /></svg>
                 Fai un regalo
               </span>
             </span>

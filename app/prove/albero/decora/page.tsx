@@ -16,7 +16,7 @@ import { PopUp } from "@/components/pop-up";
 import { Tasto, Icone } from "@/components/ui";
 import { SfondoBaita } from "@/components/albero/sfondo-baita";
 import { ADestinatario, NASCONDI_SCROLL, SceltaFirma } from "@/components/albero/scelte-regalo";
-import { COLORI, FORME, POSTI, filiPerPersona, pallinePerPersona, type ColoreLuce, type ColoreTinsel, type Lettera, type Pallina, type Regalo } from "@/lib/albero";
+import { POSTI, pallinaDiProva, filiPerPersona, pallinePerPersona, type ColoreLuce, type ColoreTinsel, type Lettera, type Pallina, type Regalo } from "@/lib/albero";
 import { useRiduciMovimento } from "@/lib/movimento";
 
 type Messa<T> = { cosa: T; mia: boolean; voce?: string } | null;
@@ -27,23 +27,23 @@ const MAX_AVATAR = 5; // nella pillola in alto si vedono al massimo 5 avatar; gl
 const ATTESA_SALUTO = 60; // secondi tra un saluto e il prossimo (uno al minuto, a testa)
 // cosa c'è dentro il regalo che si scarta (in prova si sceglie)
 const SCARTI: Record<Tipo, Voce> = {
-  pallina: { id: "x", tipo: "pallina", pallina: { forma: "fiocco", colore: "senape" } },
+  pallina: { id: "x", tipo: "pallina", pallina: { forma: "fiocco", colore: "brina" } },
   luce: { id: "x", tipo: "luce", luce: "oro" },
   tinsel: { id: "x", tipo: "tinsel", tinsel: "argento" },
 };
 
 function iniziale() {
-  const palline: Messa<Pallina>[] = Array.from({ length: POSTI }, (_, i) => (i % 3 === 0 || i % 7 === 2 ? { cosa: { forma: FORME[(i * 5) % 9], colore: COLORI[(i * 7) % 10] }, mia: false } : null));
-  [1, 4, 8].forEach((i, k) => (palline[i] = { cosa: { forma: FORME[(k * 4 + 2) % 9], colore: COLORI[(k * 3 + 1) % 10] }, mia: true, voce: `gia${k}` }));
+  const palline: Messa<Pallina>[] = Array.from({ length: POSTI }, (_, i) => (i % 3 === 0 || i % 7 === 2 ? { cosa: pallinaDiProva(i * 5 + 2), mia: false } : null));
+  [1, 4, 8].forEach((i, k) => (palline[i] = { cosa: pallinaDiProva(k * 9 + 3), mia: true, voce: `gia${k}` }));
   const luci: Messa<ColoreLuce>[] = [{ cosa: "oro", mia: false }, null, { cosa: "bianco", mia: false }, null];
   const tinsel: Messa<ColoreTinsel>[] = [null, { cosa: "argento", mia: false }, null, null];
   return { palline, luci, tinsel };
 }
 const REGALI0: Regalo[] = [
-  { id: "g1", per: "Bruno", carta: "verde", motivo: "pois", fiocco: "senape", etichetta: "crema" },
+  { id: "g1", per: "Bruno", carta: "verde", motivo: "pois", fiocco: "oro", etichetta: "crema" },
   { id: "g2", per: IO, perMe: true, carta: "rosa", motivo: "zucchero", fiocco: "vermiglio", etichetta: "verde", firma: "Anna" },
-  { id: "g3", per: "Carla", carta: "senape", motivo: "vichy", fiocco: "verde", etichetta: "vermiglio" },
-  { id: "g4", per: "Elisa", carta: "notte", motivo: "maglia", fiocco: "rosa", etichetta: "rosa" },
+  { id: "g3", per: "Carla", carta: "senape", motivo: "vichy", fiocco: "abete", etichetta: "vermiglio" },
+  { id: "g4", per: "Elisa", carta: "notte", motivo: "maglia", fiocco: "argento", etichetta: "rosa" },
 ];
 const LETTERE0: Lettera[] = [
   { id: "l1", per: "Bruno" },

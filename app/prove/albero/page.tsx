@@ -8,7 +8,7 @@ import AlberoGira, { type Comandi } from "@/components/albero/albero-gira";
 import { AnimazioneAnnaffia } from "@/components/albero/annaffia";
 import { PallinaCanvas } from "@/components/albero/pallina";
 import { TinselSvg } from "@/components/albero/tinsel";
-import { COLORI, COLORI_LUCI, COLORI_PALLINE, FORME, LUCI, PIANI, POSTI, TINSEL, filiPerPersona, pallinePerPersona, valoreAnnaffiata, type ColoreLuce, type ColoreTinsel, type Pallina } from "@/lib/albero";
+import { COLORI_LUCI, FINITURE, FINITURE_ID, FORME, LUCI, MOTIVI, NOMI_MOTIVO, pallinaDiProva, PIANI, POSTI, TINSEL, filiPerPersona, pallinePerPersona, valoreAnnaffiata, type ColoreLuce, type ColoreTinsel, type Pallina } from "@/lib/albero";
 import { EtichettaStoffa, Feltro, Icone, Tasto, TastoLink, TastoTondo, TestataInterna, TitoloRiquadro } from "@/components/ui";
 import { useRiduciMovimento } from "@/lib/movimento";
 
@@ -16,12 +16,7 @@ const LUCI_PROVA: ColoreLuce[] = ["oro", "rosso", "verde", "bianco"];
 const TINSEL_PROVA: ColoreTinsel[] = ["rosso", "argento", "oro", "verde"];
 
 function pallineDiProva(riempite: number): (Pallina | null)[] {
-  return Array.from({ length: POSTI }, (_, i) => {
-    if (i >= riempite) return null;
-    if (i === 3) return { forma: "tonda", colore: "olo" };
-    if (i === 11) return { forma: "cuore", colore: "luminosa" };
-    return { forma: FORME[(i * 4) % 9], colore: COLORI[(i * 3 + (i > 9 ? 1 : 0)) % 10] };
-  });
+  return Array.from({ length: POSTI }, (_, i) => (i >= riempite ? null : pallinaDiProva(i)));
 }
 
 function Sezione({ numero, titolo, children, nota }: { numero: string; titolo: string; children: ReactNode; nota?: ReactNode }) {
@@ -183,35 +178,29 @@ export default function ProvaAlbero() {
         </Sezione>
 
         {/* 7. Catalogo */}
-        <Sezione numero="7" titolo="Palline, luci, tinsel e stella" nota={<>Nove forme × dieci colori = 90 palline diverse, più 2 speciali. Si vincono facilmente: nei giochi il 1° ne prende <b>due insieme</b> (stesso colore e forma diversa, o stessa forma e colore diverso); il 2° e il 3° una a testa. Le speciali solo al 1°.</>}>
-          <p className="font-titolo text-lg text-abete">Le nove forme</p>
-          <div className="mt-2 grid grid-cols-5 gap-2">
-            {FORME.map((f, i) => (
-              <div key={f} className="flex flex-col items-center"><PallinaCanvas p={{ forma: f, colore: COLORI[(i * 3) % 10] }} dimensione={58} sfondo="#2f5a3a" className="w-full max-w-14" /><span className="text-[11px] text-inchiostro/70">{f}</span></div>
-            ))}
-          </div>
-          <p className="mt-4 font-titolo text-lg text-abete">I dieci colori</p>
-          <div className="mt-2 grid grid-cols-5 gap-2">
-            {COLORI.map((c, i) => (
-              <div key={c} className="flex flex-col items-center"><PallinaCanvas p={{ forma: i % 2 ? "goccia" : "tonda", colore: c }} dimensione={58} sfondo="#2f5a3a" className="w-full max-w-14" /><span className="text-[11px] text-inchiostro/70">{c}</span></div>
-            ))}
-          </div>
-          <p className="mt-4 font-titolo text-lg text-abete">Il premio del 1°: due palline insieme</p>
-          <div className="mt-2 grid grid-cols-2 gap-3">
-            {[
-              { t: "Stesso colore, forme diverse", a: { forma: "stella", colore: "ghiaccio" }, b: { forma: "cuore", colore: "ghiaccio" } },
-              { t: "Stessa forma, colori diversi", a: { forma: "campana", colore: "senape" }, b: { forma: "campana", colore: "notte" } },
-            ].map((x) => (
-              <div key={x.t} className="flex flex-col items-center gap-1 rounded-2xl bg-abete/10 p-2">
-                <div className="flex"><PallinaCanvas p={x.a as Pallina} dimensione={56} /><PallinaCanvas p={x.b as Pallina} dimensione={56} /></div>
-                <span className="text-center text-[12px] leading-tight text-inchiostro/80">{x.t}</span>
-              </div>
-            ))}
-          </div>
-          <p className="mt-4 font-titolo text-lg text-abete">Speciali (solo 1° classificato)</p>
+        <Sezione numero="7" titolo="Palline, luci, tinsel e stella" nota={<>Poche forme, pochi motivi, tante combinazioni. Ogni minigioco dà a ogni giocatore una pallina diversa (a caso); i primi tre ne ricevono di più. I doppioni sono rari ma possibili, così si possono regalare.</>}>
+          <p className="font-titolo text-lg text-abete">Le forme</p>
           <div className="mt-2 grid grid-cols-4 gap-2">
-            {([{ forma: "tonda", colore: "olo" }, { forma: "stella", colore: "olo" }, { forma: "tonda", colore: "luminosa" }, { forma: "cuore", colore: "luminosa" }] as Pallina[]).map((p, i) => (
-              <div key={i} className="flex flex-col items-center"><PallinaCanvas p={p} dimensione={64} sfondo={i < 2 ? "#2f5a3a" : "#1c3a26"} className="w-full max-w-16" /><span className="text-[11px] text-inchiostro/70">{i < 2 ? "olografica" : "illuminata"}</span></div>
+            {FORME.map((f, i) => (
+              <div key={f} className="flex flex-col items-center"><PallinaCanvas p={{ forma: f, colore: FINITURE_ID[i * 2], motivo: "pois" }} dimensione={64} sfondo="#2f5a3a" className="w-full max-w-16" /><span className="text-[14px] text-inchiostro/70">{f}</span></div>
+            ))}
+          </div>
+          <p className="mt-4 font-titolo text-lg text-abete">Le finiture (con prevalenza del rosso o della crema)</p>
+          <div className="mt-2 grid grid-cols-5 gap-2">
+            {FINITURE_ID.map((c, i) => (
+              <div key={c} className="flex flex-col items-center"><PallinaCanvas p={{ forma: "tonda", colore: c, motivo: MOTIVI[(i % 7) + 1] }} dimensione={64} sfondo="#2f5a3a" className="w-full max-w-16" /><span className="text-center text-[14px] leading-tight text-inchiostro/70">{FINITURE[c].nome}</span></div>
+            ))}
+          </div>
+          <p className="mt-4 font-titolo text-lg text-abete">I motivi</p>
+          <div className="mt-2 grid grid-cols-4 gap-2">
+            {MOTIVI.map((m, i) => (
+              <div key={m} className="flex flex-col items-center"><PallinaCanvas p={{ forma: "tonda", colore: i % 2 ? "panna" : "rosso", motivo: m }} dimensione={64} sfondo="#2f5a3a" className="w-full max-w-16" /><span className="text-[14px] text-inchiostro/70">{NOMI_MOTIVO[m]}</span></div>
+            ))}
+          </div>
+          <p className="mt-4 font-titolo text-lg text-abete">Speciali (olografica, brina, neon e il fiocco di neve)</p>
+          <div className="mt-2 grid grid-cols-4 gap-2">
+            {([{ forma: "tonda", colore: "olo" }, { forma: "goccia", colore: "brina" }, { forma: "pigna", colore: "neon" }, { forma: "fiocco", colore: "brina" }] as Pallina[]).map((p, i) => (
+              <div key={i} className="flex flex-col items-center"><PallinaCanvas p={p} dimensione={64} sfondo={i === 2 ? "#1c3a26" : "#2f5a3a"} className="w-full max-w-16" /><span className="text-[14px] text-inchiostro/70">{p.forma === "fiocco" ? "fiocco" : p.colore}</span></div>
             ))}
           </div>
           <p className="mt-4 font-titolo text-lg text-abete">Luci</p>
@@ -234,7 +223,6 @@ export default function ProvaAlbero() {
               </div>
             ))}
           </div>
-          <p className="mt-4 text-[14px] leading-snug text-inchiostro/70">Colori disponibili: {Object.keys(COLORI_PALLINE).join(", ")}.</p>
         </Sezione>
       </div>
     </main>

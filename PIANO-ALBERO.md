@@ -25,6 +25,12 @@ Richiesta di Marzia del 30/11/2026, stato al 1/12. Documento di passaggio. Non a
 - Albero a metà tra la prima versione e quella enorme; regali 37 px a terra (davanti più in basso del vaso); sfondo baita (`sfondo-baita.tsx`); scritta «Il tuo scatolone» su una riga sua.
 - Saluti: timer di 1 minuto per ogni persona. Costo: trascurabile (al massimo 49 messaggi al minuto a testa in un gruppo da 50).
 
+## Terza revisione del 3/12
+- **Palline nuove** (`lib/albero.ts`, `components/albero/pallina.tsx`): forme tonda/goccia/ghiacciolo/pigna; 10 finiture (vermiglio, verde, crema, oro, argento, con prevalenza dell'uno o dell'altro) × 8 motivi (liscia, pois, righe, spirale, rete, stelline, squame, quadri); speciali olografica (come i capelli), brina e neon; il fiocco di neve è solo brina. Ogni minigioco dà a ogni giocatore una pallina diversa a caso (doppioni rari): i premi veri andranno scelti dal server fra queste combinazioni, non da un elenco fisso.
+- Fiocchi: tinte del commit ed1836e (oro, argento, vermiglio, crema, abete, rosa). Carte: vermiglio, blu notte, abete, senape, rosa, crema. Disegni di pois/bastoncino/maglia: vermiglio sulla carta crema.
+- Sfondo baita giorno (camino spento, sole) e notte (camino acceso, luna); il tappeto mattone è il suolo sotto l'albero (disegnato dall'albero).
+- Pacco: il dono è già dentro, fermo, e si chiude solo la scatola; scartando resta fermo finché la scatola non va via, poi si ingrandisce.
+
 ## Regole decise
 - **Sblocco**: card sotto Santa Chat e Mini giochi; si apre quando tutti gli *entrati* hanno fatto sondaggio e messo qualcosa in bacheca; prima lucchetto e chi manca. Scriverlo nella sezione bacheca/sondaggio.
 - **Albero uguale per tutti**: 60 palline, 4 luci, 4 tinsel. Cresce in 10 giorni, 2 annaffiate al giorno a persona (ora italiana); una annaffiata vale 1/(persone×20); bonus del podio (3/2/1) valgono metà e solo finché cresce.

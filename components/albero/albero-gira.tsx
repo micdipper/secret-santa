@@ -8,7 +8,7 @@
 // (è il dito a muoverlo) e coi tasti a scatti. Un solo canvas, disegnato solo quando qualcosa si muove.
 import { useEffect, useRef } from "react";
 import { impagina, STOFFE, type Stoffa } from "@/lib/parole";
-import { CARTE, COLORI_LUCI, COLORI_TINSEL, FIOCCHI, PIANI, type ColoreLuce, type ColoreTinsel, type Lettera, type Pallina, type Regalo } from "@/lib/albero";
+import { CARTE, COLORI_LUCI, COLORI_TINSEL, FIOCCHI, PIANI, inchiostroCarta, type ColoreLuce, type ColoreTinsel, type Lettera, type Pallina, type Regalo } from "@/lib/albero";
 import { alone, cimaDi, disegnaPallina } from "./pallina";
 
 export const LARGHEZZA = 300;
@@ -162,7 +162,7 @@ export function disegnaToppaNome(ctx: CanvasRenderingContext2D, nome: string, st
 }
 
 // Le texture della carta sono quelle dei cassetti della bacheca (pois, bastoncino, vichy, tartan, maglia, velluto).
-function texture(ctx: CanvasRenderingContext2D, motivo: Regalo["motivo"], x: number, y: number, w: number, h: number) {
+function texture(ctx: CanvasRenderingContext2D, motivo: Regalo["motivo"], x: number, y: number, w: number, h: number, ink: string) {
   if (motivo === "tinta") return;
   ctx.save();
   ctx.beginPath();
@@ -170,14 +170,14 @@ function texture(ctx: CanvasRenderingContext2D, motivo: Regalo["motivo"], x: num
   ctx.clip();
   const u = w / 100;
   if (motivo === "pois") {
-    ctx.fillStyle = "rgba(243,232,207,.9)";
+    ctx.fillStyle = ink;
     for (let j = 0; j < 4; j++) for (let i = 0; i < 5; i++) {
       ctx.beginPath();
       ctx.arc(x + (10 + i * 20 + (j % 2) * 10) * u, y + (10 + j * 22) * u * (h / w) * 1.2, 3.2 * u, 0, 7);
       ctx.fill();
     }
   } else if (motivo === "zucchero") {
-    ctx.strokeStyle = "rgba(255,255,255,.75)";
+    ctx.strokeStyle = ink;
     ctx.lineWidth = 7 * u;
     for (let i = -4; i < 10; i++) {
       ctx.beginPath();
@@ -208,7 +208,7 @@ function texture(ctx: CanvasRenderingContext2D, motivo: Regalo["motivo"], x: num
       ctx.stroke();
     }
   } else if (motivo === "maglia") {
-    ctx.strokeStyle = "rgba(243,232,207,.85)";
+    ctx.strokeStyle = ink;
     ctx.lineWidth = 2.4 * u;
     ctx.lineCap = "round";
     for (let j = 0; j < 5; j++) for (let i = 0; i < 7; i++) {
@@ -220,9 +220,6 @@ function texture(ctx: CanvasRenderingContext2D, motivo: Regalo["motivo"], x: num
       ctx.lineTo(cx + 4.5 * u, cy - 4 * u);
       ctx.stroke();
     }
-  } else if (motivo === "velluto") {
-    ctx.fillStyle = "rgba(0,0,0,.2)";
-    for (let i = 0; i < 14; i++) ctx.fillRect(x + (4 + i * 8) * u, y, 3 * u, h);
   }
   ctx.restore();
 }
@@ -233,12 +230,13 @@ export function disegnaRegalo(ctx: CanvasRenderingContext2D, g: Pick<Regalo, "ca
   const h = s * 0.8;
   const t = s * 0.24;
   const carta = CARTE[g.carta];
+  const ink = inchiostroCarta(g.carta);
   ctx.save();
   if (buio) ctx.globalAlpha = 0.55;
   // faccia davanti con la texture
   ctx.fillStyle = carta;
   ctx.fillRect(x - w / 2, y - h, w, h);
-  texture(ctx, g.motivo, x - w / 2, y - h, w, h);
+  texture(ctx, g.motivo, x - w / 2, y - h, w, h, ink);
   ctx.strokeStyle = "rgba(0,0,0,.22)";
   ctx.lineWidth = 0.8;
   ctx.strokeRect(x - w / 2, y - h, w, h);
@@ -251,7 +249,7 @@ export function disegnaRegalo(ctx: CanvasRenderingContext2D, g: Pick<Regalo, "ca
   ctx.lineTo(x - w / 2 + t * 0.5, y - h - t);
   ctx.closePath();
   ctx.fill();
-  texture(ctx, g.motivo, x - w / 2, y - h - t, w, t);
+  texture(ctx, g.motivo, x - w / 2, y - h - t, w, t, ink);
   ctx.stroke();
   // nastro: in verticale, in orizzontale e sopra
   const nastro = FIOCCHI[g.fiocco];
@@ -510,11 +508,18 @@ export default function AlberoGira({ piani = PIANI, decorazioni, notte = false, 
       ctx.clearRect(0, alto, LARGHEZZA, ALTEZZA - alto);
       const crema = buio ? "#7d9a85" : "#f3e8cf";
 
-      // suolo, tronco, vaso
-      ctx.fillStyle = buio ? "#1b3324" : "#fbf6ea";
+      // il tappeto sotto l'albero (mattone, con la cucitura crema): è il suolo su cui stanno vaso e regali
+      ctx.fillStyle = buio ? "#4a1c12" : "#9e3a24";
       ctx.beginPath();
-      ctx.ellipse(CX, ALTEZZA - 18, 126, 14, 0, 0, 7);
+      ctx.ellipse(CX, ALTEZZA - 18, 140, 17, 0, 0, 7);
       ctx.fill();
+      ctx.strokeStyle = buio ? "rgba(160,190,170,.35)" : "rgba(243,232,207,.8)";
+      ctx.lineWidth = 1.6;
+      ctx.setLineDash([6, 5]);
+      ctx.beginPath();
+      ctx.ellipse(CX, ALTEZZA - 18, 128, 13, 0, 0, 7);
+      ctx.stroke();
+      ctx.setLineDash([]);
       // i regali sotto l'albero (quelli dietro al vaso prima, quelli davanti dopo l'albero)
       const regaliPos = (regali ?? []).slice(0, 10).map((r, i) => {
         const a = i * 2.39996 + 0.5;
