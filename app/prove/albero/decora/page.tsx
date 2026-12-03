@@ -10,7 +10,7 @@ import { createPortal } from "react-dom";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import AlberoGira, { type Comandi, type Mira, type Toccato, type Tipo } from "@/components/albero/albero-gira";
 import { ApriRegalo, PERSONE_PROVA, PreparaRegalo } from "@/components/albero/regalo";
-import { Scatolone, vociProva, type Voce } from "@/components/albero/scatolone";
+import { Scatolone, regalabili, vociProva, type Voce } from "@/components/albero/scatolone";
 import { ToppaAvatar, lookIniziale } from "@/components/avatar";
 import { PopUp } from "@/components/pop-up";
 import { Tasto, Icone } from "@/components/ui";
@@ -400,7 +400,7 @@ export default function ProvaDecora() {
       {faRegalo && (
         <PreparaRegalo
           voce={faRegalo}
-          regalabili={voci.filter((v) => v.doppione && !v.usata)}
+          regalabili={regalabili(voci)}
           io={IO}
           persone={PERSONE_PROVA.filter((p) => p !== IO)}
           onChiudi={() => setFaRegalo(null)}

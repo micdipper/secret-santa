@@ -31,20 +31,35 @@ Richiesta di Marzia del 30/11/2026, stato al 1/12. Documento di passaggio. Non a
 - Sfondo baita giorno (camino spento, sole) e notte (camino acceso, luna); il tappeto mattone è il suolo sotto l'albero (disegnato dall'albero).
 - Pacco: il dono è già dentro, fermo, e si chiude solo la scatola; scartando resta fermo finché la scatola non va via, poi si ingrandisce.
 
-## Palline e doni dai minigiochi (decisioni di Marzia, 4/12) — tabella con le percentuali
-**Catalogo**: 60 palline standard = 4 forme (tonda, goccia, ghiacciolo, pigna) × 3 finiture (rossa e crema, verde e oro, crema e oro) × 5 motivi (liscia, rete, stelline, squame, quadri). Pigna sempre tinta unita di base. 4 speciali: olografica (solo tonda, colori dei capelli), brina (solo goccia), neon (solo pigna), fiocco di neve (senza finitura né motivo). Nello scatolone ne stanno al massimo una cinquantina.
-**Estrazione delle standard**: tutte a caso, ma le finiture pesano 3 : 1,5 : 1 (rossa e crema 55%, verde e oro 27%, crema e oro 18%), così la maggior parte è a prevalenza rossa. Un doppione esce da solo, per caso, tanto più spesso quante più ne hai già (chance = possedute ÷ 60).
-**All'inizio**: 2 standard a caso a testa (mai speciali).
+## Palline e doni dai minigiochi (decisioni di Marzia, 4/12) — inventario e percentuali
+**Inventario: 70 palline.** Forme: rotonda, goccia, ghiacciolo, pigna (la pigna è sempre tinta unita di base).
+- **16 lisce** (tinta unita): vermiglio, verde, oro, crema × 4 forme.
+- **50 decorate**, ordine rigoroso [colore base + colore del motivo], 5 coppie: vermiglio+crema, verde+oro, crema+oro, blu+crema, viola+crema. Rotonda e goccia: rete, stelline, squame (3 × 5 = 15 l'una); ghiacciolo e pigna: solo rete e squame (2 × 5 = 10 l'una).
+- **4 speciali**: olografica (solo rotonda, colori dei capelli), brina (solo goccia), neon (solo pigna), fiocco di neve (forma unica). Si trovano solo come premio del 1° posto.
+Nello scatolone ne stanno al massimo una cinquantina. Si parte con 2 standard a caso (mai speciali).
 
-| Posizione nel minigioco | 2 palline | di cui 2 doppie tra loro | luce o tinsel verde/rosso | luce o tinsel oro/argento |
-|---|---|---|---|---|
-| 4° e oltre | 1 pallina standard (100%) | – | – | – |
-| 3° | 80% | 15% | 17% | 3% |
-| 2° | 65% | 5% | 28% | 7% |
-| 1° | 40% (sempre diverse tra loro; doppioni solo rispetto a quelle che hai già) | 0% | – | – |
-| 1°, luce (30%) o tinsel (30%) | – | – | 50% | 50% (oro e argento alti) |
+**Estrazione di una pallina standard**: ogni pallina «semplice» (liscia) ha la stessa probabilità per tutti i giocatori, e ogni decorata ha la stessa probabilità delle altre decorate (nessun peso per colore o forma). Cambia solo la probabilità che la pallina sia decorata invece che liscia:
 
-Note: chi vince palline non vince luci/tinsel (sono doni diversi); l'esito del 1° (2 palline / una luce / un tinsel) è a sorte. Le speciali: solo al 1°, 25% che una delle due palline sia speciale. **Da confermare con Marzia**: le percentuali e quest'ultima regola sulle speciali sono una mia proposta. Per le luci «oro e argento» vale oro e bianco.
+| Posizione | P(decorata) | P(liscia) |
+|---|---|---|
+| 4° e oltre (1 pallina) | 70% | 30% |
+| 3° (per ognuna delle 2) | 80% | 20% |
+| 2° | 88% | 12% |
+| 1° | 95% | 5% |
+
+(Con un'estrazione uniforme sarebbe 76% / 24%.) I doppioni escono da soli, tanto più spesso quante più ne hai già. Nello scatolone i doppioni stanno sempre uniti e segnati (×2, ×3…); solo i doppioni si possono regalare.
+
+**Premio del minigioco** (dopo le 3 partite):
+
+| Posizione | 2 palline | doppie tra loro | luce/tinsel verde o rosso | luce/tinsel blu o viola | luce/tinsel oro o argento |
+|---|---|---|---|---|---|
+| 4° e oltre | 1 pallina (100%) | – | – | – | – |
+| 3° | 80% | 15% | 14% | 4% | 2% |
+| 2° | 65% | 5% | 22% | 8% | 5% |
+| 1° | 40% (sempre diverse tra loro; doppioni solo rispetto a ciò che hai già) | 0% | – | – | – |
+| 1°, se esce una luce o un tinsel (30% luce, 30% tinsel) | – | – | 30% | 30% | 40% |
+
+Chi vince palline non vince luci o tinsel (sono doni diversi). Al 1° posto il 15% delle volte una delle due palline è speciale. Luci: verde, rosso, oro, bianco, blu, viola. Tinsel: rosso, verde, argento, oro, blu, viola (per le luci «argento» = bianco). Sull'albero restano 4 luci e 4 tinsel: le quote a testa non cambiano (`pallinePerPersona`, `filiPerPersona`); aggiungere colori cambia solo cosa si può scegliere.
 
 ## Regole decise
 - **Sblocco**: card sotto Santa Chat e Mini giochi; si apre quando tutti gli *entrati* hanno fatto sondaggio e messo qualcosa in bacheca; prima lucchetto e chi manca. Scriverlo nella sezione bacheca/sondaggio.

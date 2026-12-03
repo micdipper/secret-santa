@@ -78,19 +78,11 @@ function motivo(ctx: CanvasRenderingContext2D, m: MotivoPallina, col: string) {
         ctx.stroke();
       }
     }
-  } else if (m === "quadri") {
-    ctx.globalAlpha *= 0.92;
-    ctx.fillRect(-0.5, -2, 0.14, 4);
-    ctx.fillRect(0.36, -2, 0.14, 4);
-    ctx.fillRect(-2, -0.5, 4, 0.14);
-    ctx.fillRect(-2, 0.36, 4, 0.14);
-    ctx.fillRect(-0.03, -2, 0.06, 4);
-    ctx.fillRect(-2, -0.03, 4, 0.06);
-    ctx.globalAlpha /= 0.92;
   }
 }
 
 // colore (o sfumatura) di fondo di una pallina: finitura normale, metallizzata (oro, argento) o speciale
+const ORO = "#e4b43a";
 function fondo(ctx: CanvasRenderingContext2D, p: Pallina, ora: number, fase: number): CanvasGradient | string {
   if (p.colore === "olo") {
     // l'olografia dei capelli del personaggio (rosa, azzurro, viola, giallo, verde): cangiante, le bande scorrono
@@ -115,6 +107,14 @@ function fondo(ctx: CanvasRenderingContext2D, p: Pallina, ora: number, fase: num
     return g;
   }
   const base = FINITURE[p.colore].base;
+  if (base === ORO) {
+    // la pallina dorata è metallizzata
+    const g = ctx.createLinearGradient(-0.8, -0.9, 0.8, 0.9);
+    g.addColorStop(0, "#f6dc8a");
+    g.addColorStop(0.5, ORO);
+    g.addColorStop(1, "#b98a1e");
+    return g;
+  }
   return base;
 }
 
@@ -195,8 +195,8 @@ export function disegnaPallina(ctx: CanvasRenderingContext2D, p: Pallina, x: num
         ctx.stroke(paths().fiocco);
         ctx.restore();
       }
-    } else if (p.colore !== "olo" && p.colore !== "neon" && p.motivo && p.motivo !== "tinta") {
-      motivo(ctx, p.motivo, FINITURE[p.colore].accento);
+    } else if (p.colore !== "olo" && p.colore !== "neon" && p.motivo && p.motivo !== "tinta" && FINITURE[p.colore].accento) {
+      motivo(ctx, p.motivo, FINITURE[p.colore].accento!);
     }
     ctx.restore();
     // il contorno nero (le mie cose, quando le evidenzio) è un po' più spesso di quello normale

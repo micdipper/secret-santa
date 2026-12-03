@@ -28,37 +28,56 @@ export function filiPerPersona(persone: number) {
 // I colori vengono dalla palette del sito (le stoffe della bacheca, lib/parole.ts): un solo rosso (vermiglio), un solo
 // celeste (ghiaccio). Le palline usano vermiglio, verde e crema, più oro e argento (metallizzati).
 //
-// PALLINE (decise da Marzia il 4/12): 60 standard = 4 forme × 3 finiture × 5 motivi, più 4 speciali. Ogni giocatore parte con 2
-// standard a caso; ogni minigioco dà una pallina (o più, sul podio). Tabella dei doni e percentuali: PIANO-ALBERO.md.
+// PALLINE (inventario deciso da Marzia, 4/12): 70 pezzi.
+//  · 16 LISCE: 4 colori (vermiglio, verde, oro, crema) × 4 forme, nessuna decorazione;
+//  · 50 DECORATE: [colore base + colore del motivo] in 5 coppie (vermiglio+crema, verde+oro, crema+oro, blu+crema, viola+crema).
+//    Rotonda e goccia: rete, stelline, squame (3 × 5 = 15 l'una); ghiacciolo e pigna: solo rete e squame (2 × 5 = 10 l'una);
+//  · 4 SPECIALI: olografica (solo rotonda), brina (solo goccia), neon (solo pigna), fiocco di neve (forma speciale).
+// Ognuno parte con 2 standard a caso; ogni minigioco dà una pallina (più sul podio). Tabella dei doni: PIANO-ALBERO.md.
+const BLU = "#2f5fb3";
+const VIOLA = "#7b4fb0";
 export const FINITURE = {
-  rosso: { nome: "rossa e crema", base: STOFFE.vermiglio.fondo, accento: STOFFE.crema.fondo },
-  "bosco-oro": { nome: "verde e oro", base: STOFFE.verde.fondo, accento: "#e4b43a" },
-  "panna-oro": { nome: "crema e oro", base: STOFFE.crema.fondo, accento: "#e4b43a" },
+  // lisce
+  vermiglio: { nome: "rossa", base: STOFFE.vermiglio.fondo, accento: null },
+  verde: { nome: "verde", base: STOFFE.verde.fondo, accento: null },
+  oro: { nome: "dorata", base: "#e4b43a", accento: null },
+  crema: { nome: "crema", base: STOFFE.crema.fondo, accento: null },
+  // decorate (base + colore del motivo)
+  "vermiglio-crema": { nome: "rossa e crema", base: STOFFE.vermiglio.fondo, accento: STOFFE.crema.fondo },
+  "verde-oro": { nome: "verde e oro", base: STOFFE.verde.fondo, accento: "#e4b43a" },
+  "crema-oro": { nome: "crema e oro", base: STOFFE.crema.fondo, accento: "#e4b43a" },
+  "blu-crema": { nome: "blu e crema", base: BLU, accento: STOFFE.crema.fondo },
+  "viola-crema": { nome: "viola e crema", base: VIOLA, accento: STOFFE.crema.fondo },
 } as const;
 export type FinituraPallina = keyof typeof FINITURE;
-export const FINITURE_ID = Object.keys(FINITURE) as FinituraPallina[];
-// la maggior parte delle palline è a prevalenza rossa (poi verde e oro, poi crema e oro): peso di ogni finitura nelle estrazioni
-export const PESO_FINITURE: Record<FinituraPallina, number> = { rosso: 3, "bosco-oro": 1.5, "panna-oro": 1 };
+export const LISCE: FinituraPallina[] = ["vermiglio", "verde", "oro", "crema"];
+export const COPPIE: FinituraPallina[] = ["vermiglio-crema", "verde-oro", "crema-oro", "blu-crema", "viola-crema"];
 export type SpecialePallina = "olo" | "brina" | "neon";
-export type MotivoPallina = "tinta" | "rete" | "stelline" | "squame" | "quadri";
-export const MOTIVI: MotivoPallina[] = ["tinta", "rete", "stelline", "squame", "quadri"];
-export const NOMI_MOTIVO: Record<MotivoPallina, string> = { tinta: "liscia", rete: "a rete", stelline: "a stelline", squame: "a squame", quadri: "a quadri" };
-export const COLORI_LUCI = { verde: "#5fd16a", rosso: STOFFE.vermiglio.fondo, oro: STOFFE.senape.fondo, bianco: "#fffbe8" } as const;
-export const COLORI_TINSEL = { rosso: STOFFE.vermiglio.fondo, verde: "#2f9e44", argento: "#cfd6dc", oro: STOFFE.senape.fondo } as const;
+export type MotivoPallina = "tinta" | "rete" | "stelline" | "squame";
+export const MOTIVI: MotivoPallina[] = ["tinta", "rete", "stelline", "squame"];
+export const NOMI_MOTIVO: Record<MotivoPallina, string> = { tinta: "liscia", rete: "a rete", stelline: "a stelline", squame: "a squame" };
+export const COLORI_LUCI = { verde: "#5fd16a", rosso: STOFFE.vermiglio.fondo, oro: STOFFE.senape.fondo, bianco: "#fffbe8", blu: "#4f9bff", viola: "#b07cff" } as const;
+export const COLORI_TINSEL = { rosso: STOFFE.vermiglio.fondo, verde: "#2f9e44", argento: "#cfd6dc", oro: STOFFE.senape.fondo, blu: "#3f78d8", viola: "#8a54c9" } as const;
 export type ColoreLuce = keyof typeof COLORI_LUCI;
 export type ColoreTinsel = keyof typeof COLORI_TINSEL;
 // Forme: rotonda, goccia, ghiacciolo, pigna; il fiocco di neve è una forma speciale, senza finitura né motivo.
-// Speciali: olografica (solo rotonda), brina (solo goccia), neon (solo pigna), fiocco.
 export type FormaPallina = "tonda" | "goccia" | "ghiacciolo" | "pigna" | "fiocco";
 export const FORME: FormaPallina[] = ["tonda", "goccia", "ghiacciolo", "pigna"];
 export type Pallina = { forma: FormaPallina; colore: FinituraPallina | SpecialePallina; motivo?: MotivoPallina };
 export const eSpeciale = (p: Pallina) => p.forma === "fiocco" || p.colore === "olo" || p.colore === "brina" || p.colore === "neon";
 export const SPECIALI: Pallina[] = [{ forma: "tonda", colore: "olo" }, { forma: "goccia", colore: "brina" }, { forma: "pigna", colore: "neon" }, { forma: "fiocco", colore: "brina" }];
-// Una pallina per la sala prove, ben assortita (la i-esima): standard con più rosso, ogni tanto una speciale.
+// i motivi ammessi per forma (le stelline solo su rotonda e goccia)
+export const MOTIVI_PER_FORMA: Record<string, MotivoPallina[]> = { tonda: ["rete", "stelline", "squame"], goccia: ["rete", "stelline", "squame"], ghiacciolo: ["rete", "squame"], pigna: ["rete", "squame"] };
+// L'intero catalogo standard: 16 lisce + 50 decorate = 66
+export const CATALOGO_STANDARD: Pallina[] = [
+  ...FORME.flatMap((forma) => LISCE.map((colore): Pallina => ({ forma, colore, motivo: "tinta" }))),
+  ...FORME.flatMap((forma) => MOTIVI_PER_FORMA[forma].flatMap((motivo) => COPPIE.map((colore): Pallina => ({ forma, colore, motivo })))),
+];
+export const chiavePallina = (p: Pallina) => `${p.forma}|${p.colore}|${p.motivo ?? ""}`;
+// Una pallina per la sala prove, ben assortita (la i-esima): ogni 12ª una speciale, le altre dal catalogo (tutte diverse).
 export function pallinaDiProva(i: number): Pallina {
   if (i % 12 === 11) return SPECIALI[Math.floor(i / 12) % 4];
-  const fin: FinituraPallina[] = ["rosso", "rosso", "bosco-oro", "rosso", "panna-oro", "rosso", "bosco-oro", "rosso"];
-  return { forma: FORME[(i * 3 + Math.floor(i / 4)) % 4], colore: fin[(i * 5 + Math.floor(i / 8)) % 8], motivo: MOTIVI[(i * 2 + Math.floor(i / 5)) % 5] };
+  return CATALOGO_STANDARD[(i * 5 + 1) % CATALOGO_STANDARD.length];
 }
 
 // Lettere e regali (le lettere sono incastrate tra i rami, i regali stanno sotto l'albero: tutti con una toppa col
@@ -97,5 +116,5 @@ export type Regalo = {
   firma?: string; // se vuota il regalo è anonimo
   punti?: string; // il ricamo a punto croce sulla carta (un carattere per quadretto: 0-7 = filo, "." = vuoto)
 };
-// il tartan ha le bande verdi: su una carta verde o blu notte starebbe male, lì le bande diventano vermiglio
-export const bandeTartan = (carta: keyof typeof CARTE) => (carta === "verde" || carta === "notte" ? STOFFE.vermiglio.fondo : STOFFE.verde.fondo);
+// le bande del tartan: scure e della tinta della carta, come fa il velluto, sulla carta verde e blu notte; altrimenti verde scuro
+export const bandeTartan = (carta: keyof typeof CARTE) => (carta === "verde" || carta === "notte" ? { colore: "#000", opacita: 0.3 } : { colore: STOFFE.verde.fondo, opacita: 0.55 });

@@ -8,7 +8,7 @@ import AlberoGira, { type Comandi } from "@/components/albero/albero-gira";
 import { AnimazioneAnnaffia } from "@/components/albero/annaffia";
 import { PallinaCanvas } from "@/components/albero/pallina";
 import { TinselSvg } from "@/components/albero/tinsel";
-import { COLORI_LUCI, FINITURE, FINITURE_ID, FORME, LUCI, MOTIVI, NOMI_MOTIVO, SPECIALI, pallinaDiProva, PIANI, POSTI, TINSEL, filiPerPersona, pallinePerPersona, valoreAnnaffiata, type ColoreLuce, type ColoreTinsel, type Pallina } from "@/lib/albero";
+import { COLORI_LUCI, FINITURE, COPPIE, LISCE, FORME, LUCI, MOTIVI, NOMI_MOTIVO, SPECIALI, pallinaDiProva, PIANI, POSTI, TINSEL, filiPerPersona, pallinePerPersona, valoreAnnaffiata, type ColoreLuce, type ColoreTinsel, type Pallina } from "@/lib/albero";
 import { EtichettaStoffa, Feltro, Icone, Tasto, TastoLink, TastoTondo, TestataInterna, TitoloRiquadro } from "@/components/ui";
 import { useRiduciMovimento } from "@/lib/movimento";
 
@@ -178,23 +178,29 @@ export default function ProvaAlbero() {
         </Sezione>
 
         {/* 7. Catalogo */}
-        <Sezione numero="7" titolo="Palline, luci, tinsel e stella" nota={<>Le palline standard sono 60: 4 forme × 3 finiture × 5 motivi. Si parte con 2 a caso; ogni minigioco ne dà una (i primi tre del podio di più). In più 4 speciali, che non si trovano all&apos;inizio.</>}>
+        <Sezione numero="7" titolo="Palline, luci, tinsel e stella" nota={<>Le palline sono 70: 16 lisce, 50 decorate e 4 speciali. Si parte con 2 standard a caso; ogni minigioco ne dà una (i primi tre del podio di più). Le speciali non si trovano all&apos;inizio.</>}>
           <p className="font-titolo text-lg text-abete">Le forme</p>
           <div className="mt-2 grid grid-cols-4 gap-2">
             {FORME.map((f, i) => (
-              <div key={f} className="flex flex-col items-center"><PallinaCanvas p={{ forma: f, colore: FINITURE_ID[i % 3], motivo: "tinta" }} dimensione={64} sfondo="#2f5a3a" className="w-full max-w-16" /><span className="text-[14px] text-inchiostro/70">{f}</span></div>
+              <div key={f} className="flex flex-col items-center"><PallinaCanvas p={{ forma: f, colore: LISCE[i], motivo: "tinta" }} dimensione={64} sfondo="#2f5a3a" className="w-full max-w-16" /><span className="text-[14px] text-inchiostro/70">{f}</span></div>
             ))}
           </div>
-          <p className="mt-4 font-titolo text-lg text-abete">Le finiture</p>
-          <div className="mt-2 grid grid-cols-3 gap-2">
-            {FINITURE_ID.map((c, i) => (
-              <div key={c} className="flex flex-col items-center"><PallinaCanvas p={{ forma: "tonda", colore: c, motivo: MOTIVI[i + 1] }} dimensione={64} sfondo="#2f5a3a" className="w-full max-w-16" /><span className="text-center text-[14px] leading-tight text-inchiostro/70">{FINITURE[c].nome}</span></div>
+          <p className="mt-4 font-titolo text-lg text-abete">Lisce (16): 4 colori × 4 forme</p>
+          <div className="mt-2 grid grid-cols-4 gap-2">
+            {LISCE.map((c) => (
+              <div key={c} className="flex flex-col items-center"><PallinaCanvas p={{ forma: "tonda", colore: c, motivo: "tinta" }} dimensione={64} sfondo="#2f5a3a" className="w-full max-w-16" /><span className="text-center text-[14px] leading-tight text-inchiostro/70">{FINITURE[c].nome}</span></div>
             ))}
           </div>
-          <p className="mt-4 font-titolo text-lg text-abete">I motivi</p>
+          <p className="mt-4 font-titolo text-lg text-abete">Decorate (50): 5 coppie di colori</p>
           <div className="mt-2 grid grid-cols-5 gap-2">
-            {MOTIVI.map((m) => (
-              <div key={m} className="flex flex-col items-center"><PallinaCanvas p={{ forma: "tonda", colore: "rosso", motivo: m }} dimensione={64} sfondo="#2f5a3a" className="w-full max-w-16" /><span className="text-center text-[13px] leading-tight text-inchiostro/70">{NOMI_MOTIVO[m]}</span></div>
+            {COPPIE.map((c, i) => (
+              <div key={c} className="flex flex-col items-center"><PallinaCanvas p={{ forma: "tonda", colore: c, motivo: MOTIVI[(i % 3) + 1] }} dimensione={64} sfondo="#2f5a3a" className="w-full max-w-16" /><span className="text-center text-[13px] leading-tight text-inchiostro/70">{FINITURE[c].nome}</span></div>
+            ))}
+          </div>
+          <p className="mt-4 font-titolo text-lg text-abete">I motivi (rete, stelline, squame)</p>
+          <div className="mt-2 grid grid-cols-3 gap-2">
+            {MOTIVI.slice(1).map((m) => (
+              <div key={m} className="flex flex-col items-center"><PallinaCanvas p={{ forma: "tonda", colore: "vermiglio-crema", motivo: m }} dimensione={64} sfondo="#2f5a3a" className="w-full max-w-16" /><span className="text-center text-[13px] leading-tight text-inchiostro/70">{NOMI_MOTIVO[m]}</span></div>
             ))}
           </div>
           <p className="mt-4 font-titolo text-lg text-abete">Speciali</p>
@@ -204,22 +210,22 @@ export default function ProvaAlbero() {
             ))}
           </div>
           <p className="mt-4 font-titolo text-lg text-abete">Luci</p>
-          <div className="mt-2 grid grid-cols-4 gap-2">
+          <div className="mt-2 grid grid-cols-3 gap-2">
             {(Object.keys(COLORI_LUCI) as ColoreLuce[]).map((c) => (
               <div key={c} className="flex flex-col items-center">
                 <svg viewBox="0 0 60 60" className="w-full max-w-14"><rect width="60" height="60" fill="#1c3a26" rx="8" /><path d="M6 22q24 20 48 0" fill="none" stroke="#000" strokeOpacity=".5" />{[0, 1, 2, 3].map((k) => <g key={k}><circle cx={12 + k * 12} cy={30 + Math.sin((k / 3) * Math.PI) * 6} r="8" fill={COLORI_LUCI[c]} opacity=".3" /><ellipse cx={12 + k * 12} cy={30 + Math.sin((k / 3) * Math.PI) * 6} rx="3.2" ry="4" fill={COLORI_LUCI[c]} /></g>)}</svg>
                 <span className="text-[12px] text-inchiostro">{c}</span>
-                <span className="text-[11px] text-inchiostro/60">{c === "oro" || c === "bianco" ? "solo 1°" : "anche 2° e 3°"}</span>
+                <span className="text-[11px] text-inchiostro/60">{c === "oro" || c === "bianco" ? "rara" : c === "blu" || c === "viola" ? "media" : "comune"}</span>
               </div>
             ))}
           </div>
           <p className="mt-4 font-titolo text-lg text-abete">Tinsel</p>
           <div className="mt-2 grid grid-cols-2 gap-3">
-            {(["rosso", "verde", "argento", "oro"] as ColoreTinsel[]).map((c, i) => (
+            {(["rosso", "verde", "blu", "viola", "argento", "oro"] as ColoreTinsel[]).map((c, i) => (
               <div key={c} className="flex flex-col items-center gap-1">
                 <div className="w-full rounded-2xl bg-[#3f7d4a] p-2"><TinselSvg colore={c} className="w-full" seme={11 + i * 5} /></div>
                 <span className="text-[13px] text-inchiostro">{c}</span>
-                <span className="text-[12px] text-inchiostro/60">{c === "oro" || c === "argento" ? "solo 1°" : "anche 2° e 3°"}</span>
+                <span className="text-[12px] text-inchiostro/60">{c === "oro" || c === "argento" ? "raro" : c === "blu" || c === "viola" ? "medio" : "comune"}</span>
               </div>
             ))}
           </div>

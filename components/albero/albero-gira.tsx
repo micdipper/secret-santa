@@ -162,7 +162,7 @@ export function disegnaToppaNome(ctx: CanvasRenderingContext2D, nome: string, st
 }
 
 // Le texture della carta sono quelle dei cassetti della bacheca (pois, bastoncino, vichy, tartan, maglia, velluto).
-function texture(ctx: CanvasRenderingContext2D, motivo: Regalo["motivo"], x: number, y: number, w: number, h: number, ink: string, bande: string) {
+function texture(ctx: CanvasRenderingContext2D, motivo: Regalo["motivo"], x: number, y: number, w: number, h: number, ink: string, bande: { colore: string; opacita: number }) {
   if (motivo === "tinta") return;
   ctx.save();
   ctx.beginPath();
@@ -186,8 +186,8 @@ function texture(ctx: CanvasRenderingContext2D, motivo: Regalo["motivo"], x: num
       ctx.stroke();
     }
   } else if (motivo === "tartan") {
-    ctx.fillStyle = bande;
-    ctx.globalAlpha = 0.55;
+    ctx.fillStyle = bande.colore;
+    ctx.globalAlpha = bande.opacita;
     for (const p of [22, 46, 70]) {
       ctx.fillRect(x + p * u, y, 10 * u, h);
       ctx.fillRect(x, y + p * u * (h / w) * 1.4, w, 10 * u);
