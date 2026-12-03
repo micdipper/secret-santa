@@ -3,27 +3,45 @@
 import { useState } from "react";
 import { normalizzaLook } from "@/components/avatar";
 import { AnnunciVincitori } from "@/components/giochi/annuncio";
-import { Benvenuto, Calendario, type Finestra } from "@/components/giochi/calendario";
-import { GIORNO, giorniAlloScambio } from "@/lib/giochi/avvento";
+import { Benvenuto } from "@/components/giochi/calendario";
+import { CalendarioAvvento, type GiornoAvvento } from "@/components/giochi/calendario-avvento";
+import { GIORNO } from "@/lib/giochi/avvento";
+import { infoGioco } from "@/lib/giochi/elenco";
 import { Tasto, TestataInterna } from "@/components/ui";
 import { useOraServer } from "@/lib/giochi/ora";
 import { NOMI_PROVA } from "@/lib/prove";
 
-// Sala prove del calendario: come se oggi fosse il giorno del gioco 3.
-// Si scartano tutti i regali (anche quelli futuri), si gioca senza limiti e non si salva niente.
+// Sala prove del calendario a 25 giorni: come se oggi fosse il 6° giorno.
+// Si scartano tutti i regali (anche quelli futuri); i giochi già pronti si giocano senza limiti
+// e non si salva niente; gli altri dicono "presto".
+const OGGI = 6;
+const NOMI_IN_ARRIVO = [
+  "Il barattolo delle palline", "La tombola", "Il vetro appannato", "Biscotti allo zenzero", "Dolcetti in fila",
+  "Le tre tazze", "Il trenino", "Il vassoio dell'elfo", "Rompi il ghiaccio", "Luci sull'albero",
+  "Pacchi sul nastro", "Parole ricamate", "Il gomitolo", "Il francobollo", "Il conto dell'elfo",
+];
 
-function finestreFinte(): Finestra[] {
+function giorniFinti(): GiornoAvvento[] {
   const mezzanotte = new Date();
   mezzanotte.setHours(0, 0, 0, 0);
-  return [1, 2, 3, 4, 5].map((n) => {
-    const apre = mezzanotte.getTime() + (n - 3) * GIORNO;
-    const nome = NOMI_PROVA[n - 1];
-    return { n, apre, chiude: apre + GIORNO, deciso: n < 3, vincitore: n < 3 ? { nome, look: normalizzaLook(null, nome) } : null, mieiTentativi: 0 };
+  return Array.from({ length: 25 }, (_, i) => {
+    const n = i + 1;
+    const info = infoGioco(n); // senza = ancora da fare
+    return {
+      n,
+      data: mezzanotte.getTime() + (n - OGGI) * GIORNO,
+      stato: n < OGGI ? "passato" : n === OGGI ? "oggi" : "futuro",
+      nome: info?.nome ?? NOMI_IN_ARRIVO[n - 1],
+      vincitore: n < OGGI ? (n === 2 || n === 5 ? "Tu" : NOMI_PROVA[(n - 1) % NOMI_PROVA.length]) : null,
+      // in prova: il 2 e il 5 li "vinci" tu, l'1 e il 3 li perdi, il 4 non l'hai giocato
+      esito: n === 2 || n === 5 ? "vinto" : n === 4 ? "neutro" : "perso",
+      href: info ? `/prove/giochi/${n}` : null,
+    };
   });
 }
 
 export default function ProvaCalendario() {
-  const [finestre] = useState(finestreFinte);
+  const [giorni] = useState(giorniFinti);
   const [benvenuto, setBenvenuto] = useState(true); // in sala prove si vede ogni volta
   const [annunci, setAnnunci] = useState(0); // 0 = nessuno; ogni prova rimonta gli annunci
   const ora = useOraServer(0);
@@ -33,12 +51,12 @@ export default function ProvaCalendario() {
       <TestataInterna
         indietro="/prove"
         etichettaIndietro="Torna alla sala prove"
-        contesto="Sala prove · come se oggi fosse il giorno del gioco 3"
+        contesto="Sala prove · come se oggi fosse il 6° giorno"
         titolo="Mini giochi dell'avvento"
-        sottotitolo="Qui si scartano tutti i regali, anche quelli dei giorni che devono ancora arrivare. Niente viene salvato."
+        sottotitolo="Qui si scartano tutti i regali, anche quelli dei giorni che devono ancora arrivare. I giochi già pronti si aprono; gli altri sono in arrivo. Niente viene salvato."
       />
       <div className="mt-6">
-        <Calendario finestre={finestre} ora={ora} href={(n) => `/prove/giochi/${n}`} gruppo={null} sempreAperte />
+        <CalendarioAvvento giorni={giorni} gruppo={null} sempreAperti />
       </div>
       <Tasto tipo="secondario" className="mt-6" onClick={() => setAnnunci((a) => a + 1)}>
         Prova l&apos;annuncio dei vincitori
@@ -54,7 +72,7 @@ export default function ProvaCalendario() {
           onFinito={() => setAnnunci(0)}
         />
       )}
-      <Benvenuto giorni={giorniAlloScambio(finestre[4].apre, ora)} aperto={benvenuto} onChiudi={() => setBenvenuto(false)} />
+      <Benvenuto giorni={25 - OGGI} aperto={benvenuto} onChiudi={() => setBenvenuto(false)} />
     </main>
   );
 }

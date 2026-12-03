@@ -127,6 +127,13 @@ export function Bacheca({
     });
   }
 
+  // i miei doni (servono a sapere se posso creare un simbolo e una parola in più); in sala prove tutti
+  const [premi, setPremi] = useState<string[]>(prova ? ["simbolo_extra", "parola_extra"] : []);
+  useEffect(() => {
+    if (prova || !modificabile) return;
+    supabase.rpc("my_unlocked_accessories").then(({ data }) => setPremi((data as string[] | null) ?? []));
+  }, [prova, modificabile, supabase]);
+
   // la MIA toppa (un simbolo e una parola creati da me)
   const [editor, setEditor] = useState<{ tipo: "simbolo" | "parola"; id: string; contenuto: ContenutoPersonalizzato; esiste: boolean } | null>(null);
   const [erroreEditor, setErroreEditor] = useState("");
@@ -435,12 +442,15 @@ export function Bacheca({
     };
   }
 
-  // in cima ai cassetti Simboli e Parole: crea (o cambia) la tua toppa
+  // in cima ai cassetti Simboli e Parole: crea (o cambia) la tua toppa. Di base una per tipo; chi ha ricevuto il dono
+  // "un simbolo / una parola in più" ne può avere due.
   function azioneMia(tipo: "simbolo" | "parola") {
-    const m = mie.find((x) => x.r.tipo === tipo);
     const parola = tipo === "parola";
-    return (
+    const mieTipo = mie.filter((x) => x.r.tipo === tipo);
+    const max = 1 + (premi.includes(parola ? "parola_extra" : "simbolo_extra") ? 1 : 0);
+    const pillola = (testo: string, chiave: string, m?: (typeof mie)[number]) => (
       <button
+        key={chiave}
         type="button"
         className="cucitura cliccabile stoffa-chiara relative flex h-11 items-center rounded-full px-4 font-titolo text-sm text-abete"
         onClick={() => {
@@ -453,8 +463,14 @@ export function Bacheca({
           });
         }}
       >
-        <span className="pt-0.5">{m ? (parola ? "Cambia la tua parola" : "Cambia il tuo simbolo") : parola ? "+ La tua parola" : "+ Il tuo simbolo"}</span>
+        <span className="pt-0.5">{testo}</span>
       </button>
+    );
+    return (
+      <div className="flex flex-wrap gap-2">
+        {mieTipo.map((m, i) => pillola(mieTipo.length > 1 ? `Cambia ${parola ? "parola" : "simbolo"} ${i + 1}` : parola ? "Cambia la tua parola" : "Cambia il tuo simbolo", m.r.id, m))}
+        {mieTipo.length < max && pillola(mieTipo.length ? (parola ? "+ Un'altra parola" : "+ Un altro simbolo") : parola ? "+ La tua parola" : "+ Il tuo simbolo", "nuova")}
+      </div>
     );
   }
 

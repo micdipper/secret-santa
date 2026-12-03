@@ -7,6 +7,7 @@ import type { Look } from "@/components/avatar";
 import { Pacchetto } from "@/components/giochi/pacchetto";
 import { StellaNordica } from "@/components/ornamenti";
 import { Tasto, TitoloRiquadro } from "@/components/ui";
+import { fraseVincitore } from "@/lib/giochi/frasi";
 import { GIORNO, aperturaCalendario, regaliScartati, segnaScartato } from "@/lib/giochi/avvento";
 import { GIOCHI } from "@/lib/giochi/elenco";
 import { durataBreve, statoDa } from "@/lib/giochi/ora";
@@ -102,7 +103,7 @@ function GiornoGioco({ f, ora, href, scartato, onScarta, sempreAperte, scambio }
         <Pacchetto n={f.n} fase="aperto" className="size-full" />
       </div>
     );
-    const vince = f.vincitore ? `vince ${f.vincitore.nome.split(" ")[0]}` : f.deciso ? "nessun vincitore" : "si decide…";
+    const vince = f.vincitore ? fraseVincitore(f.vincitore.mio ? "vinto" : f.mieiTentativi > 0 ? "perso" : "neutro", f.n, f.vincitore.nome, GIOCHI[f.n - 1]?.nome) : f.deciso ? "nessun vincitore" : "si decide…";
     return (
       <Casella giorno={f.apre} scambio={scambio} piedino={vince}>
         {sempreAperte ? (
