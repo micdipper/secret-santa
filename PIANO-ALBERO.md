@@ -78,20 +78,23 @@ Chi vince palline non vince luci o tinsel (sono doni diversi). Al 1° posto il 1
 - 25 giochi previsti (altro ramo). **Carte collezionabili** (48, pacchetti da strappare stile Pokémon, doppioni regalabili): da progettare dopo l'albero.
 
 ## Cosa manca (in ordine)
-**A. Decisioni ancora aperte (da chiedere a Marzia)**
-- Luci e tinsel iniziali nello scatolone (il kit di prima era 1 luce + 1 tinsel).
-- Conferma delle percentuali della tabella dei doni e del 15% di speciali al 1°; se le speciali si possono avere anche in altri modi.
-- Le 90 palline «esplorando il sito» sono superate dall'inventario da 70: decidere se resta qualche premio per gesti semplici.
-- Cosa succede alle palline/luci/tinsel già appese quando una persona esce dal gruppo; cosa si cancella a fine Secret Santa (l'albero va nella pulizia del gruppo).
-- Testo della voce in `lib/novita-sito.ts` (da far confermare a Marzia).
+**A. Decisioni (Marzia, 4/12)**
+- Luci e tinsel NON ci sono nello scatolone di base: ci sono solo se si sono vinti. Il kit iniziale è solo 2 palline standard.
+- Percentuali della tabella dei doni: **confermate**.
+- Doni dei minigiochi: palline, luci e tinsel NON sono gli unici doni; si ricevono anche le personalizzazioni già decise (capelli, maglioni, cuciture…).
+- Premi e palline «esplorando il sito»: no, per ora (poi si vede).
+- Ancora aperto: cosa succede alle cose appese se una persona sparisce dal gruppo (oggi: cancellate a cascata, vedi nota nella migrazione), testo della voce in `lib/novita-sito.ts` (bozza data a Marzia, da confermare).
 
-**B. Database** (niente è ancora scritto; migrazione applicata solo con Marzia al computer; usare la skill `supabase-postgres-best-practices`; RLS su tutto)
-1. Tabelle: albero del gruppo (crescita, annaffiate per persona e giorno), inventario di ognuno (ogni pallina/luce/tinsel con il suo tipo; i doppioni sono righe uguali), cosa è appeso e dove (posti per palline, 6+6 fili), lettere (mittente in tabella privata come la Santa Chat, con censura dei nomi), regali (mittente anonimo o firmato), saluti (solo limite di frequenza se si salva qualcosa).
-2. Funzioni `security definer`: annaffiare (2 al giorno, ora italiana), appendere/togliere con le quote per gruppo, regalare un doppione, aprire un regalo, scrivere/leggere/tenere una lettera, sblocco dell'albero, calcolo della crescita.
-3. **Estrazione dei doni a fine minigioco** (lato server, una funzione sola): kit iniziale di 2 standard; pallina per chi è 4° o oltre; premi del podio con le probabilità della tabella; doppie solo con la regola scritta; speciali al 1° (15%); luce/tinsel per rarità. Test SQL con utenti finti.
-4. Collaudo SQL e rilettura di tutte le RLS (nessuno vede cosa non deve, mittente delle lettere e dei regali anonimi compreso).
+**B. Database — SCRITTO, NON APPLICATO** (`supabase/migrations/20261204100000_albero.sql`; da applicare solo con Marzia al computer, poi rilanciare `test-e2e/albero.sql` sul progetto vero)
+- Provato in un Postgres 16 locale con un ambiente finto: migrazione + collaudo `test-e2e/albero.sql` (55 controlli, tutti OK, percentuali comprese). **Non ancora provato su Supabase**: `execute_sql` e RLS vere vanno verificate.
+- Tabelle: `albero_catalogo` (82 voci: 70 palline, 6 luci, 6 tinsel), `albero`, `albero_annaffiate`, `albero_oggetti` (scatolone + appesi, doppioni = righe uguali), `albero_doni`, `albero_regali` + `private.albero_regali_segreti`, `albero_lettere` + `private.albero_lettere_segreti`. Cancellazione a cascata col gruppo.
+- Funzioni del sito: `get_albero`, `annaffia`, `appendi_oggetto`, `togli_oggetto`, `riscuoti_doni`, `fai_regalo`, `apri_regalo`, `scrivi_lettera`, `leggi_lettera`, `tieni_lettera`. Private: sblocco, kit, estrazione (`estrai_premio`), quote.
+- Limiti fissati: 10 regali e 14 lettere contemporanei sotto l'albero (sono i posti disegnati).
+- ⚠ `public.game_runs.game` ha il vincolo `between 1 and 5`: con i 25 giochi (altro ramo) va allargato, e `private.finestra_gioco` deve sapere quando chiude ogni gioco; `riscuoti_doni` non dipende dal numero.
+- ⚠ I doni dei minigiochi si riscuotono con `riscuoti_doni(gruppo, gioco)` chiamata dal sito a gioco chiuso (una volta a testa); le personalizzazioni restano in `private.unlocked_accessories`.
+- Da fare ancora lato database: collegare `riscuoti_doni` al pop-up «Hai ricevuto un dono»; decidere se le lettere/regali tenuti vanno in `get_albero` o in una funzione a parte per la bacheca.
 
-**C. Pagine e collegamenti**
+**C. Pagine e collegamenti** (dopo il database)
 1. Pagina `/gruppo/[id]/albero` (stessa schermata della sala prove con dati veri, scrollo bloccato), card nel gruppo (lucchetto / in crescita / scatolone pronto), annaffiare con l'animazione.
 2. Presence vera (Realtime) per «chi guarda l'albero» e saluti: limite di un minuto per persona anche in ricezione.
 3. Pop-up «Hai ricevuto un dono» con invito ad appenderlo; lettere tenute sul piano della cassettiera in bacheca; voce in sala prove aggiornata.
