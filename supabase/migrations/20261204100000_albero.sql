@@ -5,6 +5,7 @@
 --  · Mittente dei regali e delle lettere, e cosa c'è dentro un regalo, stanno in tabelle PRIVATE (private.*): nessuno le legge,
 --    né il destinatario né l'organizzatore; il destinatario le vede solo aprendo il regalo / leggendo la lettera.
 --  · Il contenuto dello scatolone è visibile solo al proprietario; le cose APPESE sono visibili a tutto il gruppo.
+--  · Se una persona sparisce dal gruppo, le sue cose APPESE restano sull'albero (member_id diventa null), quelle nello scatolone si perdono.
 --  · Quando un gruppo viene cancellato (fine Secret Santa) tutto sparisce a cascata.
 --
 -- Catalogo (82 voci): 70 palline (16 lisce + 50 decorate + 4 speciali), 6 colori di luci, 6 colori di tinsel.
@@ -103,7 +104,7 @@ create index albero_annaffiate_group_idx on public.albero_annaffiate (group_id);
 create table public.albero_oggetti (
   id         uuid primary key default gen_random_uuid(),
   group_id   uuid not null references public.groups (id) on delete cascade,
-  member_id  uuid not null references public.group_members (id) on delete cascade,
+  member_id  uuid references public.group_members (id) on delete set null,   -- se la persona sparisce, le cose appese restano sull'albero
   chiave     text not null references public.albero_catalogo (chiave),
   tipo       text generated always as (left(chiave, 1)) stored,        -- p, l, t
   origine    text not null check (origine in ('iniziale', 'gioco', 'regalo')),
@@ -116,6 +117,18 @@ create table public.albero_oggetti (
 create unique index albero_oggetti_posto_uidx on public.albero_oggetti (group_id, tipo, posto) where posto is not null;
 create index albero_oggetti_member_idx on public.albero_oggetti (member_id);
 create index albero_oggetti_group_idx on public.albero_oggetti (group_id);
+
+create function private.albero_membro_via()
+returns trigger
+language plpgsql security definer set search_path = ''
+as $$
+begin
+  delete from public.albero_oggetti where member_id = old.id and posto is null;
+  return old;
+end;
+$$;
+create trigger albero_membro_via before delete on public.group_members
+  for each row execute function private.albero_membro_via();
 
 -- Doni già riscossi per ogni minigioco (così non si riscuote due volte)
 create table public.albero_doni (
@@ -415,7 +428,7 @@ begin
       select jsonb_agg(jsonb_build_object('id', o.id, 'chiave', o.chiave, 'posto', o.posto, 'origine', o.origine) order by o.created_at, o.id)
       from public.albero_oggetti o where o.member_id = v_me), '[]'::jsonb),
     'appesi', coalesce((
-      select jsonb_agg(jsonb_build_object('tipo', o.tipo, 'posto', o.posto, 'chiave', o.chiave, 'mio', o.member_id = v_me))
+      select jsonb_agg(jsonb_build_object('tipo', o.tipo, 'posto', o.posto, 'chiave', o.chiave, 'mio', coalesce(o.member_id = v_me, false)))
       from public.albero_oggetti o where o.group_id = p_group and o.posto is not null), '[]'::jsonb),
     'regali', coalesce((
       select jsonb_agg(jsonb_build_object(
@@ -496,7 +509,7 @@ begin
     raise exception 'Lo scatolone si usa quando l''albero è cresciuto';
   end if;
   select * into o from public.albero_oggetti x where x.id = p_oggetto and x.group_id = p_group for update;
-  if o.id is null or o.member_id <> v_me then
+  if o.id is null or o.member_id is distinct from v_me then
     raise exception 'Non è una cosa del tuo scatolone';
   end if;
   if o.posto is not null then
@@ -528,7 +541,7 @@ declare
   o public.albero_oggetti;
 begin
   select * into o from public.albero_oggetti x where x.id = p_oggetto for update;
-  if o.id is null or o.member_id <> private.mio_membro(o.group_id) then
+  if o.id is null or o.member_id is distinct from private.mio_membro(o.group_id) then
     raise exception 'Puoi togliere solo le cose che hai appeso tu';
   end if;
   update public.albero_oggetti set posto = null, appeso_il = null where id = o.id;
@@ -599,6 +612,30 @@ begin
 end;
 $$;
 
+-- Riscuote i doni di TUTTI i minigiochi chiusi a cui ho giocato e non ancora riscossi (da chiamare quando si apre il gruppo).
+-- Ritorna solo i doni nuovi: [{gioco, posizione, oggetti, bonus}]. Giochi controllati: 1-25.
+create function public.riscuoti_tutti_doni(p_group uuid)
+returns jsonb
+language plpgsql volatile security definer set search_path = ''
+as $$
+declare
+  v_me uuid := private.mio_membro(p_group);
+  v_out jsonb := '[]'::jsonb;
+  g integer;
+  j jsonb;
+begin
+  for g in 1..25 loop
+    if not exists (select 1 from public.albero_doni d where d.member_id = v_me and d.gioco = g)
+       and exists (select 1 from public.game_runs r where r.group_id = p_group and r.member_id = v_me and r.game = g and r.score is not null)
+       and private.gioco_deciso(p_group, g) then
+      j := public.riscuoti_doni(p_group, g);
+      v_out := v_out || (j || jsonb_build_object('gioco', g));
+    end if;
+  end loop;
+  return v_out;
+end;
+$$;
+
 -- Fare un regalo: solo con un DOPPIONE del proprio scatolone (cosa non appesa e con un'altra identica non appesa).
 -- Sotto l'albero ci stanno al massimo 10 regali.
 create function public.fai_regalo(
@@ -615,7 +652,7 @@ declare
   v_punti text := coalesce(nullif(p_punti, ''), repeat('.', 960));
 begin
   select * into o from public.albero_oggetti x where x.id = p_oggetto and x.group_id = p_group for update;
-  if o.id is null or o.member_id <> v_me or o.posto is not null then
+  if o.id is null or o.member_id is distinct from v_me or o.posto is not null then
     raise exception 'Puoi regalare solo cose del tuo scatolone';
   end if;
   if (select count(*) from public.albero_oggetti x where x.member_id = v_me and x.chiave = o.chiave and x.posto is null) < 2 then
@@ -733,7 +770,7 @@ declare
 begin
   foreach f in array array[
     'public.get_albero(uuid)', 'public.annaffia(uuid)', 'public.appendi_oggetto(uuid, uuid, integer)', 'public.togli_oggetto(uuid)',
-    'public.riscuoti_doni(uuid, integer)',
+    'public.riscuoti_doni(uuid, integer)', 'public.riscuoti_tutti_doni(uuid)',
     'public.fai_regalo(uuid, uuid, uuid, text, text, text, text, text, boolean)', 'public.apri_regalo(uuid)',
     'public.scrivi_lettera(uuid, uuid, text, boolean)', 'public.leggi_lettera(uuid)', 'public.tieni_lettera(uuid)'
   ] loop
