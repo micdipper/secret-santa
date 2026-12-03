@@ -37,6 +37,13 @@ export function nomeVoce(v: Voce) {
 // Un DOPPIONE è una cosa di cui nello scatolone ce n'è almeno un'altra identica. I doppioni stanno sempre uniti e segnati (×2, ×3…),
 // e sono quelli che si possono regalare.
 export const chiaveVoce = (v: Voce) => (v.tipo === "pallina" ? `p|${chiavePallina(v.pallina!)}` : v.tipo === "luce" ? `l|${v.luce}` : `t|${v.tinsel}`);
+// dalla chiave del database (p|forma|colore|motivo, l|colore, t|colore) alla cosa da disegnare
+export function voceDaChiave(id: string, chiave: string, usata = false): Voce {
+  const [t, a, b, c] = chiave.split("|");
+  if (t === "l") return { id, tipo: "luce", luce: a as ColoreLuce, usata };
+  if (t === "t") return { id, tipo: "tinsel", tinsel: a as ColoreTinsel, usata };
+  return { id, tipo: "pallina", pallina: { forma: a as Pallina["forma"], colore: b as Pallina["colore"], motivo: c ? (c as Pallina["motivo"]) : undefined }, usata };
+}
 export function contaVoci(voci: Voce[]) {
   const m = new Map<string, number>();
   for (const v of voci) if (!v.usata) m.set(chiaveVoce(v), (m.get(chiaveVoce(v)) ?? 0) + 1);

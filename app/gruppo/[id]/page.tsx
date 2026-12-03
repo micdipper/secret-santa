@@ -1,3 +1,5 @@
+import AlberoGira from "@/components/albero/albero-gira";
+import { PIANI } from "@/lib/albero";
 import { CardRegalo } from "@/components/card-regalo";
 import Link from "next/link";
 import { PallinaCheDondola } from "@/components/pallina-che-dondola";
@@ -48,6 +50,11 @@ export default async function PaginaGruppo({ params }: { params: Promise<{ id: s
   };
   const io = membri.find((m) => m.user_id === userId);
   const organizzatore = gruppo.organizer_id === userId;
+  // l'albero del gruppo: solo lo stato per la scheda (chiude il giro in una chiamata sola)
+  const { data: alb } = io ? await supabase.rpc("get_albero", { p_group: id }) : { data: null };
+  const albero = alb?.albero as { sbloccato: boolean; crescita: number; finito: boolean } | undefined;
+  const mancanoAlbero = ((alb?.mancano as string[] | undefined) ?? []).length;
+  const pianiAlbero = albero?.sbloccato ? Math.max(0, Math.min(PIANI, Math.floor(albero.crescita * PIANI + 1e-9))) : 0;
   const entrati = membri.filter((m) => m.user_id).length;
   const giorni = giorniMancanti(gruppo.exchange_date);
   // Santa Chat: si apre quando TUTTI hanno aperto la busta. Giochi: il calendario si apre 25 giorni prima, se il gruppo li ha.
@@ -238,6 +245,22 @@ export default async function PaginaGruppo({ params }: { params: Promise<{ id: s
             </span>
             <FrecciaAvanti />
           </Link>
+
+          {/* 3bis. L'albero del gruppo: una piantina che cresce con le annaffiate di tutti */}
+          {albero && (
+            <Link href={`/gruppo/${id}/albero`} className="feltro cliccabile mt-4 flex items-center gap-4 p-4 pl-5">
+              <span className="relative w-20 flex-none" aria-hidden="true">
+                <AlberoGira piani={pianiAlbero} ritaglia={Math.max(1, pianiAlbero)} interattivo={false} riduciMovimento />
+              </span>
+              <span className="relative min-w-0 flex-1">
+                <span className="block font-titolo text-lg leading-tight text-abete">L&apos;albero</span>
+                <span className="block text-sm text-inchiostro/70">
+                  {!albero.sbloccato ? `Una piantina che dorme${mancanoAlbero ? `: ne mancano ${mancanoAlbero} a svegliarla` : ""}` : !albero.finito ? "Innaffiala, chissà cosa diventerà" : "È cresciuto: decoralo con i tuoi amici"}
+                </span>
+              </span>
+              <FrecciaAvanti />
+            </Link>
+          )}
 
           {/* 4. Santa Chat e mini giochi, affiancati: quelli non ancora sbloccati sono spenti col lucchetto
                 (si aprono comunque e spiegano quando si sbloccano; allo sblocco compare un avviso) */}

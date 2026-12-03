@@ -14,6 +14,7 @@ import { Scatolone, regalabili, vociProva, type Voce } from "@/components/albero
 import { ToppaAvatar, lookIniziale } from "@/components/avatar";
 import { PopUp } from "@/components/pop-up";
 import { Tasto, Icone } from "@/components/ui";
+import { ATTESA_SALUTO, AvvisoSaluto, BustaSporgente, Mini, PillolaPresenti } from "@/components/albero/elementi-pagina";
 import { SfondoBaita } from "@/components/albero/sfondo-baita";
 import { ADestinatario, NASCONDI_SCROLL, SceltaFirma } from "@/components/albero/scelte-regalo";
 import { POSTI, pallinaDiProva, luciPerPersona, tinselPerPersona, pallinePerPersona, type ColoreLuce, type ColoreTinsel, type Lettera, type Pallina, type Regalo } from "@/lib/albero";
@@ -24,8 +25,6 @@ type Messa<T> = { cosa: T; mia: boolean; voce?: string } | null;
 const IO = "Marzia";
 // chi guarda l'albero in questo momento (in prova: i primi N di questa lista; il primo sono io)
 const TUTTI = [IO, "Anna", "Bruno", "Carla", "Dario", "Elisa", "Fabio", "Gaia", "Hanna", "Ivo", "Luca", "Mara", "Nino", "Orso", "Pia", "Rita", "Sara", "Teo", "Ugo", "Vera", "Zoe", "Aldo", "Bea", "Ciro", "Dina", "Enzo"];
-const MAX_AVATAR = 5; // nella pillola in alto si vedono al massimo 5 avatar; gli altri sono il «+N»
-const ATTESA_SALUTO = 60; // secondi tra un saluto e il prossimo (uno al minuto, a testa)
 // cosa c'è dentro il regalo che si scarta (in prova si sceglie)
 const SCARTI: Record<Tipo, Voce> = {
   pallina: { id: "x", tipo: "pallina", pallina: { forma: "fiocco", colore: "brina" } },
@@ -58,70 +57,6 @@ const LETTERE0: Lettera[] = [
 const Chip = ({ attivo, onClick, children }: { attivo: boolean; onClick: () => void; children: React.ReactNode }) => (
   <button onClick={onClick} aria-pressed={attivo} className={`cliccabile ${attivo ? "stoffa-vermiglio" : "stoffa-chiara"} min-h-11 min-w-11 rounded-full px-4 font-titolo text-[18px]`}>{children}</button>
 );
-
-// la pillola in alto: chi sta guardando l'albero ADESSO. Al massimo 5 avatar; se sono di più, un cerchio «+N» ne mostra gli altri.
-function PillolaPresenti({ nomi, onClick }: { nomi: string[]; onClick: () => void }) {
-  const visibili = nomi.slice(0, MAX_AVATAR);
-  const altri = nomi.length - visibili.length;
-  return (
-    <button onClick={onClick} className="cucitura cliccabile stoffa-chiara relative flex h-14 items-center gap-3 rounded-full px-5" aria-label={`${nomi.length} ${nomi.length === 1 ? "persona sta guardando" : "persone stanno guardando"} l'albero ora: vedi chi c'è`}>
-      <span className="flex items-center">
-        {visibili.map((p, i) => <span key={p} className={`${i ? "-ml-2" : ""} rounded-full ring-2 ring-[#fbf6ea]`}><ToppaAvatar look={lookIniziale(p)} dimensione={26} nome={p} /></span>)}
-        {altri > 0 && <span className="-ml-2 flex size-[26px] items-center justify-center rounded-full bg-vermiglio text-[11px] leading-none font-bold text-crema ring-2 ring-[#fbf6ea]">+{altri}</span>}
-      </span>
-      <span className="relative flex items-baseline gap-1.5 leading-none">
-        <span className="text-[18px] font-bold">{nomi.length}</span>
-        <span className="text-[16px]">ora</span>
-      </span>
-    </button>
-  );
-}
-
-// quando qualcuno ti saluta: una striscia vermiglio grande, con la sua toppa e una mano che saluta (più vistosa dell'avviso bianco)
-function AvvisoSaluto({ chi, onChiudi }: { chi: string; onChiudi: () => void }) {
-  useEffect(() => {
-    try { navigator.vibrate?.([70, 50, 70]); } catch { /* alcuni telefoni non vibrano */ }
-    const t = setTimeout(onChiudi, 5200);
-    return () => clearTimeout(t);
-  }, [chi, onChiudi]);
-  return (
-    <motion.button
-      onClick={onChiudi}
-      role="status"
-      aria-label={`${chi} ti ha salutato. Tocca per chiudere`}
-      className="cucitura cliccabile stoffa-vermiglio fixed inset-x-4 z-[70] mx-auto flex min-h-[72px] max-w-sm items-center gap-3 rounded-full py-2 pr-6 pl-3 text-left"
-      style={{ top: "calc(env(safe-area-inset-top) + 12px)" }}
-      initial={{ y: -140, opacity: 0, scale: 0.9 }}
-      animate={{ y: 0, opacity: 1, scale: 1 }}
-      exit={{ y: -140, opacity: 0 }}
-      transition={{ type: "spring", stiffness: 300, damping: 22 }}
-    >
-      <span className="relative rounded-full ring-4 ring-crema"><ToppaAvatar look={lookIniziale(chi)} dimensione={52} nome={chi} /></span>
-      <span className="relative flex-1 leading-tight">
-        <span className="block font-titolo text-[18px]">{chi} ti saluta!</span>
-        <span className="block text-[14px] opacity-90">Sta guardando l&apos;albero con te</span>
-      </span>
-      <motion.span className="relative text-[34px] leading-none" style={{ transformOrigin: "70% 80%" }} animate={{ rotate: [0, 22, -14, 22, -8, 0] }} transition={{ duration: 1.1, repeat: 3, ease: "easeInOut" }} aria-hidden="true">👋</motion.span>
-    </motion.button>
-  );
-}
-
-const Mini = ({ children }: { children: React.ReactNode }) => <span className="etichetta-stoffa bg-abete px-3 py-0.5 text-[14px] leading-snug text-crema">{children}</span>;
-
-// la busta che sbuca dal bordo destro dello schermo: si tocca per scrivere una lettera
-function BustaSporgente({ onClick }: { onClick: () => void }) {
-  return (
-    <button onClick={onClick} aria-label="Scrivi una lettera sull'albero" className="absolute top-[63%] -right-5 z-20 block h-[52px] w-[76px] origin-right transition-transform duration-200 hover:-translate-x-1 active:-translate-x-2" style={{ transform: "rotate(-9deg)" }}>
-      <svg viewBox="0 0 108 74" className="size-full drop-shadow-[0_4px_5px_rgba(0,0,0,.35)]" aria-hidden="true">
-        <rect x="4" y="8" width="100" height="62" fill="#f8efd8" stroke="#b59a6a" strokeWidth="1.6" />
-        <path d="M4 8L54 44L104 8" fill="#efe2c2" stroke="#b59a6a" strokeWidth="1.6" strokeLinejoin="round" />
-        <path d="M4 70L40 38M104 70L68 38" stroke="#b59a6a" strokeWidth="1.2" fill="none" />
-        <circle cx="54" cy="44" r="9" fill="#e5481e" stroke="#9e2a0b" strokeWidth="1.2" />
-        <path d="M54 39l1.6 3.6 3.9.3-3 2.5 1 3.8-3.5-2.1-3.5 2.1 1-3.8-3-2.5 3.9-.3z" fill="#f3e8cf" />
-      </svg>
-    </button>
-  );
-}
 
 export default function ProvaDecora() {
   useBloccaScorrimento();
@@ -274,7 +209,7 @@ export default function ProvaDecora() {
       {/* in alto, come nello schizzo: indietro, la toppa con chi guarda l'albero (e quanti sono), il suono (è quello del sito, a destra) */}
       <header className="absolute inset-x-0 top-0 z-20 flex items-center justify-between px-5" style={{ paddingTop: "calc(env(safe-area-inset-top) + 24px)" }}>
         <Link href="/prove/albero" aria-label="Torna alla bozza" title="Torna alla bozza" className="tasto-tondo cucitura cliccabile stoffa-chiara">{Icone.indietro}</Link>
-        <PillolaPresenti nomi={nomiPresenti} onClick={() => setPresenti(true)} />
+        <PillolaPresenti nomi={nomiPresenti} look={lookIniziale} onClick={() => setPresenti(true)} />
         <span className="size-14" aria-hidden="true" />
       </header>
       {/* i tre conti, in colonna a sinistra sotto il tasto indietro */}
@@ -317,7 +252,7 @@ export default function ProvaDecora() {
 
       {/* chi sta guardando l'albero, e il saluto (uno al minuto) */}
       {/* nel body (fuori dalla pagina) così sta sopra a tutto, anche al tasto dell'audio */}
-      {typeof document !== "undefined" && createPortal(<AnimatePresence>{ricevuto && <AvvisoSaluto key={ricevuto.n} chi={ricevuto.chi} onChiudi={chiudiSaluto} />}</AnimatePresence>, document.body)}
+      {typeof document !== "undefined" && createPortal(<AnimatePresence>{ricevuto && <AvvisoSaluto key={ricevuto.n} chi={ricevuto.chi} look={lookIniziale(ricevuto.chi)} onChiudi={chiudiSaluto} />}</AnimatePresence>, document.body)}
       <PopUp aperto={presenti} etichetta="titolo-presenti">
         <h2 id="titolo-presenti" className="font-titolo text-2xl leading-tight text-abete">Chi guarda l&apos;albero</h2>
         <p className="mt-4 text-[16px] leading-snug text-inchiostro/80">Tocca «Saluta»: a lei o a lui arriva un avviso grande. Puoi salutare ognuno una volta al minuto.</p>

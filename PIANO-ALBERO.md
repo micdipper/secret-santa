@@ -83,9 +83,10 @@ Chi vince palline non vince luci o tinsel (sono doni diversi). Al 1° posto il 1
 - Percentuali della tabella dei doni: **confermate**.
 - Doni dei minigiochi: palline, luci e tinsel NON sono gli unici doni; si ricevono anche le personalizzazioni già decise (capelli, maglioni, cuciture…).
 - Premi e palline «esplorando il sito»: no, per ora (poi si vede).
-- Ancora aperto: cosa succede alle cose appese se una persona sparisce dal gruppo (oggi: cancellate a cascata, vedi nota nella migrazione), testo della voce in `lib/novita-sito.ts` (bozza data a Marzia, da confermare).
+- Se una persona sparisce dal gruppo: i pezzi appesi **restano sull'albero** (fatto: `member_id` diventa null, i pezzi nello scatolone si cancellano).
+- Ancora aperto: testo della voce in `lib/novita-sito.ts` (tono misterioso, «una piantina, chissà cosa diventerà»; Marzia lo conferma, insieme alle novità dell'altro ramo).
 
-**B. Database — SCRITTO, NON APPLICATO** (`supabase/migrations/20261204100000_albero.sql`; da applicare solo con Marzia al computer, poi rilanciare `test-e2e/albero.sql` sul progetto vero)
+**B. Database — APPLICATO e COLLAUDATO sul Supabase vero il 4/12** (`supabase/migrations/20261204100000_albero.sql`; `test-e2e/albero.sql` tutto OK anche lì; avvisi di sicurezza: nessuno nuovo). ⚠ La migrazione dei 25 giochi (`20261203100000`) NON è ancora applicata sul progetto vero.
 - Provato in un Postgres 16 locale con un ambiente finto: migrazione + collaudo `test-e2e/albero.sql` (55 controlli, tutti OK, percentuali comprese). **Non ancora provato su Supabase**: `execute_sql` e RLS vere vanno verificate.
 - Tabelle: `albero_catalogo` (82 voci: 70 palline, 6 luci, 6 tinsel), `albero`, `albero_annaffiate`, `albero_oggetti` (scatolone + appesi, doppioni = righe uguali), `albero_doni`, `albero_regali` + `private.albero_regali_segreti`, `albero_lettere` + `private.albero_lettere_segreti`. Cancellazione a cascata col gruppo.
 - Funzioni del sito: `get_albero`, `annaffia`, `appendi_oggetto`, `togli_oggetto`, `riscuoti_doni`, `fai_regalo`, `apri_regalo`, `scrivi_lettera`, `leggi_lettera`, `tieni_lettera`. Private: sblocco, kit, estrazione (`estrai_premio`), quote.
@@ -94,7 +95,8 @@ Chi vince palline non vince luci o tinsel (sono doni diversi). Al 1° posto il 1
 - ⚠ I doni dei minigiochi si riscuotono con `riscuoti_doni(gruppo, gioco)` chiamata dal sito a gioco chiuso (una volta a testa); le personalizzazioni restano in `private.unlocked_accessories`.
 - Da fare ancora lato database: collegare `riscuoti_doni` al pop-up «Hai ricevuto un dono»; decidere se le lettere/regali tenuti vanno in `get_albero` o in una funzione a parte per la bacheca.
 
-**C. Pagine e collegamenti** (dopo il database)
+**C. Pagine e collegamenti** — FATTI nel codice, da provare sul telefono: pagina `/gruppo/[id]/albero` (`components/albero/albero-pagina.tsx`), scheda nel gruppo, annaffia, pop-up doni (`riscuoti_tutti_doni`), lettere (scrivi/leggi/tieni, elenco «Le mie lettere»), regali, presenza e saluti Realtime (`lib/albero-presenza.ts`). Restano: lettere tenute nella cassettiera, notte automatica, animazione dell'annaffiata.
+(elenco originale:)
 1. Pagina `/gruppo/[id]/albero` (stessa schermata della sala prove con dati veri, scrollo bloccato), card nel gruppo (lucchetto / in crescita / scatolone pronto), annaffiare con l'animazione.
 2. Presence vera (Realtime) per «chi guarda l'albero» e saluti: limite di un minuto per persona anche in ricezione.
 3. Pop-up «Hai ricevuto un dono» con invito ad appenderlo; lettere tenute sul piano della cassettiera in bacheca; voce in sala prove aggiornata.
