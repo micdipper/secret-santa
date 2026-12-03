@@ -28,6 +28,7 @@ export type GiornoAvvento = {
   nome: string; // nome del gioco (si scopre solo scartando)
   vincitore: string | null; // nome di chi ha vinto (giorni passati)
   esito: Esito; // come è andata a chi guarda (vinto, perso dopo aver giocato, neutro)
+  tra?: number; // giorni da oggi (con il calendario per gruppo non è più n − oggi); in sala prove si calcola da n
   href: string | null; // dove porta il pacchetto scartato (null = gioco non ancora pronto)
 };
 type Vista = "pagine" | "griglia" | "fila";
@@ -98,7 +99,7 @@ function piedino(g: GiornoAvvento, oggi: number, scartato: boolean) {
   if (scartato) return <span className="font-medium text-abete">{g.href ? g.nome : `${g.nome} · presto`}</span>;
   if (g.stato === "passato") return fraseVincitore(g.esito, g.n, g.vincitore, g.nome);
   if (g.stato === "oggi") return <span className="font-medium text-vermiglio-scuro">Oggi! Scartami</span>;
-  return `tra ${g.n - oggi} g`;
+  return `tra ${g.tra ?? g.n - oggi} g`;
 }
 
 // Casella-giorno piatta (si tocca solo il pacchetto dentro). Raggio 28 − 16 = 12.

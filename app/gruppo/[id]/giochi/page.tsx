@@ -8,7 +8,7 @@ import { CalendarioAvvento, type GiornoAvvento } from "@/components/giochi/calen
 import { infoGioco } from "@/lib/giochi/elenco";
 import { Feltro, TestataInterna, TitoloRiquadro } from "@/components/ui";
 import { caricaGiochi, caricaPersone, finestreDa, vittorieDa } from "@/lib/giochi/dati";
-import { aperturaCalendario, benvenutoVisto, giorniAlloScambio, GIORNI_MINIMI_GIOCHI, NUMERO_GIOCHI, segnaBenvenuto } from "@/lib/giochi/avvento";
+import { aperturaCalendario, benvenutoVisto, giorniAlloScambio, GIORNI_MINIMI_GIOCHI, GIORNO, segnaBenvenuto } from "@/lib/giochi/avvento";
 import { durataBreve, scartoDa, statoDa, useOraServer } from "@/lib/giochi/ora";
 import { clientSoloBrowser } from "@/lib/supabase/client";
 
@@ -60,7 +60,7 @@ export default function PaginaCalendario() {
 
   // benvenuto: la prima volta che si apre il calendario (una volta per gruppo, ricordato nel telefono)
   const [benvenuto, setBenvenuto] = useState(false);
-  const apertura = dati?.attivi && dati.finestre.length === NUMERO_GIOCHI ? aperturaCalendario(dati.finestre[0].apre) : null;
+  const apertura = dati?.attivi && dati.finestre.length > 0 ? aperturaCalendario(dati.finestre[0].apre) : null;
   const aperto = apertura !== null && ora >= apertura;
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- memoria del telefono (solo nel browser)
@@ -74,6 +74,7 @@ export default function PaginaCalendario() {
     return {
       n: f.n,
       data: f.apre,
+      tra: Math.max(1, Math.ceil((f.apre - ora) / GIORNO)),
       stato: s === "chiuso" ? "passato" : s === "aperto" ? "oggi" : "futuro",
       nome: infoGioco(f.n)?.nome ?? `Gioco ${f.n}`,
       vincitore: f.vincitore?.nome ?? null,
@@ -97,7 +98,7 @@ export default function PaginaCalendario() {
           <Feltro>
             <TitoloRiquadro>Non è ancora il momento</TitoloRiquadro>
             <p className="mt-2">
-              Ripassa tra qualche giorno: il calendario si sblocca {NUMERO_GIOCHI} giorni prima dello scambio, cioè tra {durataBreve(apertura - ora)}.
+              Ripassa tra qualche giorno: il calendario si apre tra {durataBreve(apertura - ora)}.
             </p>
           </Feltro>
         ) : (
@@ -115,7 +116,7 @@ export default function PaginaCalendario() {
       {!benvenuto && <AnnunciVincitori gruppo={id} vittorie={vittorieDa(dati.finestre)} />}
       {aperto && (
         <Benvenuto
-          giorni={giorniAlloScambio(dati.finestre[NUMERO_GIOCHI - 1].apre, ora)}
+          giorni={giorniAlloScambio(dati.finestre[dati.finestre.length - 1].apre, ora)}
           aperto={benvenuto}
           onChiudi={() => {
             segnaBenvenuto(id);

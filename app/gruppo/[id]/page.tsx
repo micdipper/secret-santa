@@ -26,7 +26,7 @@ export default async function PaginaGruppo({ params }: { params: Promise<{ id: s
 
   // Tutto in una volta sola: le regole del database mostrano solo i dati dei miei gruppi
   // (i personaggi di chi è entrato, i totem del sondaggio, la disponibilità e SOLO il mio abbinamento).
-  const [{ data: gruppo }, { data: membriDati }, { data: profili }, { data: risultati }, { data: nomiTotem }, { data: disp }, { data: abbinamento }] = await Promise.all([
+  const [{ data: gruppo }, { data: membriDati }, { data: profili }, { data: risultati }, { data: nomiTotem }, { data: disp }, { data: abbinamento }, { data: dataBloccata }] = await Promise.all([
     supabase.from("groups").select("id, name, budget_eur, exchange_date, theme, status, organizer_id, quiz_salvato_at, giochi_attivi, giorni_proposti, estrazione_fatta").eq("id", id).maybeSingle(),
     supabase.from("group_members").select("id, display_name, user_id, envelope_opened_at").eq("group_id", id).order("display_name"),
     supabase.from("profiles").select("user_id, look"),
@@ -34,6 +34,7 @@ export default async function PaginaGruppo({ params }: { params: Promise<{ id: s
     supabase.from("quiz_totems").select("profilo, nome, immagine").eq("group_id", id),
     supabase.from("disponibilita").select("member_id, giorni").eq("group_id", id),
     supabase.from("assignments").select("receiver_member_id").eq("group_id", id).maybeSingle(),
+    supabase.rpc("data_bloccata", { p_group: id }),
   ]);
   if (!gruppo) return null; // non è un mio gruppo: ci pensa il layout
 
@@ -52,8 +53,8 @@ export default async function PaginaGruppo({ params }: { params: Promise<{ id: s
   // Santa Chat: si apre quando TUTTI hanno aperto la busta. Giochi: il calendario si apre 25 giorni prima, se il gruppo li ha.
   const chatAperta = gruppo.status !== "aperto" && membri.every((m) => m.envelope_opened_at);
   const giochiAperti = gruppo.giochi_attivi && giorni !== null && giorni <= NUMERO_GIOCHI; // il calendario si apre 25 giorni prima dello scambio
-  // data ancora modificabile (dai 5 giorni prima è bloccata) e giochi persi con questa data: pop-up "nuovi giochi"
-  const giochiPersi = giorni !== null && giorni > 5 ? giochiPersiDa(giorni) : 0;
+  // data ancora modificabile (non è iniziato nessun gioco) e giochi persi con questa data: pop-up "nuovi giochi"
+  const giochiPersi = giorni !== null && dataBloccata !== true ? giochiPersiDa(giorni) : 0;
 
   // A che punto è il gruppo (riquadro dell'organizzatore, in alto)
   const mancanti = membri.filter((m) => !m.user_id);
@@ -81,11 +82,9 @@ export default async function PaginaGruppo({ params }: { params: Promise<{ id: s
       ? "Niente giochi: lo scambio è troppo vicino"
       : giorni! > NUMERO_GIOCHI
         ? `Il calendario si apre ${dataBreve(giornoPrima(gruppo.exchange_date, NUMERO_GIOCHI))}`
-        : giorni! < 0
-          ? "Finiti: guarda chi ha vinto"
-          : giorni === NUMERO_GIOCHI
-            ? "Il calendario è aperto!"
-            : "Oggi c'è un regalo da scartare";
+        : giorni === NUMERO_GIOCHI
+          ? "Il calendario è aperto!"
+          : "Un regalo da scartare ogni giorno";
 
   const riquadroOrganizzatore = (
     <Feltro className="mt-6">
