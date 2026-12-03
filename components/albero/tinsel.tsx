@@ -1,16 +1,6 @@
 // Tinsel disegnato come quello vero: un'anima sottile e tante setole che escono da tutte le parti, con riflessi chiari.
 import { COLORI_TINSEL, type ColoreTinsel } from "@/lib/albero";
-
-function casuale(seme: number) {
-  let a = seme >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
+import { casuale } from "@/lib/giochi/base";
 
 // punti lungo una curva ondulata (da sinistra a destra) o lungo un anello
 function curva(anello: boolean, n: number, w: number, h: number): [number, number][] {

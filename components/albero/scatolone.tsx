@@ -10,10 +10,11 @@
 // appunti attaccati sul fondo e le cose li possono coprire. Una cosa si trascina fuori e si lascia sull'albero.
 import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion, useTransform, type MotionValue } from "framer-motion";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { COLORI_LUCI, FINITURE, NOMI_MOTIVO, TUTTE_LE_PALLINE, chiavePallina, eSpeciale, pallinaDiProva, type ColoreLuce, type ColoreTinsel, type Pallina } from "@/lib/albero";
+import { COLORI_LUCI, FINITURE, NOMI_MOTIVO, TUTTE_LE_PALLINE, chiavePallina, pallinaDiProva, type ColoreLuce, type ColoreTinsel, type Pallina } from "@/lib/albero";
 import type { Tipo } from "./albero-gira";
 import { PallinaCanvas } from "./pallina";
 import { TinselSvg } from "./tinsel";
+import { casuale } from "@/lib/giochi/base";
 
 const KRAFT = "#cdb48a";
 const KRAFT_CHIARO = "#e0cba3";
@@ -22,7 +23,6 @@ const FONT = { fontFamily: "var(--font-basteleur), Georgia, serif" } as const;
 
 const NOMI_FORMA: Record<string, string> = { tonda: "Pallina rotonda", goccia: "Goccia", fiocco: "Fiocco di neve", ghiacciolo: "Ghiacciolo", pigna: "Pigna" };
 export type Voce = { id: string; tipo: Tipo; pallina?: Pallina; luce?: ColoreLuce; tinsel?: ColoreTinsel; usata?: boolean };
-export const speciale = (v: Voce) => v.tipo === "pallina" && eSpeciale(v.pallina!);
 export function nomeVoce(v: Voce) {
   if (v.tipo === "luce") return `Luci ${v.luce}`;
   if (v.tipo === "tinsel") return `Tinsel ${v.tinsel}`;
@@ -52,17 +52,6 @@ export function regalabili(voci: Voce[]) {
     visti.add(k);
     return true;
   });
-}
-
-function casuale(seme: number) {
-  let a = seme >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
 }
 
 function Luci({ c, className, style }: { c: ColoreLuce; className?: string; style?: React.CSSProperties }) {
@@ -100,7 +89,6 @@ export function vociProva(palline = 16, luci = 2, tinsel = 2): Voce[] {
   for (let i = 0; i < tinsel; i++) out.push({ id: `t${i}`, tipo: "tinsel", tinsel: COLORI_TINSEL_PROVA[i % 6] });
   return out;
 }
-export const VOCI_PROVA: Voce[] = vociProva();
 
 export function FiguraVoce({ v, dim = 40 }: { v: Voce; dim?: number }) {
   return v.tipo === "pallina" ? <PallinaCanvas p={v.pallina!} dimensione={dim} /> : v.tipo === "luce" ? <Luci c={v.luce!} style={{ width: dim * 1.2, height: dim * 0.64 }} /> : <TinselSvg colore={v.tinsel!} anello style={{ width: dim * 1.2, height: dim * 0.95 }} seme={9} />;
@@ -112,7 +100,6 @@ const CORPO_A = 236; // altezza della scatola
 const ALA = 24; // quanto sporgono le ali aperte
 const SX = (LARG - CORPO_L) / 2;
 export const ALTEZZA_SCATOLONE = CORPO_A + ALA * 2 + 8; // lo spazio che occupa (sempre, anche da chiuso)
-export const LARGHEZZA_SCATOLONE = LARG;
 
 // ---------------------------------------------------------------- gli scomparti e la dimensione delle cose dentro
 // misure del fondo di ogni scomparto (px del disegno); aw e ah = quanto occupa una cosa rispetto a `dim` (per le

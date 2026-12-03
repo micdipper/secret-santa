@@ -10,6 +10,7 @@ import { useEffect, useRef } from "react";
 import { impagina, STOFFE, type Stoffa } from "@/lib/parole";
 import { CARTE, COLORI_LUCI, COLORI_TINSEL, FIOCCHI, PIANI, bandeTartan, inchiostroCarta, type ColoreLuce, type ColoreTinsel, type Lettera, type Pallina, type Regalo } from "@/lib/albero";
 import { alone, cimaDi, disegnaPallina } from "./pallina";
+import { casuale } from "@/lib/giochi/base";
 
 export const LARGHEZZA = 300;
 export const ALTEZZA = 386; // 20 in più di prima: i regali davanti stanno a terra, più in basso della fine del vaso
@@ -73,17 +74,6 @@ function raggioOrli(ps: Piano[], y: number) {
     if (y >= a.y && y <= b.y) return a.r + ((b.r - a.r) * (y - a.y)) / (b.y - a.y);
   }
   return pts[pts.length - 1].r;
-}
-
-function casuale(seme: number) {
-  let a = seme >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
 }
 
 // ---------------------------------------------------------------- geometria fissa
