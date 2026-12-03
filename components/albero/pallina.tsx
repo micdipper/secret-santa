@@ -147,6 +147,8 @@ export function alone(colore: string) {
 
 // Disegna una pallina con centro (x, y) e raggio r. Se `appesa`, anche il filo e il cappuccio sopra.
 export function disegnaPallina(ctx: CanvasRenderingContext2D, p: Pallina, x: number, y: number, r: number, { appesa = true, ora = 0, fase = 0, buio = false, filo = true, contorno = false }: { appesa?: boolean; ora?: number; fase?: number; buio?: boolean; filo?: boolean; contorno?: boolean } = {}) {
+  // la brina è FERMA (non fa ridisegnare l'albero): scintille e sfumatura in un momento fisso
+  if (p.colore === "brina") ora = 900;
   const neon = p.colore === "neon";
   ctx.save();
   if (neon) {
@@ -214,6 +216,16 @@ export function disegnaPallina(ctx: CanvasRenderingContext2D, p: Pallina, x: num
         ctx.lineWidth = 0.06 / k;
         ctx.stroke(paths().fiocco);
         ctx.restore();
+      }
+      // gelo: un bordo chiaro dentro la forma e qualche puntino di brina
+      ctx.strokeStyle = "rgba(120,170,215,.55)";
+      ctx.lineWidth = 0.1;
+      ctx.stroke(path);
+      ctx.fillStyle = "rgba(255,255,255,.9)";
+      for (const [x, y, k] of [[-0.6, 0.1, 0.05], [0.65, -0.2, 0.06], [0.2, 0.9, 0.05], [-0.3, -0.75, 0.06], [0.5, 0.55, 0.04]]) {
+        ctx.beginPath();
+        ctx.arc(x, y, k, 0, 7);
+        ctx.fill();
       }
       scintille(ctx, ora, fase);
     } else if (p.colore === "olo") {

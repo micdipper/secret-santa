@@ -804,7 +804,7 @@ export default function AlberoGira({ piani = PIANI, decorazioni, notte = false, 
       const { giraDaSolo: auto, decorazioni: d, riduciMovimento: fermo } = prop.current;
       if (stato.giu || stato.vel !== 0 || stato.mira !== null || (!fermo && auto && stato.auto)) return true;
       if (!fermo && ang.some((a, i) => Math.abs(a) > 0.003 || Math.abs(vang[i]) > 0.01)) return true;
-      return !fermo && !!d?.palline.some((p) => p?.colore === "olo" || p?.colore === "brina"); // olografica e brina brillano
+      return !fermo && !!d?.palline.some((p) => p?.colore === "olo"); // solo l'olografica cambia colore: la brina è ferma
     };
     const ciclo = (ora: number) => {
       raf = 0;

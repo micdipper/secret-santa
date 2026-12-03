@@ -187,7 +187,7 @@ export function Scatolone({ voci, aperto, onApri, onTrascina, onRegala, classNam
   const yTaglio = taglio * CORPO_A;
 
   // disposizione stabile: le cose occupano tutto lo scomparto; se sono tante si sovrappongono un po' a caso.
-  // I DOPPIONI (cose identiche: ×2, ×3, ×4… senza limite) formano un solo gruppo: stanno uniti, impilati, con un solo segno ×N.
+  // I DOPPIONI (cose identiche: ×2, ×3, ×4… senza limite) sono UNA sola figura con il segno ×N (non si impilano).
   const { posti, dims, gruppi } = useMemo(() => {
     const rnd = casuale(23);
     const out = new Map<string, { x: number; y: number; rot: number }>();
@@ -283,7 +283,7 @@ export function Scatolone({ voci, aperto, onApri, onTrascina, onRegala, classNam
           <div className="absolute inset-0 bg-[#a98f62] shadow-[0_5px_0_#8a7248]" />
           <div className="absolute grid gap-[4px] bg-[#cdb48a] p-[4px]" style={{ inset: 6, gridTemplateColumns: "1.25fr 1fr", gridTemplateRows: "1fr 1fr", visibility: apertoOra ? "visible" : "hidden", zIndex: 0 }}>
             {SCOMPARTI.map((sc, c) => (
-              <div key={sc.nome} className="relative min-h-0 overflow-hidden bg-[#7a6339] shadow-[inset_0_3px_8px_rgba(0,0,0,.45)]" style={{ gridColumn: c === 0 ? 1 : 2, gridRow: c === 0 ? "1 / span 2" : c }}>
+              <div key={sc.nome} className="relative min-h-0 bg-[#7a6339] shadow-[inset_0_3px_8px_rgba(0,0,0,.45)]" style={{ gridColumn: c === 0 ? 1 : 2, gridRow: c === 0 ? "1 / span 2" : c }}>
                 {/* il cartellino attaccato sul fondo, come un appunto: le cose lo coprono */}
                 <span className="etichetta-stoffa absolute bottom-1 left-1 bg-feltro px-1.5 py-0.5 text-[11px] leading-none text-abete shadow-sm" style={{ transform: `rotate(${c % 2 ? 3 : -4}deg)` }}>
                   {sc.nome}
@@ -296,15 +296,12 @@ export function Scatolone({ voci, aperto, onApri, onTrascina, onRegala, classNam
                 {gruppi.filter((g) => g.c === c).map((g) => {
                   const q = posti.get(g.id)!;
                   const v = g.voci[g.voci.length - 1]; // quello che si trascina o si regala
-                  const m = Math.min(g.voci.length, 3); // al massimo 3 copie impilate; il numero vero è nel segno ×N
                   const d = dims[c];
-                  const dx = (c === 0 ? 0.17 : 0.1) * d;
-                  const dy = (c === 0 ? 0.03 : 0.12) * d;
                   return (
                     <div
                       key={g.id}
                       className="absolute cursor-grab touch-none transition-[left,top] duration-300 ease-out"
-                      style={{ left: q.x, top: q.y, width: (c === 0 ? d : d * 1.2) + (m - 1) * dx, height: (c === 0 ? d : d * 0.95) + (m - 1) * dy, transform: `translate(-50%,-50%) rotate(${q.rot}deg)`, zIndex: scelta && g.voci.some((x) => x.id === scelta.id) ? 50 : 1 }}
+                      style={{ left: q.x, top: q.y, width: c === 0 ? d : d * 1.2, height: c === 0 ? d : d * 0.95, transform: `translate(-50%,-50%) rotate(${q.rot}deg)`, zIndex: scelta && g.voci.some((x) => x.id === scelta.id) ? 50 : 1 }}
                       onPointerDown={(e) => giu(e, v)}
                       onPointerMove={muovi}
                       onPointerUp={su}
@@ -312,12 +309,10 @@ export function Scatolone({ voci, aperto, onApri, onTrascina, onRegala, classNam
                       role="button"
                       aria-label={g.voci.length > 1 ? `${nomeVoce(v)}, ${g.voci.length} uguali` : nomeVoce(v)}
                     >
-                      {Array.from({ length: m }, (_, k) => (
-                        <div key={k} className="absolute" style={{ left: k * dx, top: (m - 1 - k) * dy, opacity: trascino?.v.id === v.id && k === m - 1 ? 0.25 : 1 }}>
-                          <FiguraVoce v={v} dim={d} />
-                        </div>
-                      ))}
-                      {g.voci.length > 1 && <span className={`absolute flex h-4 min-w-4 items-center justify-center rounded-full bg-senape px-1 text-[9px] font-bold text-inchiostro shadow ${c === 0 ? "top-[14%] right-[8%]" : "-top-1 -right-1"}`}>×{g.voci.length}</span>}
+                      <div className="absolute inset-0" style={{ opacity: trascino?.v.id === v.id ? 0.25 : 1 }}>
+                        <FiguraVoce v={v} dim={d} />
+                      </div>
+                      {g.voci.length > 1 && <span className={`absolute flex h-4 min-w-4 items-center justify-center z-10 rounded-full bg-senape px-1 text-[9px] font-bold text-inchiostro shadow ${c === 0 ? "top-[14%] right-[8%]" : "-top-1 -right-1"}`}>×{g.voci.length}</span>}
                     </div>
                   );
                 })}

@@ -1,11 +1,10 @@
 # Piano – L'albero del gruppo (ramo `claude/inspiring-noether-oy4x3b`, NON in `main`)
 
-Richiesta di Marzia del 30/11/2026, stato al 1/12. Documento di passaggio. Non aprire PR né toccare `main` finché Marzia non lo chiede. Valgono le regole di CLAUDE.md.
+Richiesta di Marzia del 30/11/2026, stato al 4/12. Documento di passaggio. Non aprire PR né toccare `main` finché Marzia non lo chiede. Valgono le regole di CLAUDE.md.
 
-## Stato
-- Fatta solo la **bozza interattiva in sala prove, senza database** (nessuna migrazione scritta). Pagine: `/prove/albero` e `/prove/albero/decora` (la schermata vera, dati finti). Ultimo commit `899da2e`.
-- Da chiedere a Marzia: la forma delle ali dello scatolone (trapezi stretti verso l'esterno) è quella dello schizzo?
-- Grafica: albero **2D su canvas che simula il 3D** (three.js scartato).
+## Stato (4/12)
+- **Fatta e rifinita tutta la parte grafica e interattiva in sala prove, senza database** (nessuna migrazione scritta): albero 2D su canvas che simula il 3D (three.js scartato) con 6 luci + 6 tinsel + 60 palline, scatolone con scotch, alette in due tempi, scomparti e doppioni, regali («Fai un regalo», impacchetta, scarta), lettere, presenti in diretta (finti) con saluto, sfondo baita giorno/notte, catalogo da 70 palline. Pagine: `/prove/albero` (bozza e catalogo) e `/prove/albero/decora` (la schermata vera, dati finti).
+- Il ramo è `claude/inspiring-noether-oy4x3b`, non in `main`. Nessuna PR aperta.
 
 ## File
 - `lib/albero.ts`: costanti, quote, colori/forme, tipi lettera/regalo, texture carta, griglia ricamo.
@@ -65,22 +64,51 @@ Chi vince palline non vince luci o tinsel (sono doni diversi). Al 1° posto il 1
 
 ## Regole decise
 - **Sblocco**: card sotto Santa Chat e Mini giochi; si apre quando tutti gli *entrati* hanno fatto sondaggio e messo qualcosa in bacheca; prima lucchetto e chi manca. Scriverlo nella sezione bacheca/sondaggio.
-- **Albero uguale per tutti**: 60 palline, 4 luci, 4 tinsel. Cresce in 10 giorni, 2 annaffiate al giorno a persona (ora italiana); una annaffiata vale 1/(persone×20); bonus del podio (3/2/1) valgono metà e solo finché cresce.
-- **Quote a testa**: palline `max(2, ceil(60/persone))`, luci e tinsel `max(1, ceil(4/persone))`; si toglie solo il proprio. Contatori piccoli a sinistra.
-- **Scatolone «addobbi natale»**: uno a testa, a crescita finita, spazio sempre riservato; si tocca per alzarlo, scotch da tagliare col dito la prima volta; tre scomparti (Palline anche speciali, Luci, Tinsel), cose appoggiate, sovrapposte se tante, niente scorrimento; quattro ali piccole aperte fuori. Kit iniziale: 2 palline, 1 luce, 1 tinsel (rosso/verde alternati). Si trascina sui posti (si illumina quello dove cade); ogni cosa si appende una volta sola.
-- **Luci/tinsel**: otto fili alternati con versi alternati. «Modifica» (pennarello) = contorno nero sottile sulle mie; notte = tasto tondo; avvisi = pillola crema della bacheca.
-- **Lettere**: incastrate tra i rami con toppa del nome; si scrivono da una busta che sbuca a destra («Una lettera sull'albero», 150 caratteri, destinatari sotto il campo, firma = tasto, senza firma anonima); una per persona; il destinatario la tiene o la lascia. **Le lettere tenute vanno sul piano della cassettiera in bacheca**, accumulate, tocco = scelgo quale leggere (ridurre l'area del kit da ricamo).
-- **Regali** sotto l'albero con toppa col nome; apribili solo dal destinatario. Si regalano solo i **doppioni** (palline/luci/tinsel; non i doni del personaggio né il cappello easter egg), anche solo a chi non è mai salito sul podio. «Fai un regalo»: schizzo di Marzia (scheda fissa con cosa regali, avatar, pacco con toppa, firma; schede Carta/Texture/Fiocco/Toppa in stile guardaroba; Ricama con gomma/indietro/conferma; «Impacchetta» fisso).
-- **Doni**: il 1° di un gioco 2 palline (stesso colore/forma diversa o viceversa), 2° e 3° una; speciali (olografica, illuminata) solo al 1°; luci/tinsel verdi/rossi anche a 2°/3°, oro/argento/bianca solo ai primi. **Si ricevono sempre**, anche con albero bloccato (il pop-up invita ad appenderli). Le 90 palline standard si danno anche esplorando il sito (proposta da confermare: una a sorpresa per ogni dono del sito e qualche gesto semplice).
+- **Albero uguale per tutti**: 60 palline, **6 luci, 6 tinsel**. Cresce in 10 giorni, 2 annaffiate al giorno a persona (ora italiana); una annaffiata vale 1/(persone×20); bonus del podio (3/2/1) valgono metà e solo finché cresce.
+- **Quote a testa** (si toglie solo il proprio; contatori piccoli a sinistra): palline `max(2, ceil(60/persone))`; luci e tinsel con `luciPerPersona`/`tinselPerPersona` (fino a 5 persone 2+2, da 6 a 20 2+1, oltre 1+1).
+- **Scatolone «addobbi natale»**: uno a testa, a crescita finita, spazio sempre riservato, con la scritta «Il tuo scatolone» su una riga sua; si tocca per alzarlo; scotch da tagliare col dito dall'alto la prima volta; poi le alette si aprono in due tempi (destra/sinistra, poi sopra/sotto, oltre 180°); avviso «povero / senza pietà» 2 secondi dopo l'inizio. Tre scomparti (Palline, Luci, Tinsel). Le cose crescono se sono poche e si sovrappongono se sono tante (fino a tutte e 70). I **doppioni** sono UNA figura con il segno ×N (N qualsiasi), davanti ai bordi della scatola ma sotto le alette; sono gli unici regalabili. Con 0 luci e 0 tinsel compaiono ragnatele che si tolgono toccandole. Si trascina sui posti (si illumina quello dove cade); ogni cosa si appende una volta sola. **Kit iniziale**: 2 palline standard a caso (mai speciali); luci e tinsel iniziali: da decidere.
+- **Luci/tinsel**: dodici fili alternati con versi alternati; colori: luci verde, rosso, oro, bianco, blu, viola; tinsel rosso, verde, argento, oro, blu, viola. Rarità: verde/rosso comuni, oro/argento medi, blu/viola rari. «Modifica» (pennarello) = contorno nero sottile sulle mie; notte = tasto tondo (cambia anche lo sfondo); avvisi = pillola crema della bacheca.
+- **Palline**: inventario da 70 (vedi sezione sopra). Brina ferma (non fa ridisegnare l'albero), olografica cangiante con scintille, neon con alone.
+- **Lettere**: incastrate tra i rami con toppa del nome; si scrivono da una busta che sbuca a destra («Una lettera sull'albero», 150 caratteri, «A chi?» e «Chi la scrive?» come in «Fai un regalo»); una per persona; il destinatario la tiene o la lascia. **Le lettere tenute vanno sul piano della cassettiera in bacheca**, accumulate, tocco = scelgo quale leggere (ridurre l'area del kit da ricamo).
+- **Regali** sotto l'albero con toppa col nome, a terra sul tappeto (davanti più in basso del vaso); apribili solo dal destinatario (si vede chi l'ha mandato o l'anonimo). Si regalano solo i **doppioni** (palline/luci/tinsel; non i doni del personaggio né il cappello easter egg). «Fai un regalo»: riga fissa in alto (indietro + cosa regali), regalo grande attaccato sotto, «A chi?», quattro riquadri quadrati (Carta, Texture, Fiocco, Toppa), «Chi lo manda?» (anonimo o firma), «Ricamo», «Impacchetta» fisso.
+- **Doni dei giochi**: tabella nella sezione sopra (podio, doppie, luci e tinsel per rarità, speciali solo al 1° con il 15%). **Si ricevono sempre**, anche con albero bloccato (il pop-up invita ad appenderli).
 - **Stella luminosa**: al peggiore dei giochi tra chi li ha giocati tutti (somma posizioni più alta); scena con gli altri che guardano, rotazione bloccata, giro finale, «Rivedi il finale», foto condivisibile. Lasciare spazio in cima.
-- **Diretta**: Presence solo per «chi sta guardando l'albero» (toppa in alto, tasto «Saluta»); la rotazione non si trasmette.
+- **Diretta**: Presence solo per «chi sta guardando l'albero» (pillola in alto con numero reale + «ora», al massimo 5 avatar più «+N»); un saluto al minuto **per ogni persona**, avviso grande a chi lo riceve; la rotazione non si trasmette. Costo trascurabile (al massimo 49 messaggi al minuto a testa in un gruppo da 50).
+- **Schermo**: la pagina dell'albero blocca lo scorrimento (`lib/blocca-scorrimento.ts`) così le barre del browser non si nascondono e l'albero non cambia misura.
 - 25 giochi previsti (altro ramo). **Carte collezionabili** (48, pacchetti da strappare stile Pokémon, doppioni regalabili): da progettare dopo l'albero.
 
-## Da fare
-1. **Database** (tabelle nuove, RLS, funzioni `security definer`: annaffiare, appendere/togliere con quote, lettere con mittente in tabella privata come la Santa Chat e censura nomi, regali, sblocco, crescita; collaudo SQL; migrazione applicata solo con Marzia al computer; skill `supabase-postgres-best-practices`).
-2. Pagina `/gruppo/[id]/albero`, card nel gruppo, pop-up doni, lettere in bacheca, voce in sala prove.
-3. Doni dai giochi e doppioni; stella e scena finale; carte.
-4. Collaudo, `STATO.md`, `CLAUDE.md`, voce in `lib/novita-sito.ts` (testo da far confermare a Marzia).
+## Cosa manca (in ordine)
+**A. Decisioni ancora aperte (da chiedere a Marzia)**
+- Luci e tinsel iniziali nello scatolone (il kit di prima era 1 luce + 1 tinsel).
+- Conferma delle percentuali della tabella dei doni e del 15% di speciali al 1°; se le speciali si possono avere anche in altri modi.
+- Le 90 palline «esplorando il sito» sono superate dall'inventario da 70: decidere se resta qualche premio per gesti semplici.
+- Cosa succede alle palline/luci/tinsel già appese quando una persona esce dal gruppo; cosa si cancella a fine Secret Santa (l'albero va nella pulizia del gruppo).
+- Testo della voce in `lib/novita-sito.ts` (da far confermare a Marzia).
+
+**B. Database** (niente è ancora scritto; migrazione applicata solo con Marzia al computer; usare la skill `supabase-postgres-best-practices`; RLS su tutto)
+1. Tabelle: albero del gruppo (crescita, annaffiate per persona e giorno), inventario di ognuno (ogni pallina/luce/tinsel con il suo tipo; i doppioni sono righe uguali), cosa è appeso e dove (posti per palline, 6+6 fili), lettere (mittente in tabella privata come la Santa Chat, con censura dei nomi), regali (mittente anonimo o firmato), saluti (solo limite di frequenza se si salva qualcosa).
+2. Funzioni `security definer`: annaffiare (2 al giorno, ora italiana), appendere/togliere con le quote per gruppo, regalare un doppione, aprire un regalo, scrivere/leggere/tenere una lettera, sblocco dell'albero, calcolo della crescita.
+3. **Estrazione dei doni a fine minigioco** (lato server, una funzione sola): kit iniziale di 2 standard; pallina per chi è 4° o oltre; premi del podio con le probabilità della tabella; doppie solo con la regola scritta; speciali al 1° (15%); luce/tinsel per rarità. Test SQL con utenti finti.
+4. Collaudo SQL e rilettura di tutte le RLS (nessuno vede cosa non deve, mittente delle lettere e dei regali anonimi compreso).
+
+**C. Pagine e collegamenti**
+1. Pagina `/gruppo/[id]/albero` (stessa schermata della sala prove con dati veri, scrollo bloccato), card nel gruppo (lucchetto / in crescita / scatolone pronto), annaffiare con l'animazione.
+2. Presence vera (Realtime) per «chi guarda l'albero» e saluti: limite di un minuto per persona anche in ricezione.
+3. Pop-up «Hai ricevuto un dono» con invito ad appenderlo; lettere tenute sul piano della cassettiera in bacheca; voce in sala prove aggiornata.
+4. Notte: oggi è un tasto; decidere se segue anche l'ora del telefono.
+
+**D. Dopo**
+1. Stella luminosa e scena finale, «Rivedi il finale», foto condivisibile.
+2. Carte collezionabili (48).
+3. Suoni (tasti, sottofondo) come da CLAUDE.md.
+4. Aggiornare `STATO.md` e `CLAUDE.md`.
+
+**E. Piccoli debiti tecnici emersi dalla revisione**
+- Aree toccabili dei campioni nei riquadri quadrati: ~41 px, sotto i 44 richiesti.
+- Nello scarto le misure dell'oggetto sono per un contenitore da 300 px (su telefoni molto stretti può esserci un piccolo salto): misurare il contenitore.
+- Le ragnatele si decidono solo all'apertura dello scatolone.
+- L'olografica ridisegna di continuo l'albero (batteria): limitare i fotogrammi e fermarla a pagina nascosta.
+- `lib/blocca-scorrimento.ts`: se due schermate lo usano insieme, contare quante lo hanno attivo prima di ripristinare.
 
 ## Note tecniche
 - Dev: `NODE_USE_ENV_PROXY=1 npx next dev -p 3100`; Playwright da `.cjs` (iPhone 13). `npx tsc --noEmit` mostra 3 errori vecchi (`LayoutProps`/`PageProps`).
