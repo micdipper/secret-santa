@@ -15,7 +15,7 @@ import { SfondoBaita } from "@/components/albero/sfondo-baita";
 import { ToppaAvatar, type Look } from "@/components/avatar";
 import { PopUp } from "@/components/pop-up";
 import { Tasto, Icone } from "@/components/ui";
-import { PIANI, POSTI, LUCI, TINSEL, type ColoreLuce, type ColoreTinsel, type Lettera, type Pallina, type Regalo } from "@/lib/albero";
+import { POSTI, LUCI, TINSEL, pianiDa, type ColoreLuce, type ColoreTinsel, type Lettera, type Pallina, type Regalo } from "@/lib/albero";
 import { usePresenzaAlbero, ATTESA_SALUTO_MS } from "@/lib/albero-presenza";
 import { useBloccaScorrimento } from "@/lib/blocca-scorrimento";
 import { useRiduciMovimento } from "@/lib/movimento";
@@ -24,9 +24,9 @@ import { clientSoloBrowser } from "@/lib/supabase/client";
 export type Persona = { id: string; nome: string; look: Look | null };
 
 type Dati = {
-  albero: { sbloccato: boolean; crescita: number; finito: boolean; persone: number; annaffiate_oggi: number; quota: { palline: number; luci: number; tinsel: number } };
+  albero: { sbloccato: boolean; crescita: number; finito: boolean; annaffiate_oggi: number; quota: { palline: number; luci: number; tinsel: number } };
   mancano: string[];
-  miei: { id: string; chiave: string; posto: number | null; origine: string }[];
+  miei: { id: string; chiave: string; posto: number | null }[];
   appesi: { tipo: "p" | "l" | "t"; posto: number; chiave: string; mio: boolean }[];
   regali: { id: string; per: string; per_me: boolean; mio: boolean; carta: Regalo["carta"]; motivo: Regalo["motivo"]; fiocco: Regalo["fiocco"]; etichetta: Regalo["etichetta"]; punti: string; firma: string | null }[];
   lettere: { id: string; per: string; per_me: boolean; mia: boolean }[];
@@ -64,8 +64,9 @@ export default function AlberoPagina({ groupId, nomeGruppo, io, persone }: { gro
   const [adesso, setAdesso] = useState(0);
   const [trill, setTrill] = useState<{ chi: string; n: number } | null>(null);
   const comandi = useRef<Comandi | null>(null);
+  const inCorsoRef = useRef(false); // una sola azione alla volta (lo stato `occupato` arriva troppo tardi per due tocchi ravvicinati)
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const { presenti, saluto, chiudi, manda } = usePresenzaAlbero(groupId, io);
+  const { presenti, saluto, chiudi, manda } = usePresenzaAlbero(groupId, io, !!dati?.albero.sbloccato);
 
   const persona = useCallback((id: string) => persone.find((p) => p.id === id), [persone]);
   const nome = (id: string) => persona(id)?.nome ?? "";
@@ -81,18 +82,26 @@ export default function AlberoPagina({ groupId, nomeGruppo, io, persone }: { gro
   const carica = useCallback(async () => {
     const supabase = clientSoloBrowser();
     const { data, error } = await supabase.rpc("get_albero", { p_group: groupId });
-    if (error) setErrore("Non riesco ad aprire l'albero. Riprova tra poco.");
-    else setDati(data as Dati);
+    if (error) {
+      setErrore("Non riesco ad aprire l'albero. Riprova tra poco.");
+      return null;
+    }
+    setDati(data as Dati);
+    return data as Dati;
   }, [groupId]);
 
   // all'apertura: l'albero e i doni dei giochi chiusi (la riscossione è nel database, qui si mostra solo cosa è arrivato)
   useEffect(() => {
     let vivo = true;
     (async () => {
-      const supabase = clientSoloBrowser();
-      const { data: nuovi } = await supabase.rpc("riscuoti_tutti_doni", { p_group: groupId });
-      if (vivo && Array.isArray(nuovi) && nuovi.length) setDoni(nuovi as Dono[]);
-      if (vivo) await carica();
+      // i doni si riscuotono solo ad albero sbloccato: a pagina bloccata il pop-up non c'è e la persona non li vedrebbe
+      const d = await carica();
+      if (!vivo || !d?.albero.sbloccato) return;
+      const { data: nuovi } = await clientSoloBrowser().rpc("riscuoti_tutti_doni", { p_group: groupId });
+      if (vivo && Array.isArray(nuovi) && nuovi.length) {
+        setDoni(nuovi as Dono[]);
+        await carica();
+      }
     })();
     return () => {
       vivo = false;
@@ -100,10 +109,11 @@ export default function AlberoPagina({ groupId, nomeGruppo, io, persone }: { gro
   }, [groupId, carica]);
 
   // i conti alla rovescia dei saluti girano solo finché ce n'è qualcuno in corso
-  const inCorso = Object.values(prossimi).some((t) => t > adesso);
+  // (il conto si vede solo nel pop-up dei presenti: gira solo lì, e basta un tick al secondo)
+  const inCorso = presentiAperto && Object.values(prossimi).some((t) => t > adesso);
   useEffect(() => {
     if (!inCorso) return;
-    const t = setInterval(() => setAdesso(Date.now()), 500);
+    const t = setInterval(() => setAdesso(Date.now()), 1000);
     return () => clearInterval(t);
   }, [inCorso]);
   const attesa = (chi: string) => Math.max(0, Math.ceil(((prossimi[chi] ?? 0) - adesso) / 1000));
@@ -140,9 +150,14 @@ export default function AlberoPagina({ groupId, nomeGruppo, io, persone }: { gro
 
   // eseguo una funzione del database; se dice di no, mostro il suo messaggio (è già in italiano e chiaro)
   const esegui = async (funzione: string, args: Record<string, unknown>) => {
-    if (occupato) return null;
+    if (inCorsoRef.current) {
+      dai("Un attimo, sto finendo l'azione di prima.");
+      return null;
+    }
+    inCorsoRef.current = true;
     setOccupato(true);
     const { data, error } = await clientSoloBrowser().rpc(funzione, args);
+    inCorsoRef.current = false;
     setOccupato(false);
     if (error) {
       dai(error.message);
@@ -169,7 +184,7 @@ export default function AlberoPagina({ groupId, nomeGruppo, io, persone }: { gro
       setInVolo(null);
       setSheet(true);
       if (indice !== null) void posa(v, indice);
-    } else setMira(indice !== null ? { tipo: v.tipo, indice } : null);
+    } else setMira((prima) => (indice === null ? null : prima?.tipo === v.tipo && prima.indice === indice ? prima : { tipo: v.tipo, indice })); // stesso posto = niente ridisegno
   };
 
   const apriRegalo = async (r: Regalo) => {
@@ -183,8 +198,7 @@ export default function AlberoPagina({ groupId, nomeGruppo, io, persone }: { gro
     if (res) setLeggi({ id: l.id, ...(res.data as { testo: string; da: string | null }) });
   };
 
-  const tocca = useCallback(
-    (m: Toccato) => {
+  const tocca = (m: Toccato) => {
       if (!vista) return;
       if (m.tipo === "regalo") {
         const r = vista.regali[m.indice];
@@ -208,10 +222,7 @@ export default function AlberoPagina({ groupId, nomeGruppo, io, persone }: { gro
         return;
       }
       void esegui("togli_oggetto", { p_oggetto: x.voce }).then((r) => r && carica());
-    },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [vista, occupato],
-  );
+  };
 
   const annaffia = async () => {
     const r = await esegui("annaffia", { p_group: groupId });
@@ -226,7 +237,7 @@ export default function AlberoPagina({ groupId, nomeGruppo, io, persone }: { gro
   if (!dati || !vista || !quota) return <main className="mx-auto min-h-[100dvh] w-full max-w-md bg-feltro" aria-busy="true" />;
 
   const { albero } = dati;
-  const piani = albero.sbloccato ? Math.max(0, Math.min(PIANI, Math.floor(albero.crescita * PIANI + 1e-9))) : 0;
+  const piani = pianiDa(albero);
   const n = { palline: mie!.palline.filter(Boolean).length, luci: mie!.luci.filter(Boolean).length, tinsel: mie!.tinsel.filter(Boolean).length };
   const tuttiPresenti = presenti.map((id) => persona(id)).filter(Boolean) as Persona[];
   const nomiPresenti = tuttiPresenti.map((p) => p.nome);
@@ -246,7 +257,7 @@ export default function AlberoPagina({ groupId, nomeGruppo, io, persone }: { gro
         <Link href={`/gruppo/${groupId}`} aria-label={`Torna a ${nomeGruppo}`} className="tasto-tondo cucitura cliccabile stoffa-chiara relative">{Icone.indietro}</Link>
         <div className="feltro relative mt-6 p-6 text-inchiostro">
           <h1 className="font-titolo text-2xl leading-tight text-abete">Una piantina…</h1>
-          <p className="mt-3 text-[16px] leading-snug">Qui c&apos;è un vasetto con una piantina. Chissà cosa diventerà! Si sveglia quando ognuno ha fatto il sondaggio e ha attaccato qualcosa alla bacheca.</p>
+          <p className="mt-3 text-[16px] leading-snug">Qui c&apos;è un vasetto con una piantina. Chissà cosa diventerà! Si sveglia quando ci sono tutti nel gruppo (o dopo l&apos;estrazione) e ognuno ha fatto il sondaggio e attaccato qualcosa alla bacheca.</p>
           {dati.mancano.length > 0 && <p className="mt-3 text-[16px] leading-snug">Ci manca: <b>{dati.mancano.join(", ")}</b>.</p>}
         </div>
       </main>

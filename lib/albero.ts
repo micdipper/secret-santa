@@ -11,6 +11,10 @@ export const GIORNI_CRESCITA = 10;
 export const ANNAFFIATE_AL_GIORNO = 2;
 export const MAX_PERSONE = 50; // come il tetto del gruppo
 
+// Quanti piani ha l'albero (0 = piantina … 7 = finito) dato lo stato del database
+export function pianiDa(albero: { sbloccato: boolean; crescita: number }) {
+  return albero.sbloccato ? Math.max(0, Math.min(PIANI, Math.floor(albero.crescita * PIANI + 1e-9))) : 0;
+}
 // Quanto fa crescere un'annaffiata (frazione dell'albero, 0..1): 10 giorni di annaffiate di TUTTE le persone
 // del gruppo (all'ora dello sblocco) = albero finito. Le bonus del podio valgono la metà.
 export function valoreAnnaffiata(persone: number) {

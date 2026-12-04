@@ -184,27 +184,34 @@ begin
   select count(distinct x) into n from (select private.pallina_a_caso(1) x from generate_series(1, 20000)) t;
   r := r || E'\n8i tutte e 50 le decorate possono uscire: ' || (n = 50);
 
-  -- 9) riscuotere i doni di un minigioco: ora dopo la chiusura, una volta sola, podio e bonus
+  -- 9) riscuotere i doni di un minigioco: ora dopo la chiusura, una volta sola, podio e bonus.
+  -- Calendario per gruppo (group_games): con scambio il 20/12 e «oggi» 1/12 i giochi vanno dall'8° (3/12) al 25° (20/12).
+  r := r || E'\n9z calendario: 18 giochi, dall''8° (3/12) al 25° (20/12): ' || ((select count(*) from public.group_games where group_id = g) = 18 and (select min(game) from public.group_games where group_id = g) = 8 and (select max(day) from public.group_games where group_id = g) = date '2026-12-20');
   perform set_config('giochi.ora_finta', '2026-12-18 12:00:00+01', true);
   insert into public.game_runs (group_id, member_id, game, tentativo, seme, started_at, finished_at, score) values
-    (g, m1, 1, 1, 1, '2026-12-16 10:00+01', '2026-12-16 10:01+01', 300),
-    (g, m2, 1, 1, 1, '2026-12-16 11:00+01', '2026-12-16 11:01+01', 200),
-    (g, m3, 1, 1, 1, '2026-12-16 12:00+01', '2026-12-16 12:01+01', 100),
-    (g, m4, 1, 1, 1, '2026-12-16 13:00+01', '2026-12-16 13:01+01', 50);
+    (g, m1, 8, 1, 1, '2026-12-03 10:00+01', '2026-12-03 10:01+01', 300),
+    (g, m2, 8, 1, 1, '2026-12-03 11:00+01', '2026-12-03 11:01+01', 200),
+    (g, m3, 8, 1, 1, '2026-12-03 12:00+01', '2026-12-03 12:01+01', 100),
+    (g, m4, 8, 1, 1, '2026-12-03 13:00+01', '2026-12-03 13:01+01', 50);
   perform set_config('request.jwt.claims', jsonb_build_object('sub', u4)::text, true);
-  j := public.riscuoti_doni(g, 1);
+  j := public.riscuoti_doni(g, 8);
   r := r || E'\n9a il 4° riceve una pallina: ' || ((j ->> 'posizione') = '4' and jsonb_array_length(j -> 'oggetti') = 1 and (j ->> 'bonus') = '0');
   n := (select count(*) from public.albero_oggetti where member_id = m4 and origine = 'gioco');
-  perform public.riscuoti_doni(g, 1);
+  perform public.riscuoti_doni(g, 8);
   r := r || E'\n9b non si riscuote due volte: ' || (n = (select count(*) from public.albero_oggetti where member_id = m4 and origine = 'gioco'));
-  begin perform public.riscuoti_doni(g, 3); msg := 'nessun errore'; exception when others then msg := sqlerrm; end;
+  begin perform public.riscuoti_doni(g, 25); msg := 'nessun errore'; exception when others then msg := sqlerrm; end;
   r := r || E'\n9c un gioco non ancora finito no: ' || (msg like '%non è ancora finito%');
   perform set_config('request.jwt.claims', jsonb_build_object('sub', u1)::text, true);
-  j := public.riscuoti_doni(g, 1);
+  j := public.riscuoti_doni(g, 8);
   r := r || E'\n9d il 1° riceve qualcosa (2 palline, luce o tinsel): ' || ((j ->> 'posizione') = '1' and jsonb_array_length(j -> 'oggetti') in (1, 2));
   r := r || E'\n9e a albero già cresciuto le bonus non servono: ' || ((j ->> 'bonus') = '0');
+  -- il 2° riscuote tutto in un colpo solo: trova il gioco 8, una volta sola
+  perform set_config('request.jwt.claims', jsonb_build_object('sub', u2)::text, true);
+  j := public.riscuoti_tutti_doni(g);
+  r := r || E'\n9g riscuoti_tutti_doni dà il gioco 8 al 2°: ' || (jsonb_array_length(j) = 1 and (j -> 0 ->> 'gioco') = '8' and (j -> 0 ->> 'posizione') = '2');
+  r := r || E'\n9h e la seconda volta non c''è più niente: ' || (jsonb_array_length(public.riscuoti_tutti_doni(g)) = 0);
   perform set_config('request.jwt.claims', jsonb_build_object('sub', gen_random_uuid())::text, true);
-  begin perform public.riscuoti_doni(g, 1); msg := 'nessun errore'; exception when others then msg := sqlerrm; end;
+  begin perform public.riscuoti_doni(g, 8); msg := 'nessun errore'; exception when others then msg := sqlerrm; end;
   r := r || E'\n9f un estraneo no: ' || (msg like '%Non fai parte%');
 
   -- 10) cancellazione del gruppo: sparisce tutto

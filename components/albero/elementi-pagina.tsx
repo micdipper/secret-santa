@@ -4,9 +4,10 @@
 import { motion } from "framer-motion";
 import { useEffect } from "react";
 import { ToppaAvatar, type Look } from "@/components/avatar";
+import { ATTESA_SALUTO_MS } from "@/lib/albero-presenza";
 
 export const MAX_AVATAR = 5; // nella pillola in alto si vedono al massimo 5 avatar; gli altri sono il «+N»
-export const ATTESA_SALUTO = 60; // secondi tra un saluto e il prossimo (uno al minuto, a testa)
+export const ATTESA_SALUTO = ATTESA_SALUTO_MS / 1000; // secondi tra un saluto e il prossimo (uno al minuto, a testa)
 
 // la pillola in alto: chi sta guardando l'albero ADESSO. Al massimo 5 avatar; se sono di più, un cerchio «+N» ne mostra gli altri.
 export function PillolaPresenti({ nomi, look, onClick }: { nomi: string[]; look: (nome: string) => Look | null; onClick: () => void }) {
@@ -16,7 +17,7 @@ export function PillolaPresenti({ nomi, look, onClick }: { nomi: string[]; look:
     <button onClick={onClick} className="cucitura cliccabile stoffa-chiara relative flex h-14 items-center gap-3 rounded-full px-5" aria-label={`${nomi.length} ${nomi.length === 1 ? "persona sta guardando" : "persone stanno guardando"} l'albero ora: vedi chi c'è`}>
       <span className="flex items-center">
         {visibili.map((p, i) => <span key={p} className={`${i ? "-ml-2" : ""} rounded-full ring-2 ring-[#fbf6ea]`}><ToppaAvatar look={look(p)} dimensione={26} nome={p} /></span>)}
-        {altri > 0 && <span className="-ml-2 flex size-[26px] items-center justify-center rounded-full bg-vermiglio text-[11px] leading-none font-bold text-crema ring-2 ring-[#fbf6ea]">+{altri}</span>}
+        {altri > 0 && <span className="-ml-2 flex h-7 min-w-7 items-center justify-center rounded-full bg-vermiglio px-1 text-[14px] leading-none font-bold text-crema ring-2 ring-[#fbf6ea]">+{altri}</span>}
       </span>
       <span className="relative flex items-baseline gap-1.5 leading-none">
         <span className="text-[18px] font-bold">{nomi.length}</span>
