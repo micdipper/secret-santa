@@ -2,7 +2,9 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { GIOCHI, REGOLE_SERVER, TENTATIVI } from "../../lib/giochi/elenco";
 import { admin, come, comeAlle, giorno, gruppoConMembri, idMembroDi, nuovoUtente, orario, piuSecondi } from "./aiuti";
 
-// Il gioco n (1..5) è aperto nel giorno (scambio − (5 − n)): il 1 a T−4, il 5 il giorno dello scambio.
+// Dal 4/12 i giochi sono 25 (calendario per gruppo, public.group_games): il gioco k è aperto nel giorno (scambio − (25 − k)).
+// Qui sotto "gioco" è l'ORDINALE 1..5 degli ultimi cinque (21-25 nel database): il 1 (= 21) a T−4, il 5 (= 25) il giorno dello scambio.
+const N = (gioco: number) => 20 + gioco;
 const gruppoGiochi = (n = 4) => {
   const g = gruppoConMembri(n);
   const scambio = giorno(30);
@@ -13,7 +15,7 @@ const gruppoGiochi = (n = 4) => {
 type G = ReturnType<typeof gruppoGiochi>;
 
 const inizia = (g: G, utente: string | null, gioco: number, ora: string) =>
-  comeAlle(ora, utente, `select public.start_game_run('${g.gruppo}', ${gioco})`);
+  comeAlle(ora, utente, `select public.start_game_run('${g.gruppo}', ${N(gioco)})`);
 const finisci = (utente: string | null, partita: string, punti: number | null, ora: string, stats = "null") =>
   comeAlle(ora, utente, `select public.finish_game_run('${partita}', ${punti === null ? "null" : punti}, ${stats})`);
 const idPartita = (r: { out: string }) => (JSON.parse(r.out) as { id: string }).id;
@@ -43,24 +45,40 @@ describe("manutenzione: l'interruttore blocca ogni partita", () => {
 });
 
 describe("i giochi esistono solo con la data giusta", () => {
-  it("un gruppo senza data, o con lo scambio a meno di 6 giorni, non ha i giochi", () => {
+  it("un gruppo senza data non ha i giochi", () => {
     const g = gruppoConMembri(3);
     expect(admin(`select exchange_date is null from public.groups where id='${g.gruppo}'`)).toBe("t");
-    expect(come(g.utenti[1], `select public.start_game_run('${g.gruppo}', 1)`).err).toContain("non ha i giochi");
-    admin(`update public.groups set exchange_date = '${giorno(5)}' where id='${g.gruppo}'`);
-    expect(come(g.utenti[1], `select public.start_game_run('${g.gruppo}', 1)`).err).toContain("non ha i giochi");
+    expect(come(g.utenti[1], `select public.start_game_run('${g.gruppo}', 21)`).err).toContain("non ha i giochi");
     expect(JSON.parse(come(g.utenti[1], `select public.get_giochi('${g.gruppo}')`).out)).toMatchObject({ attivi: false, giochi: [] });
   });
-  it("il numero del gioco deve essere da 1 a 5", () => {
+  it("con lo scambio vicino il calendario ha solo i giochi che cadono da dopodomani in poi (ultimi giorni)", () => {
+    const g = gruppoConMembri(3);
+    admin(`update public.groups set exchange_date = '${giorno(1)}' where id='${g.gruppo}'`);
+    expect(JSON.parse(come(g.utenti[1], `select public.get_giochi('${g.gruppo}')`).out)).toMatchObject({ attivi: false, giochi: [] });
+    admin(`update public.groups set exchange_date = '${giorno(5)}' where id='${g.gruppo}'`);
+    const r = JSON.parse(come(g.utenti[1], `select public.get_giochi('${g.gruppo}')`).out);
+    expect(r.attivi).toBe(true);
+    expect((r.giochi as { n: number }[]).map((x) => x.n)).toEqual([22, 23, 24, 25]);
+    expect(come(g.utenti[1], `select public.start_game_run('${g.gruppo}', 21)`).err).toContain("non ha i giochi");
+  });
+  it("con lo scambio a 26 giorni o più ci sono tutti i 25 giochi, uno al giorno", () => {
+    const g = gruppoConMembri(3);
+    admin(`update public.groups set exchange_date = '${giorno(26)}' where id='${g.gruppo}'`);
+    const r = JSON.parse(come(g.utenti[1], `select public.get_giochi('${g.gruppo}')`).out);
+    expect((r.giochi as { n: number }[]).map((x) => x.n)).toEqual(Array.from({ length: 25 }, (_, i) => i + 1));
+  });
+  it("il numero del gioco deve essere da 1 a 25", () => {
     const g = gruppoGiochi(3);
-    for (const n of [0, 6, -1]) expect(inizia(g, g.utenti[1], n, g.mezzogiorno(1)).err, `gioco ${n}`).toContain("non ha i giochi");
+    for (const n of [0, 26, -1]) expect(come(g.utenti[1], `select public.start_game_run('${g.gruppo}', ${n})`).err, `gioco ${n}`).toContain("non ha i giochi");
   });
 });
 
 describe("get_giochi: il calendario", () => {
   it("prima di T−4 sono tutti bloccati, poi si aprono uno al giorno", () => {
     const g = gruppoGiochi(3);
-    const stati = (ora: string) => (JSON.parse(comeAlle(ora, g.utenti[1], `select public.get_giochi('${g.gruppo}')`).out).giochi as { n: number; stato: string }[]).map((x) => x.stato);
+    const tutti = (ora: string) => JSON.parse(comeAlle(ora, g.utenti[1], `select public.get_giochi('${g.gruppo}')`).out).giochi as { n: number; stato: string }[];
+    const stati = (ora: string) => tutti(ora).filter((x) => x.n >= 21).map((x) => x.stato); // gli ultimi cinque
+    expect(tutti(orario(giorno(1))).map((x) => x.stato)).toEqual(Array(25).fill("bloccato"));
     expect(stati(orario(giorno(1)))).toEqual(["bloccato", "bloccato", "bloccato", "bloccato", "bloccato"]);
     expect(stati(g.mezzogiorno(1))).toEqual(["aperto", "bloccato", "bloccato", "bloccato", "bloccato"]);
     expect(stati(g.mezzogiorno(3))).toEqual(["chiuso", "chiuso", "aperto", "bloccato", "bloccato"]);
@@ -69,7 +87,7 @@ describe("get_giochi: il calendario", () => {
   });
   it("la finestra di un gioco va dalla mezzanotte alla mezzanotte di Roma", () => {
     const g = gruppoGiochi(3);
-    const stato1 = (ora: string) => (JSON.parse(comeAlle(ora, g.utenti[1], `select public.get_giochi('${g.gruppo}')`).out).giochi as { stato: string }[])[0].stato;
+    const stato1 = (ora: string) => (JSON.parse(comeAlle(ora, g.utenti[1], `select public.get_giochi('${g.gruppo}')`).out).giochi as { n: number; stato: string }[]).find((x) => x.n === 21)!.stato;
     expect(stato1(piuSecondi(g.apre(1), -1))).toBe("bloccato");
     expect(stato1(g.apre(1))).toBe("aperto");
     expect(stato1(piuSecondi(g.apre(2), -1))).toBe("aperto");
@@ -85,8 +103,9 @@ describe("get_giochi: il calendario", () => {
     gioca(g, g.utenti[1], 1, 20, 1000);
     const r = JSON.parse(comeAlle(g.mezzogiorno(1), g.utenti[1], `select public.get_giochi('${g.gruppo}')`).out);
     expect(r.mio_member_id).toBe(idMembroDi(g.gruppo, g.utenti[1]));
-    expect(r.giochi[0].miei_tentativi).toBe(1);
-    expect(r.giochi[1].miei_tentativi).toBe(0);
+    const miei = (n: number) => (r.giochi as { n: number; miei_tentativi: number }[]).find((x) => x.n === n)!.miei_tentativi;
+    expect(miei(21)).toBe(1);
+    expect(miei(22)).toBe(0);
   });
 });
 
@@ -209,15 +228,15 @@ describe("finish_game_run: punteggio valido o no", () => {
 
 describe("le regole del sito e quelle del database coincidono", () => {
   it("i limiti di ogni gioco in lib/giochi/elenco.ts sono identici a private.regole_gioco", () => {
-    for (const n of [1, 2, 3, 4, 5]) {
+    for (const n of Array.from({ length: 25 }, (_, i) => i + 1)) {
       const r = REGOLE_SERVER[n];
       expect(admin(`select durata_min||'|'||durata_max||'|'||score_max||'|'||punti_al_secondo from private.regole_gioco(${n})`), `gioco ${n}`).toBe(
         `${r.durataMin}|${r.durataMax}|${r.scoreMax}|${r.puntiAlSecondo}`,
       );
     }
   });
-  it("un gioco numero 0 o 6 non ha regole nel database", () => {
-    for (const n of [0, 6]) expect(admin(`select count(*) from private.regole_gioco(${n})`)).toBe("0");
+  it("un gioco numero 0 o 26 non ha regole nel database", () => {
+    for (const n of [0, 26]) expect(admin(`select count(*) from private.regole_gioco(${n})`)).toBe("0");
   });
   it("il numero di tentativi del sito è quello del database (3)", () => {
     expect(TENTATIVI).toBe(3);
@@ -258,7 +277,7 @@ describe("regole dei 5 giochi (durata minima e massima, punteggio massimo, punti
 
 describe("vincitore e premio (dopo la chiusura del gioco)", () => {
   const vincitore = (g: G, gioco: number, ora: string) =>
-    (JSON.parse(comeAlle(ora, g.utenti[1], `select public.get_giochi('${g.gruppo}')`).out).giochi as { n: number; deciso: boolean; vincitore_member_id: string | null }[]).find((x) => x.n === gioco)!;
+    (JSON.parse(comeAlle(ora, g.utenti[1], `select public.get_giochi('${g.gruppo}')`).out).giochi as { n: number; deciso: boolean; vincitore_member_id: string | null }[]).find((x) => x.n === N(gioco))!;
 
   it("finché il gioco è aperto nessuno ha vinto", () => {
     const g = gruppoGiochi(3);
@@ -312,14 +331,14 @@ describe("vincitore e premio (dopo la chiusura del gioco)", () => {
     expect(doni(g.utenti[2])).not.toContain("neon");
     expect(admin(`select count(*) from private.regali_vinti where user_id='${g.utenti[1]}' and regalo='neon'`)).toBe("1");
   });
-  it("ogni gioco ha il suo dono: neon, pazzo, godo, cornici, cowboy (il dono arriva quando il gioco è chiuso e deciso)", () => {
+  it("ogni gioco ha il suo dono: neon, pazzo, regalo, cornici, cowboy (il dono arriva quando il gioco è chiuso e deciso)", () => {
     const g = gruppoGiochi(2);
     for (let gioco = 1; gioco <= 5; gioco++) gioca(g, g.utenti[1], gioco, 20, 100);
     const doni = (ora: string) =>
-      comeAlle(ora, g.utenti[1], `select coalesce(string_agg(x, ',' order by x), '') from unnest(public.my_unlocked_accessories()) x where x in ('neon','pazzo','godo','cornici','cowboy')`).out;
+      comeAlle(ora, g.utenti[1], `select coalesce(string_agg(x, ',' order by x), '') from unnest(public.my_unlocked_accessories()) x where x in ('neon','pazzo','regalo','cornici','cowboy')`).out;
     // l'ultimo gioco chiude a mezzanotte dello scambio: alle 23:00 non è ancora deciso
-    expect(doni(orario(g.scambio, "23:00:00"))).toBe("cornici,godo,neon,pazzo");
-    expect(doni(orario(admin(`select ('${g.scambio}'::date + 1)::text`), "01:00:00"))).toBe("cornici,cowboy,godo,neon,pazzo");
+    expect(doni(orario(g.scambio, "23:00:00"))).toBe("cornici,neon,pazzo,regalo");
+    expect(doni(orario(admin(`select ('${g.scambio}'::date + 1)::text`), "01:00:00"))).toBe("cornici,cowboy,neon,pazzo,regalo");
   });
 });
 

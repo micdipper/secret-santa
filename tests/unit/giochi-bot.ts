@@ -108,10 +108,10 @@ const botNeve: Bot = (s: StatoNeve, m, caso, bravura) => {
 };
 
 const BOT: Record<string, Bot> = { neve: botNeve, palline: botPalline, campanelli: botCampanelli, regali: botRegali, slitta: botSlitta };
-const nomeBot = (n: number) => ["palline", "campanelli", "regali", "slitta", "neve"][n - 1];
+const nomeBot = (n: number) => ["palline", "campanelli", "regali", "slitta", "neve"][n - 21];
 
 export function partita(n: number, seme: number, mondo: Mondo, bravura: number) {
-  const { gioco } = GIOCHI[n - 1];
+  const { gioco } = GIOCHI.find((g) => g.n === n)!; // i 5 giochi di prima sono ora il 21-25
   const bot = BOT[nomeBot(n)];
   const s = gioco.crea(seme, mondo);
   const caso = casuale(seme ^ 0x5bd1e995);

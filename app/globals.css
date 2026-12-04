@@ -23,6 +23,13 @@
 
 html {
   background: var(--color-abete-scuro);
+  /* Niente "tira giù per ricaricare" né rimbalzo della pagina (Chrome Android, Safari iOS 16+):
+     un dito che scende durante un gioco, una bacheca o un cassetto non deve mai ricaricare la pagina.
+     Lo scorrimento normale resta uguale. */
+  overscroll-behavior: none;
+}
+body {
+  overscroll-behavior: none;
 }
 
 body {
@@ -333,6 +340,21 @@ textarea {
 @media (prefers-reduced-motion: reduce) {
   .esplosione { animation: none; }
 }
+/* lucine del maglione e della cornice (premi dei giochi): si accendono a turno */
+@keyframes lucina {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+.lucina { animation: lucina 1.4s ease-in-out infinite; }
+/* brina sui capelli: i cristalli brillano */
+@keyframes brina {
+  0%, 100% { opacity: 0.25; }
+  50% { opacity: 1; }
+}
+.brina path { animation: brina 2.2s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .lucina, .brina path { animation: none; }
+}
 /* cartellino del lupetto "da portare indietro" che dondola */
 @keyframes cartellino {
   0%, 100% { transform: rotate(-8deg); }
@@ -584,3 +606,14 @@ textarea {
 }
 .ss-scribble::after { background: var(--accent); }
 .ss-scribble--sottolineato::after { bottom: -5px; height: 9px; }
+
+/* Liste a scorrimento dentro riquadri e pop-up: i bordi sfumano (niente tagli netti). Mettere un po' di margine interno
+   (pt/pb o px) così la prima e l'ultima voce, a riposo, restano ben visibili. */
+.sfuma-v {
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 20px, #000 calc(100% - 32px), transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 20px, #000 calc(100% - 32px), transparent 100%);
+}
+.sfuma-o {
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 16px, #000 calc(100% - 24px), transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0, #000 16px, #000 calc(100% - 24px), transparent 100%);
+}

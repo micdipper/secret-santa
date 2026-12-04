@@ -3,8 +3,10 @@
 // Sala prove: la card "Il tuo regalo è per…" con l'occhio e il pop-up delle novità del sito (non si salva niente).
 import { useState } from "react";
 import { CardRegalo } from "@/components/card-regalo";
+import { Scribble } from "@/components/carta";
+import { ToppaAvatar } from "@/components/avatar";
 import { NovitaSito } from "@/components/novita-sito";
-import { Tasto, TastoLink, TestataInterna, TitoloRiquadro } from "@/components/ui";
+import { Tasto, TastoLink, TestataInterna } from "@/components/ui";
 
 export default function ProvaAggiornamenti() {
   const [giro, setGiro] = useState(0);
@@ -19,17 +21,15 @@ export default function ProvaAggiornamenti() {
       />
       <CardRegalo
         groupId="prova"
-        fronte={
-          <>
-            <p className="text-sm text-inchiostro/70">Il tuo regalo è per</p>
-            <TitoloRiquadro className="mt-3">Giulia Rossi</TitoloRiquadro>
-          </>
-        }
-        nota={<p>Acqua in bocca! Budget 20 €.</p>}
+        toppa={<ToppaAvatar look={null} nome="Giulia Rossi" />}
+        titolo={<Scribble tipo="sottolineato">Giulia Rossi</Scribble>}
         azioni={
-          <TastoLink href="/prova-busta" tipo="secondario" className="mt-5">
-            Rivedi la sua card
-          </TastoLink>
+          <>
+            <TastoLink href="/prove/aggiornamenti">Guarda la sua bacheca</TastoLink>
+            <TastoLink href="/prova-busta" tipo="secondario" className="mt-3">
+              Rivedi la sua card
+            </TastoLink>
+          </>
         }
       />
       <Tasto tipo="secondario" className="mt-6" onClick={() => setGiro((g) => g + 1)}>

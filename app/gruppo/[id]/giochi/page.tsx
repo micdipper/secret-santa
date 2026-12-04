@@ -3,10 +3,12 @@
 import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AnnunciVincitori } from "@/components/giochi/annuncio";
-import { Benvenuto, Calendario, type Finestra } from "@/components/giochi/calendario";
+import { Benvenuto, type Finestra } from "@/components/giochi/calendario";
+import { CalendarioAvvento, type GiornoAvvento } from "@/components/giochi/calendario-avvento";
+import { infoGioco } from "@/lib/giochi/elenco";
 import { Feltro, TestataInterna, TitoloRiquadro } from "@/components/ui";
 import { caricaGiochi, caricaPersone, finestreDa, vittorieDa } from "@/lib/giochi/dati";
-import { aperturaCalendario, benvenutoVisto, giorniAlloScambio, NUMERO_GIOCHI, segnaBenvenuto } from "@/lib/giochi/avvento";
+import { aperturaCalendario, benvenutoVisto, giorniAlloScambio, GIORNI_MINIMI_GIOCHI, GIORNO, segnaBenvenuto } from "@/lib/giochi/avvento";
 import { durataBreve, scartoDa, statoDa, useOraServer } from "@/lib/giochi/ora";
 import { clientSoloBrowser } from "@/lib/supabase/client";
 
@@ -58,7 +60,7 @@ export default function PaginaCalendario() {
 
   // benvenuto: la prima volta che si apre il calendario (una volta per gruppo, ricordato nel telefono)
   const [benvenuto, setBenvenuto] = useState(false);
-  const apertura = dati?.attivi && dati.finestre.length === NUMERO_GIOCHI ? aperturaCalendario(dati.finestre[0].apre) : null;
+  const apertura = dati?.attivi && dati.finestre.length > 0 ? aperturaCalendario(dati.finestre[0].apre) : null;
   const aperto = apertura !== null && ora >= apertura;
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- memoria del telefono (solo nel browser)
@@ -66,6 +68,20 @@ export default function PaginaCalendario() {
   }, [aperto, id]);
 
   if (!dati || !ora) return <main className="flex-1" />;
+  // un giorno del calendario per ogni gioco: stato dall'orologio del server, esito da come è andata a chi guarda
+  const giorni: GiornoAvvento[] = dati.finestre.map((f) => {
+    const s = statoDa(f.apre, f.chiude, ora);
+    return {
+      n: f.n,
+      data: f.apre,
+      tra: Math.max(1, Math.ceil((f.apre - ora) / GIORNO)),
+      stato: s === "chiuso" ? "passato" : s === "aperto" ? "oggi" : "futuro",
+      nome: infoGioco(f.n)?.nome ?? `Gioco ${f.n}`,
+      vincitore: f.vincitore?.nome ?? null,
+      esito: f.vincitore?.mio ? "vinto" : f.mieiTentativi > 0 ? "perso" : "neutro",
+      href: `/gruppo/${id}/giochi/${f.n}`,
+    };
+  });
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col px-5 pb-16">
       <TestataInterna
@@ -77,12 +93,12 @@ export default function PaginaCalendario() {
       />
       <div className="mt-6">
         {dati.attivi && aperto ? (
-          <Calendario finestre={dati.finestre} ora={ora} href={(n) => `/gruppo/${id}/giochi/${n}`} gruppo={id} />
+          <CalendarioAvvento giorni={giorni} gruppo={id} />
         ) : dati.attivi && apertura !== null ? (
           <Feltro>
             <TitoloRiquadro>Non è ancora il momento</TitoloRiquadro>
             <p className="mt-2">
-              Ripassa tra qualche giorno: il calendario si sblocca 5 giorni prima dello scambio, cioè tra {durataBreve(apertura - ora)}.
+              Ripassa tra qualche giorno: il calendario si apre tra {durataBreve(apertura - ora)}.
             </p>
           </Feltro>
         ) : (
@@ -90,8 +106,8 @@ export default function PaginaCalendario() {
             <TitoloRiquadro>{conData ? "Niente giochi per questo gruppo" : "Non è ancora il momento"}</TitoloRiquadro>
             <p className="mt-2">
               {conData
-                ? "I giochi partono solo se, quando si fissa la data dello scambio, mancano almeno 6 giorni."
-                : "Ripassa tra qualche giorno: i giochi si sbloccano quando l'organizzatore sceglie il giorno dello scambio (almeno 6 giorni prima)."}
+                ? `Per avere tutti i giochi, quando si fissa la data dello scambio devono mancare almeno ${GIORNI_MINIMI_GIOCHI} giorni.`
+                : `Ripassa tra qualche giorno: i giochi si sbloccano quando l'organizzatore sceglie il giorno dello scambio (con almeno ${GIORNI_MINIMI_GIOCHI} giorni di anticipo ci sono tutti).`}
             </p>
           </Feltro>
         )}
@@ -100,7 +116,7 @@ export default function PaginaCalendario() {
       {!benvenuto && <AnnunciVincitori gruppo={id} vittorie={vittorieDa(dati.finestre)} />}
       {aperto && (
         <Benvenuto
-          giorni={giorniAlloScambio(dati.finestre[4].apre, ora)}
+          giorni={giorniAlloScambio(dati.finestre[dati.finestre.length - 1].apre, ora)}
           aperto={benvenuto}
           onChiudi={() => {
             segnaBenvenuto(id);

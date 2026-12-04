@@ -4,7 +4,8 @@ import confetti from "canvas-confetti";
 import { AnimatePresence, motion } from "framer-motion";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
-import { ACCESSORI, Avatar, CAPELLI_PAZZO, CAPELLI_SUPER, COLORE_NEON, COLORE_OLOGRAFICO, MAGLIONE_GODO, normalizzaLook, type Look } from "@/components/avatar";
+import { ACCESSORI, lookConDono, normalizzaLook, type Look } from "@/components/avatar";
+import { ImmagineDono } from "@/components/dono";
 import { Tasto, TitoloRiquadro } from "@/components/ui";
 import { clientSoloBrowser } from "@/lib/supabase/client";
 import { suoni } from "@/lib/suoni";
@@ -20,6 +21,20 @@ const NOMI: Record<string, string> = {
   godo: "Maglione GODO",
   cowboy: "Cappello da cowboy",
   natale: "Cappello di Natale",
+  brina: "Capelli brina",
+  lucine: "Maglione con le lucine",
+  cornice_lucine: "Cornice di lucine",
+  cornice_caramelle: "Cornice a caramelle",
+  bigodini: "Taglio Bigodini",
+  baffi_panna: "Baffi di panna",
+  palline: "Maglione con le palline",
+  zenzero: "Maglione omino di zenzero",
+  trecce: "Maglione a trecce",
+  card_nordica: "Card nordica",
+  card_vintage: "Card vintage",
+  card_olografica: "Card olografica",
+  simbolo_extra: "Un simbolo personale in più",
+  parola_extra: "Una parola personale in più",
 };
 
 // Le altre parti del sito possono chiedere un controllo subito (es. dopo aver attaccato qualcosa)
@@ -75,16 +90,8 @@ export function AvvisoPremi() {
     } catch {}
     const { data: prof } = await supabase.from("profiles").select("look").eq("user_id", uid).maybeSingle();
     const base = normalizzaLook(prof?.look, uid);
-    const anteprime: Record<string, Partial<Look>> = {
-      super: { capelli: CAPELLI_SUPER, accessori: [] },
-      pazzo: { capelli: CAPELLI_PAZZO, accessori: [] },
-      olografico: { coloreCapelli: COLORE_OLOGRAFICO, accessori: [] },
-      neon: { coloreCapelli: COLORE_NEON, accessori: [] },
-      godo: { maglione: MAGLIONE_GODO, accessori: [] },
-      cuciture: { cucitura: 1, accessori: [] },
-      cornici: { cucitura: 2, accessori: [] },
-    };
-    const look: Look = { ...base, ...(anteprime[nuovo] ?? { accessori: [nuovo] }) };
+    // solo il dono, senza gli altri accessori: si vede bene cosa è arrivato
+    const look: Look = lookConDono({ ...base, accessori: [] }, nuovo);
     setPremio({ id: nuovo, look });
     suoni.fanfara();
     confetti({ particleCount: 90, spread: 80, origin: { y: 0.4 }, colors: ["#e5481e", "#e9a81c", "#f3e8cf", "#2c4a32"], zIndex: 80 });
@@ -129,9 +136,9 @@ export function AvvisoPremi() {
             <div className="relative">
               <p className="text-sm text-inchiostro/70">Hai ricevuto un dono!</p>
               <TitoloRiquadro className="mt-1">{NOMI[premio.id] ?? "Un dono"}</TitoloRiquadro>
-              <span className="toppa mx-auto mt-4 size-32 overflow-hidden">
-                <Avatar look={premio.look} className="relative top-[8%] h-full w-full" titolo="Il tuo personaggio col dono" />
-              </span>
+              <div className="mt-4">
+                <ImmagineDono dono={premio.id} look={premio.look} />
+              </div>
               <Tasto
                 className="mt-6"
                 onClick={() => {

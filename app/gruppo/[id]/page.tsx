@@ -1,3 +1,5 @@
+import AlberoGira from "@/components/albero/albero-gira";
+import { PIANI } from "@/lib/albero";
 import { CardRegalo } from "@/components/card-regalo";
 import Link from "next/link";
 import { PallinaCheDondola } from "@/components/pallina-che-dondola";
@@ -7,6 +9,8 @@ import { SceltaDestinatario } from "@/components/scelta-destinatario";
 import { Countdown, KnitBand, RubberStamp, Scribble, Segno } from "@/components/carta";
 import { FeedGruppo } from "@/components/feed-gruppo";
 import { AvvisoSblocchi } from "@/components/avviso-sblocchi";
+import { AvvisoNuoviGiochi } from "@/components/avviso-nuovi-giochi";
+import { giochiPersiDa, NUMERO_GIOCHI } from "@/lib/giochi/avvento";
 import type { Profilo } from "@/lib/totem";
 import { EtichettaStoffa, Feltro, FrecciaAvanti, Icone, TastoLink, TitoloRiquadro } from "@/components/ui";
 import { dataBreve, giornoPrima, giorniMancanti } from "@/lib/date";
@@ -24,7 +28,7 @@ export default async function PaginaGruppo({ params }: { params: Promise<{ id: s
 
   // Tutto in una volta sola: le regole del database mostrano solo i dati dei miei gruppi
   // (i personaggi di chi è entrato, i totem del sondaggio, la disponibilità e SOLO il mio abbinamento).
-  const [{ data: gruppo }, { data: membriDati }, { data: profili }, { data: risultati }, { data: nomiTotem }, { data: disp }, { data: abbinamento }] = await Promise.all([
+  const [{ data: gruppo }, { data: membriDati }, { data: profili }, { data: risultati }, { data: nomiTotem }, { data: disp }, { data: abbinamento }, { data: dataBloccata }] = await Promise.all([
     supabase.from("groups").select("id, name, budget_eur, exchange_date, theme, status, organizer_id, quiz_salvato_at, giochi_attivi, giorni_proposti, estrazione_fatta").eq("id", id).maybeSingle(),
     supabase.from("group_members").select("id, display_name, user_id, envelope_opened_at").eq("group_id", id).order("display_name"),
     supabase.from("profiles").select("user_id, look"),
@@ -32,6 +36,7 @@ export default async function PaginaGruppo({ params }: { params: Promise<{ id: s
     supabase.from("quiz_totems").select("profilo, nome, immagine").eq("group_id", id),
     supabase.from("disponibilita").select("member_id, giorni").eq("group_id", id),
     supabase.from("assignments").select("receiver_member_id").eq("group_id", id).maybeSingle(),
+    supabase.rpc("data_bloccata", { p_group: id }),
   ]);
   if (!gruppo) return null; // non è un mio gruppo: ci pensa il layout
 
@@ -45,11 +50,18 @@ export default async function PaginaGruppo({ params }: { params: Promise<{ id: s
   };
   const io = membri.find((m) => m.user_id === userId);
   const organizzatore = gruppo.organizer_id === userId;
+  // l'albero del gruppo: solo lo stato per la scheda (chiude il giro in una chiamata sola)
+  const { data: alb } = io ? await supabase.rpc("get_albero", { p_group: id }) : { data: null };
+  const albero = alb?.albero as { sbloccato: boolean; crescita: number; finito: boolean } | undefined;
+  const mancanoAlbero = ((alb?.mancano as string[] | undefined) ?? []).length;
+  const pianiAlbero = albero?.sbloccato ? Math.max(0, Math.min(PIANI, Math.floor(albero.crescita * PIANI + 1e-9))) : 0;
   const entrati = membri.filter((m) => m.user_id).length;
   const giorni = giorniMancanti(gruppo.exchange_date);
-  // Santa Chat: si apre quando TUTTI hanno aperto la busta. Giochi: il calendario si apre a T−5, se il gruppo li ha.
+  // Santa Chat: si apre quando TUTTI hanno aperto la busta. Giochi: il calendario si apre 25 giorni prima, se il gruppo li ha.
   const chatAperta = gruppo.status !== "aperto" && membri.every((m) => m.envelope_opened_at);
-  const giochiAperti = gruppo.giochi_attivi && giorni !== null && giorni <= 5 && giorni >= -1; // il calendario si apre a T−5
+  const giochiAperti = gruppo.giochi_attivi && giorni !== null && giorni <= NUMERO_GIOCHI; // il calendario si apre 25 giorni prima dello scambio
+  // data ancora modificabile (non è iniziato nessun gioco) e giochi persi con questa data: pop-up "nuovi giochi"
+  const giochiPersi = giorni !== null && dataBloccata !== true ? giochiPersiDa(giorni) : 0;
 
   // A che punto è il gruppo (riquadro dell'organizzatore, in alto)
   const mancanti = membri.filter((m) => !m.user_id);
@@ -75,13 +87,11 @@ export default async function PaginaGruppo({ params }: { params: Promise<{ id: s
     ? "Si sbloccano quando c'è la data dello scambio"
     : !gruppo.giochi_attivi
       ? "Niente giochi: lo scambio è troppo vicino"
-      : giorni! > 5
-        ? `Il calendario si apre ${dataBreve(giornoPrima(gruppo.exchange_date, 5))}`
-        : giorni! < 0
-          ? "Finiti: guarda chi ha vinto"
-          : giorni === 5
-            ? "Il calendario è aperto!"
-            : "Oggi c'è un regalo da scartare";
+      : giorni! > NUMERO_GIOCHI
+        ? `Il calendario si apre ${dataBreve(giornoPrima(gruppo.exchange_date, NUMERO_GIOCHI))}`
+        : giorni === NUMERO_GIOCHI
+          ? "Il calendario è aperto!"
+          : "Un regalo da scartare ogni giorno";
 
   const riquadroOrganizzatore = (
     <Feltro className="mt-6">
@@ -166,33 +176,13 @@ export default async function PaginaGruppo({ params }: { params: Promise<{ id: s
       ) : destinatario ? (
         <CardRegalo
           groupId={id}
-          fronte={
-            <>
-              <RubberStamp giro="Busta aperta ✦ acqua in bocca ✦" parola="Aperta" className="timbro-entra absolute -top-8 -right-3 !size-24" />
-              <p className="text-sm text-inchiostro/70">Il tuo regalo è per</p>
-              <div className="mt-3 flex items-center gap-4 pr-12">
-                <ToppaAvatar look={look(destinatario)} nome={destinatario.display_name} />
-                <TitoloRiquadro>
-                  <Scribble tipo="sottolineato">{destinatario.display_name}</Scribble>
-                </TitoloRiquadro>
-              </div>
-            </>
-          }
-          nota={
-            <>
-              <p>
-                Acqua in bocca!
-                {gruppo.budget_eur !== null && ` Budget ${gruppo.budget_eur} €`}
-                {gruppo.exchange_date && `, scambio ${dataBreve(gruppo.exchange_date)}`}
-                {gruppo.budget_eur !== null || gruppo.exchange_date ? "." : ""}
-              </p>
-            </>
-          }
+          stile={look(destinatario)?.card ?? "classica"}
+          timbro={<RubberStamp giro="Busta aperta ✦ acqua in bocca ✦" parola="Aperta" className="timbro-entra absolute -top-8 -right-3 !size-24" />}
+          toppa={<ToppaAvatar look={look(destinatario)} nome={destinatario.display_name} />}
+          titolo={<Scribble tipo="sottolineato">{destinatario.display_name}</Scribble>}
           azioni={
             <>
-              <TastoLink href={`/gruppo/${id}/bacheca/${destinatario.id}`} className="mt-5">
-                Guarda la sua bacheca
-              </TastoLink>
+              <TastoLink href={`/gruppo/${id}/bacheca/${destinatario.id}`}>Guarda la sua bacheca</TastoLink>
               <TastoLink href={`/gruppo/${id}/biglietto`} tipo="secondario" className="mt-3">
                 Rivedi la sua card
               </TastoLink>
@@ -256,6 +246,22 @@ export default async function PaginaGruppo({ params }: { params: Promise<{ id: s
             <FrecciaAvanti />
           </Link>
 
+          {/* 3bis. L'albero del gruppo: una piantina che cresce con le annaffiate di tutti */}
+          {albero && (
+            <Link href={`/gruppo/${id}/albero`} className="feltro cliccabile mt-4 flex items-center gap-4 p-4 pl-5">
+              <span className="relative w-20 flex-none" aria-hidden="true">
+                <AlberoGira piani={pianiAlbero} ritaglia={Math.max(1, pianiAlbero)} interattivo={false} riduciMovimento />
+              </span>
+              <span className="relative min-w-0 flex-1">
+                <span className="block font-titolo text-lg leading-tight text-abete">L&apos;albero</span>
+                <span className="block text-sm text-inchiostro/70">
+                  {!albero.sbloccato ? `Una piantina che dorme${mancanoAlbero ? `: ne mancano ${mancanoAlbero} a svegliarla` : ""}` : !albero.finito ? "Innaffiala, chissà cosa diventerà" : "È cresciuto: decoralo con i tuoi amici"}
+                </span>
+              </span>
+              <FrecciaAvanti />
+            </Link>
+          )}
+
           {/* 4. Santa Chat e mini giochi, affiancati: quelli non ancora sbloccati sono spenti col lucchetto
                 (si aprono comunque e spiegano quando si sbloccano; allo sblocco compare un avviso) */}
           <div className="mt-8 grid grid-cols-2 gap-4">
@@ -280,6 +286,7 @@ export default async function PaginaGruppo({ params }: { params: Promise<{ id: s
           </section>
 
           <AvvisoSblocchi groupId={id} chatAperta={chatAperta} giochiAperti={giochiAperti} />
+          {gruppo.giochi_attivi && !giochiAperti && <AvvisoNuoviGiochi groupId={id} organizzatore={organizzatore} persi={giochiPersi} />}
         </>
       )}
 
