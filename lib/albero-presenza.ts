@@ -1,7 +1,7 @@
 "use client";
 
 // Chi sta guardando l'albero adesso e i saluti (Realtime di Supabase: presenza + messaggi al volo, niente viene salvato).
-// Il canale ha il nome del gruppo (un codice che non si indovina) e ci passano solo gli id dei membri.
+// Il canale è privato: ci entrano e ci scrivono solo i membri del gruppo (lo controlla il database, vedi `private.canale_albero_ok`).
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { clientSoloBrowser } from "@/lib/supabase/client";
@@ -18,7 +18,7 @@ export function usePresenzaAlbero(groupId: string, io: string, attivo: boolean) 
   useEffect(() => {
     const supabase = clientSoloBrowser();
     if (!attivo || !supabase) return;
-    const ch = supabase.channel(`albero:${groupId}`, { config: { presence: { key: io } } });
+    const ch = supabase.channel(`albero:${groupId}`, { config: { private: true, presence: { key: io } } });
     ch.on("presence", { event: "sync" }, () => {
       const chi = Object.keys(ch.presenceState());
       const nuovi = [io, ...chi.filter((x) => x !== io)]; // io sempre per primo

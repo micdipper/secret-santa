@@ -209,7 +209,7 @@ begin
   perform set_config('request.jwt.claims', jsonb_build_object('sub', u2)::text, true);
   j := public.riscuoti_tutti_doni(g);
   r := r || E'\n9g riscuoti_tutti_doni dà il gioco 8 al 2°: ' || (jsonb_array_length(j) = 1 and (j -> 0 ->> 'gioco') = '8' and (j -> 0 ->> 'posizione') = '2');
-  r := r || E'\n9h e la seconda volta non c''è più niente: ' || (jsonb_array_length(public.riscuoti_tutti_doni(g)) = 0);
+  r := r || E'\n9h la seconda volta lo ridà (l''elenco è completo), senza doppioni: ' || (jsonb_array_length(public.riscuoti_tutti_doni(g)) = 1);
   perform set_config('request.jwt.claims', jsonb_build_object('sub', gen_random_uuid())::text, true);
   begin perform public.riscuoti_doni(g, 8); msg := 'nessun errore'; exception when others then msg := sqlerrm; end;
   r := r || E'\n9f un estraneo no: ' || (msg like '%Non fai parte%');

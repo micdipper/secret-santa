@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ToppaAvatar, lookConDono, type Look } from "@/components/avatar";
 import { DONI_NON_INDOSSABILI, ImmagineDono } from "@/components/dono";
+import { DoniAlbero } from "@/components/giochi/doni-albero";
 import { segnaPremioVisto } from "@/components/avviso-premi";
 import { Tasto, TitoloRiquadro } from "@/components/ui";
 import { infoGioco } from "@/lib/giochi/elenco";
@@ -22,7 +23,7 @@ const segnaVisto = (gruppo: string, n: number) => scrivi(chiave(gruppo), [...new
   Annuncio del vincitore: quando un gioco si chiude e il vincitore è deciso, la prima volta che si apre
   il calendario o la pagina del gioco compare il pop-up col personaggio che indossa il premio, coriandoli e fanfara.
   Gli annunci già visti sono ricordati nel telefono (vincitori-visti:<gruppo>); gruppo = null (sala prove) = non si ricorda niente.
-  Più giochi da annunciare: uno dopo l'altro, dal più vecchio.
+  Più giochi da annunciare: uno dopo l'altro, dal più vecchio. Quando non ce ne sono più, compaiono i doni dell'albero (`DoniAlbero`).
 */
 export function AnnunciVincitori({ gruppo, vittorie, onFinito }: { gruppo: string | null; vittorie: Vittoria[]; onFinito?: () => void }) {
   const router = useRouter();
@@ -55,7 +56,10 @@ export function AnnunciVincitori({ gruppo, vittorie, onFinito }: { gruppo: strin
   }
 
   return (
-    <AnimatePresence>
+    <>
+      {/* finiti gli annunci dei vincitori, i doni per l'albero dei giochi chiusi */}
+      {gruppo && chiusi && !ora && <DoniAlbero gruppo={gruppo} />}
+      <AnimatePresence>
       {ora && info && (
         <motion.div
           key={ora.n}
@@ -119,6 +123,7 @@ export function AnnunciVincitori({ gruppo, vittorie, onFinito }: { gruppo: strin
           </motion.div>
         </motion.div>
       )}
-    </AnimatePresence>
+      </AnimatePresence>
+    </>
   );
 }

@@ -177,6 +177,14 @@ textarea {
   color: var(--color-crema);
   --spessore: #9e2a0b;
 }
+.stoffa-grigia {
+  background-color: #bdb8a9;
+  color: #6b665a;
+  --spessore: #96917f;
+}
+.stoffa-grigia:disabled {
+  opacity: 1;
+}
 .stoffa-chiara {
   background-color: #fbf6ea;
   color: var(--color-abete);

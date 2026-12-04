@@ -8,7 +8,7 @@ import { createPortal } from "react-dom";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import AlberoGira, { ALTEZZA, type Comandi, type Mira, type Toccato, type Tipo } from "@/components/albero/albero-gira";
 import { AvvisoSaluto, BustaSporgente, Mini, PillolaPresenti } from "@/components/albero/elementi-pagina";
-import { AnimazioneAnnaffia, PannelloAnnaffia, PopUpDoni, ALTEZZA_PANNELLO, type Dono } from "@/components/albero/annaffia";
+import { AnimazioneAnnaffia, BarraCrescita, ContaGocce } from "@/components/albero/annaffia";
 import { ApriRegalo, PreparaRegalo } from "@/components/albero/regalo";
 import { ADestinatario, NASCONDI_SCROLL, SceltaFirma } from "@/components/albero/scelte-regalo";
 import { Scatolone, regalabili, voceDaChiave, type Voce } from "@/components/albero/scatolone";
@@ -16,7 +16,7 @@ import { SfondoBaita } from "@/components/albero/sfondo-baita";
 import { ToppaAvatar, type Look } from "@/components/avatar";
 import { PopUp } from "@/components/pop-up";
 import { Tasto, Icone } from "@/components/ui";
-import { POSTI, LUCI, TINSEL, pianiDa, type ColoreLuce, type ColoreTinsel, type Lettera, type Pallina, type Regalo } from "@/lib/albero";
+import { ANNAFFIATE_AL_GIORNO, POSTI, LUCI, TINSEL, pianiDa, type ColoreLuce, type ColoreTinsel, type Lettera, type Pallina, type Regalo } from "@/lib/albero";
 import { usePresenzaAlbero, ATTESA_SALUTO_MS } from "@/lib/albero-presenza";
 import { useBloccaScorrimento } from "@/lib/blocca-scorrimento";
 import { useRiduciMovimento } from "@/lib/movimento";
@@ -59,7 +59,6 @@ export default function AlberoPagina({ groupId, nomeGruppo, io, persone }: { gro
   const [aCui, setACui] = useState<string | null>(null);
   const [testo, setTesto] = useState("");
   const [firmaL, setFirmaL] = useState(false);
-  const [doni, setDoni] = useState<Dono[]>([]);
   const [occupato, setOccupato] = useState(false);
   const [pioggia, setPioggia] = useState(0);
   const [prossimi, setProssimi] = useState<Record<string, number>>({}); // per ognuno: quando posso salutarlo di nuovo (ms)
@@ -92,18 +91,13 @@ export default function AlberoPagina({ groupId, nomeGruppo, io, persone }: { gro
     return data as Dati;
   }, [groupId]);
 
-  // all'apertura: l'albero e i doni dei giochi chiusi (la riscossione è nel database, qui si mostra solo cosa è arrivato)
+  // all'apertura: l'albero; prima si riscuotono i doni dei giochi chiusi (le cose arrivano nello scatolone, le annaffiate bonus nella scorta).
+  // Il pop-up dei doni lo vede la persona nelle pagine dei giochi, qui basta riscuotere in silenzio.
   useEffect(() => {
     let vivo = true;
     (async () => {
-      // i doni si riscuotono sempre, anche se l'albero non è ancora sbloccato (le cose si usano solo a albero cresciuto)
-      const d = await carica();
-      if (!vivo || !d) return;
-      const { data: nuovi } = await clientSoloBrowser().rpc("riscuoti_tutti_doni", { p_group: groupId });
-      if (vivo && Array.isArray(nuovi) && nuovi.length) {
-        setDoni(nuovi as Dono[]);
-        await carica();
-      }
+      await clientSoloBrowser().rpc("riscuoti_tutti_doni", { p_group: groupId });
+      if (vivo) await carica();
     })();
     return () => {
       vivo = false;
@@ -241,6 +235,7 @@ export default function AlberoPagina({ groupId, nomeGruppo, io, persone }: { gro
 
   const { albero } = dati;
   const piani = pianiDa(albero);
+  const restano = Math.max(0, ANNAFFIATE_AL_GIORNO - albero.annaffiate_oggi);
   const n = { palline: mie!.palline.filter(Boolean).length, luci: mie!.luci.filter(Boolean).length, tinsel: mie!.tinsel.filter(Boolean).length };
   const tuttiPresenti = presenti.map((id) => persona(id)).filter(Boolean) as Persona[];
   const nomiPresenti = tuttiPresenti.map((p) => p.nome);
@@ -262,7 +257,6 @@ export default function AlberoPagina({ groupId, nomeGruppo, io, persone }: { gro
           <p className="mt-3 text-[16px] leading-snug">Qui c&apos;è un vasetto con una piantina. Chissà cosa diventerà! Si sveglia quando ci sono tutti nel gruppo (o dopo l&apos;estrazione) e ognuno ha fatto il sondaggio e attaccato qualcosa alla bacheca.</p>
           {dati.mancano.length > 0 && <p className="mt-3 text-[16px] leading-snug">Ci manca: <b>{dati.mancano.join(", ")}</b>.</p>}
         </div>
-        <PopUpDoni doni={doni} finito={false} onChiudi={() => setDoni([])} />
       </main>
     );
   }
@@ -271,7 +265,7 @@ export default function AlberoPagina({ groupId, nomeGruppo, io, persone }: { gro
     <main className={`relative mx-auto h-[100dvh] w-full max-w-md overflow-clip transition-colors duration-500 ${notte ? "bg-[#0d1a11]" : "bg-feltro"}`} style={{ "--testata": "calc(env(safe-area-inset-top) + 80px)" } as React.CSSProperties}>
       <SfondoBaita notte={notte} />
 
-      <div className={`absolute inset-x-0 top-0 flex items-end justify-center ${finito ? "bottom-[104px]" : ""}`} style={finito ? undefined : { bottom: ALTEZZA_PANNELLO - 8 }} onClick={() => sheet && !inVolo && setSheet(false)}>
+      <div className={`absolute inset-x-0 top-0 flex items-end justify-center bottom-[104px]`} onClick={() => sheet && !inVolo && setSheet(false)}>
         <div className="relative" style={{ height: "min(calc((100dvh - 230px) * 1.2), calc((100% - var(--testata) - 8px) / 0.955), calc(100vw * 1.32))" }}>
           <AlberoGira adatta altezza="100%" piani={piani} decorazioni={finito ? decorazioni : undefined} notte={notte} posti={inVolo} mie={mie} evidenziaMie={mieEvidenti} lettere={finito ? vista.lettere : undefined} regali={finito ? vista.regali : undefined} evidenzia={mira} onTocca={tocca} riduciMovimento={fermo} registraComandi={(c) => (comandi.current = c)} />
           {!finito && (
@@ -284,9 +278,16 @@ export default function AlberoPagina({ groupId, nomeGruppo, io, persone }: { gro
 
       <header className="absolute inset-x-0 top-0 z-20 flex items-center justify-between px-5" style={{ paddingTop: "calc(env(safe-area-inset-top) + 24px)" }}>
         <Link href={`/gruppo/${groupId}`} aria-label={`Torna a ${nomeGruppo}`} className="tasto-tondo cucitura cliccabile stoffa-chiara">{Icone.indietro}</Link>
-        <PillolaPresenti nomi={nomiPresenti} look={lookDi} onClick={() => setPresentiAperto(true)} />
+        {finito ? <PillolaPresenti nomi={nomiPresenti} look={lookDi} onClick={() => setPresentiAperto(true)} /> : <BarraCrescita crescita={albero.crescita} />}
         <span className="size-14" aria-hidden="true" />
       </header>
+
+      {!finito && (
+        <div className="absolute top-[100px] left-5 z-20 flex flex-col items-start gap-2">
+          <ContaGocce n={restano} etichetta={`Annaffiate di oggi: ne restano ${restano} su 2`} />
+          <ContaGocce n={albero.bonus_annaffiate} oro etichetta={`Annaffiate bonus dei giochi: ${albero.bonus_annaffiate}`} />
+        </div>
+      )}
 
       {finito && (
         <div className="absolute top-[100px] left-5 z-20 flex flex-col items-start gap-2">
@@ -314,8 +315,12 @@ export default function AlberoPagina({ groupId, nomeGruppo, io, persone }: { gro
 
       {avviso && <div role="status" className="pointer-events-none absolute inset-x-5 top-[84px] z-30 mx-auto w-fit max-w-[90%] rounded-full bg-crema px-4 py-2 text-center text-sm leading-snug text-abete shadow-[0_6px_16px_-6px_rgba(0,0,0,.6)]">{avviso}</div>}
 
-      {/* mentre cresce: annaffiate di oggi, bonus e quanto è cresciuta */}
-      {!finito && <PannelloAnnaffia crescita={albero.crescita} fatteOggi={albero.annaffiate_oggi} bonus={albero.bonus_annaffiate} occupato={occupato} onAnnaffia={annaffia} />}
+      {/* mentre cresce: il tasto per annaffiare (prima le due del giorno, poi i bonus) */}
+      {!finito && (
+        <section className="absolute inset-x-0 bottom-0 z-30 px-5" style={{ paddingBottom: "calc(env(safe-area-inset-bottom) + 16px)" }}>
+          <Tasto onClick={annaffia} disabled={restano + albero.bonus_annaffiate === 0 || occupato}>{restano + albero.bonus_annaffiate === 0 ? "A domani!" : "Annaffia"}</Tasto>
+        </section>
+      )}
 
       {/* lo scatolone, quando l'albero è cresciuto */}
       {finito && (
@@ -352,8 +357,6 @@ export default function AlberoPagina({ groupId, nomeGruppo, io, persone }: { gro
         </ul>
         <Tasto onClick={() => setPresentiAperto(false)}>Ho finito</Tasto>
       </PopUp>
-
-      <PopUpDoni doni={doni} finito={finito} onChiudi={() => setDoni([])} />
 
       {/* una lettera sull'albero */}
       <PopUp aperto={scrivi} etichetta="titolo-lettera">
