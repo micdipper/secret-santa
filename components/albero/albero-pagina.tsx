@@ -6,8 +6,9 @@ import { AnimatePresence, motion } from "framer-motion";
 import Link from "next/link";
 import { createPortal } from "react-dom";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import AlberoGira, { type Comandi, type Mira, type Toccato, type Tipo } from "@/components/albero/albero-gira";
+import AlberoGira, { ALTEZZA, type Comandi, type Mira, type Toccato, type Tipo } from "@/components/albero/albero-gira";
 import { AvvisoSaluto, BustaSporgente, Mini, PillolaPresenti } from "@/components/albero/elementi-pagina";
+import { AnimazioneAnnaffia, PannelloAnnaffia, PopUpDoni, ALTEZZA_PANNELLO, type Dono } from "@/components/albero/annaffia";
 import { ApriRegalo, PreparaRegalo } from "@/components/albero/regalo";
 import { ADestinatario, NASCONDI_SCROLL, SceltaFirma } from "@/components/albero/scelte-regalo";
 import { Scatolone, regalabili, voceDaChiave, type Voce } from "@/components/albero/scatolone";
@@ -24,17 +25,17 @@ import { clientSoloBrowser } from "@/lib/supabase/client";
 export type Persona = { id: string; nome: string; look: Look | null };
 
 type Dati = {
-  albero: { sbloccato: boolean; crescita: number; finito: boolean; annaffiate_oggi: number; quota: { palline: number; luci: number; tinsel: number } };
+  albero: { sbloccato: boolean; crescita: number; finito: boolean; annaffiate_oggi: number; bonus_annaffiate: number; quota: { palline: number; luci: number; tinsel: number } };
   mancano: string[];
   miei: { id: string; chiave: string; posto: number | null }[];
-  appesi: { tipo: "p" | "l" | "t"; posto: number; chiave: string; mio: boolean }[];
+  appesi: { tipo: "p" | "l" | "t"; posto: number; chiave: string; mio: boolean; oggetto: string | null }[];
   regali: { id: string; per: string; per_me: boolean; mio: boolean; carta: Regalo["carta"]; motivo: Regalo["motivo"]; fiocco: Regalo["fiocco"]; etichetta: Regalo["etichetta"]; punti: string; firma: string | null }[];
   lettere: { id: string; per: string; per_me: boolean; mia: boolean }[];
   lettere_tenute: { id: string; testo: string; da: string | null }[];
 };
 type Messa<T> = { cosa: T; mia: boolean; voce?: string } | null;
-type Dono = { gioco: number; posizione: number; oggetti: string[]; bonus: number };
 
+const ALTO_ANNAFFIA = 102; // da dove parte il disegno dell'annaffiata (stesso valore della sala prove)
 const oraDiAdesso = () => Date.now(); // chiamata solo al tocco di un tasto, mai durante il disegno
 
 export default function AlberoPagina({ groupId, nomeGruppo, io, persone }: { groupId: string; nomeGruppo: string; io: string; persone: Persona[] }) {
@@ -60,6 +61,7 @@ export default function AlberoPagina({ groupId, nomeGruppo, io, persone }: { gro
   const [firmaL, setFirmaL] = useState(false);
   const [doni, setDoni] = useState<Dono[]>([]);
   const [occupato, setOccupato] = useState(false);
+  const [pioggia, setPioggia] = useState(0);
   const [prossimi, setProssimi] = useState<Record<string, number>>({}); // per ognuno: quando posso salutarlo di nuovo (ms)
   const [adesso, setAdesso] = useState(0);
   const [trill, setTrill] = useState<{ chi: string; n: number } | null>(null);
@@ -94,9 +96,9 @@ export default function AlberoPagina({ groupId, nomeGruppo, io, persone }: { gro
   useEffect(() => {
     let vivo = true;
     (async () => {
-      // i doni si riscuotono solo ad albero sbloccato: a pagina bloccata il pop-up non c'è e la persona non li vedrebbe
+      // i doni si riscuotono sempre, anche se l'albero non è ancora sbloccato (le cose si usano solo a albero cresciuto)
       const d = await carica();
-      if (!vivo || !d?.albero.sbloccato) return;
+      if (!vivo || !d) return;
       const { data: nuovi } = await clientSoloBrowser().rpc("riscuoti_tutti_doni", { p_group: groupId });
       if (vivo && Array.isArray(nuovi) && nuovi.length) {
         setDoni(nuovi as Dono[]);
@@ -133,11 +135,11 @@ export default function AlberoPagina({ groupId, nomeGruppo, io, persone }: { gro
     const luci: Messa<ColoreLuce>[] = Array.from({ length: LUCI }, () => null);
     const tinsel: Messa<ColoreTinsel>[] = Array.from({ length: TINSEL }, () => null);
     for (const a of dati.appesi) {
-      const mio = dati.miei.find((o) => o.posto === a.posto && o.chiave === a.chiave && a.chiave[0] === a.tipo);
-      const v = voceDaChiave(mio?.id ?? "", a.chiave);
-      if (a.tipo === "p") palline[a.posto] = { cosa: v.pallina!, mia: a.mio, voce: mio?.id };
-      else if (a.tipo === "l") luci[a.posto] = { cosa: v.luce!, mia: a.mio, voce: mio?.id };
-      else tinsel[a.posto] = { cosa: v.tinsel!, mia: a.mio, voce: mio?.id };
+      const v = voceDaChiave(a.oggetto ?? "", a.chiave);
+      const voce = a.oggetto ?? undefined;
+      if (a.tipo === "p") palline[a.posto] = { cosa: v.pallina!, mia: a.mio, voce };
+      else if (a.tipo === "l") luci[a.posto] = { cosa: v.luce!, mia: a.mio, voce };
+      else tinsel[a.posto] = { cosa: v.tinsel!, mia: a.mio, voce };
     }
     const voci = dati.miei.map((o) => voceDaChiave(o.id, o.chiave, o.posto !== null));
     const regali: Regalo[] = dati.regali.map((r) => ({ id: r.id, per: r.per, perMe: r.per_me, mio: r.mio, carta: r.carta, motivo: r.motivo, fiocco: r.fiocco, etichetta: r.etichetta, punti: r.punti, firma: r.firma ?? undefined }));
@@ -227,8 +229,9 @@ export default function AlberoPagina({ groupId, nomeGruppo, io, persone }: { gro
   const annaffia = async () => {
     const r = await esegui("annaffia", { p_group: groupId });
     if (r) {
-      const { finito: f, annaffiate_oggi: n } = r.data as { finito: boolean; annaffiate_oggi: number };
-      dai(f ? "L'albero è cresciuto!" : n >= 2 ? "Fatto! Per oggi hai finito, torna domani." : "Glu glu! Una seconda annaffiata la puoi fare oggi.");
+      const { finito: f } = r.data as { finito: boolean };
+      setPioggia((x) => x + 1);
+      dai(f ? "L'albero è cresciuto!" : "Glu glu! La piantina ringrazia.");
       await carica();
     }
   };
@@ -247,7 +250,6 @@ export default function AlberoPagina({ groupId, nomeGruppo, io, persone }: { gro
     <svg viewBox="0 0 24 24" className="size-9 fill-none stroke-current stroke-[2.6] drop-shadow-sm" strokeLinecap="round" strokeLinejoin="round"><path d={verso === 1 ? "M9 4l8 8-8 8" : "M15 4l-8 8 8 8"} /></svg>
   );
   const altriMembri = persone.filter((p) => p.id !== io);
-  const annaffiateRimaste = Math.max(0, 2 - albero.annaffiate_oggi);
 
   // ---- l'albero non è ancora sbloccato: si aspetta che tutti abbiano fatto sondaggio e bacheca
   if (!albero.sbloccato) {
@@ -260,6 +262,7 @@ export default function AlberoPagina({ groupId, nomeGruppo, io, persone }: { gro
           <p className="mt-3 text-[16px] leading-snug">Qui c&apos;è un vasetto con una piantina. Chissà cosa diventerà! Si sveglia quando ci sono tutti nel gruppo (o dopo l&apos;estrazione) e ognuno ha fatto il sondaggio e attaccato qualcosa alla bacheca.</p>
           {dati.mancano.length > 0 && <p className="mt-3 text-[16px] leading-snug">Ci manca: <b>{dati.mancano.join(", ")}</b>.</p>}
         </div>
+        <PopUpDoni doni={doni} finito={false} onChiudi={() => setDoni([])} />
       </main>
     );
   }
@@ -268,8 +271,15 @@ export default function AlberoPagina({ groupId, nomeGruppo, io, persone }: { gro
     <main className={`relative mx-auto h-[100dvh] w-full max-w-md overflow-clip transition-colors duration-500 ${notte ? "bg-[#0d1a11]" : "bg-feltro"}`} style={{ "--testata": "calc(env(safe-area-inset-top) + 80px)" } as React.CSSProperties}>
       <SfondoBaita notte={notte} />
 
-      <div className={`absolute inset-x-0 top-0 flex items-end justify-center ${finito ? "bottom-[104px]" : "bottom-24"}`} onClick={() => sheet && !inVolo && setSheet(false)}>
-        <AlberoGira adatta altezza="min(calc((100dvh - 230px) * 1.2), calc((100% - var(--testata) - 8px) / 0.955), calc(100vw * 1.32))" piani={piani} decorazioni={finito ? decorazioni : undefined} notte={notte} posti={inVolo} mie={mie} evidenziaMie={mieEvidenti} lettere={finito ? vista.lettere : undefined} regali={finito ? vista.regali : undefined} evidenzia={mira} onTocca={tocca} riduciMovimento={fermo} registraComandi={(c) => (comandi.current = c)} />
+      <div className={`absolute inset-x-0 top-0 flex items-end justify-center ${finito ? "bottom-[104px]" : ""}`} style={finito ? undefined : { bottom: ALTEZZA_PANNELLO - 8 }} onClick={() => sheet && !inVolo && setSheet(false)}>
+        <div className="relative" style={{ height: "min(calc((100dvh - 230px) * 1.2), calc((100% - var(--testata) - 8px) / 0.955), calc(100vw * 1.32))" }}>
+          <AlberoGira adatta altezza="100%" piani={piani} decorazioni={finito ? decorazioni : undefined} notte={notte} posti={inVolo} mie={mie} evidenziaMie={mieEvidenti} lettere={finito ? vista.lettere : undefined} regali={finito ? vista.regali : undefined} evidenzia={mira} onTocca={tocca} riduciMovimento={fermo} registraComandi={(c) => (comandi.current = c)} />
+          {!finito && (
+            <div className="pointer-events-none absolute inset-x-0 bottom-0" style={{ height: `${((ALTEZZA - ALTO_ANNAFFIA) / ALTEZZA) * 100}%` }}>
+              <AnimazioneAnnaffia chiave={pioggia} valore="+1" alto={ALTO_ANNAFFIA} fermo={fermo} />
+            </div>
+          )}
+        </div>
       </div>
 
       <header className="absolute inset-x-0 top-0 z-20 flex items-center justify-between px-5" style={{ paddingTop: "calc(env(safe-area-inset-top) + 24px)" }}>
@@ -304,13 +314,8 @@ export default function AlberoPagina({ groupId, nomeGruppo, io, persone }: { gro
 
       {avviso && <div role="status" className="pointer-events-none absolute inset-x-5 top-[84px] z-30 mx-auto w-fit max-w-[90%] rounded-full bg-crema px-4 py-2 text-center text-sm leading-snug text-abete shadow-[0_6px_16px_-6px_rgba(0,0,0,.6)]">{avviso}</div>}
 
-      {/* mentre cresce: il tasto per annaffiare */}
-      {!finito && (
-        <section className="absolute inset-x-0 bottom-0 z-30 px-5" style={{ paddingBottom: "calc(env(safe-area-inset-bottom) + 16px)" }}>
-          <p className="mb-2 text-center text-[14px] text-crema [text-shadow:0_1px_3px_rgba(0,0,0,.6)]">{annaffiateRimaste > 0 ? `Oggi puoi annaffiarla ancora ${annaffiateRimaste === 1 ? "1 volta" : "2 volte"}.` : "Per oggi l'hai annaffiata abbastanza: torna domani."}</p>
-          <Tasto onClick={annaffia} disabled={annaffiateRimaste === 0 || occupato}>Annaffia</Tasto>
-        </section>
-      )}
+      {/* mentre cresce: annaffiate di oggi, bonus e quanto è cresciuta */}
+      {!finito && <PannelloAnnaffia crescita={albero.crescita} fatteOggi={albero.annaffiate_oggi} bonus={albero.bonus_annaffiate} occupato={occupato} onAnnaffia={annaffia} />}
 
       {/* lo scatolone, quando l'albero è cresciuto */}
       {finito && (
@@ -348,15 +353,7 @@ export default function AlberoPagina({ groupId, nomeGruppo, io, persone }: { gro
         <Tasto onClick={() => setPresentiAperto(false)}>Ho finito</Tasto>
       </PopUp>
 
-      {/* doni arrivati dai giochi chiusi */}
-      <PopUp aperto={doni.length > 0} etichetta="titolo-doni">
-        <h2 id="titolo-doni" className="font-titolo text-2xl leading-tight text-abete">Hai ricevuto qualcosa!</h2>
-        <p className="mt-4 text-[16px] leading-snug text-inchiostro">
-          {doni.reduce((s, d) => s + d.oggetti.length, 0) === 1 ? "È arrivata una cosa nel tuo scatolone." : `Sono arrivate ${doni.reduce((s, d) => s + d.oggetti.length, 0)} cose nel tuo scatolone.`}
-        </p>
-        {doni.some((d) => d.bonus > 0) && <p className="mt-3 text-[16px] leading-snug text-inchiostro">In più, la piantina ha bevuto un po&apos; di più grazie a te.</p>}
-        <Tasto className="mt-6" onClick={() => setDoni([])}>Che bello</Tasto>
-      </PopUp>
+      <PopUpDoni doni={doni} finito={finito} onChiudi={() => setDoni([])} />
 
       {/* una lettera sull'albero */}
       <PopUp aperto={scrivi} etichetta="titolo-lettera">
