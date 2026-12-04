@@ -214,6 +214,12 @@ describe("promemoria dei giochi", () => {
     expect(corpi(a)).toBe("Ultime ore: il gioco chiude a mezzanotte e ti restano 3 tentativi");
     expect(corpi(b)).toBe("");
     expect(corpi(c)).toBe("Ultime ore: il gioco chiude a mezzanotte e ti restano 2 tentativi");
+    // con un solo tentativo rimasto si dice al singolare
+    admin(`insert into public.game_runs (group_id, member_id, game, tentativo, seme, started_at, finished_at, score)
+           values ('${g.gruppo}', '${membroC}', 1, 2, 1, now(), now(), 5)`);
+    admin(`delete from private.push_coda where user_id='${c}'`);
+    admin(`set giochi.ora_finta = '${orario(g.giornoDi(1), "18:20:00")}'; select private.push_promemoria()`);
+    expect(corpi(c)).toBe("Ultime ore: il gioco chiude a mezzanotte e ti resta 1 tentativo");
   });
   it("chi ha già avuto l'avviso del mattino riceve la sera solo le ultime ore", () => {
     const g = gruppoGiochi();

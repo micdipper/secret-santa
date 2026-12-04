@@ -248,7 +248,8 @@ begin
     end if;
     if v_ora >= 18 and r.fatti < 3 then
       perform private.push_accoda(r.user_id, 'giochi', 'Mini giochi · ' || r.nome,
-                                  'Ultime ore: il gioco chiude a mezzanotte e ti restano ' || (3 - r.fatti) || ' tentativi',
+                                  'Ultime ore: il gioco chiude a mezzanotte e ' ||
+                                    case when r.fatti = 2 then 'ti resta 1 tentativo' else 'ti restano ' || (3 - r.fatti) || ' tentativi' end,
                                   '/gruppo/' || r.gruppo || '/giochi', null, 'gioco-fine:' || r.gruppo || ':' || r.gioco);
     end if;
   end loop;
