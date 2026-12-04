@@ -1,3 +1,8 @@
+-- ⚠ ATTENZIONE: la funzione private.push_promemoria() qui sotto (giochi) usa il VECCHIO calendario (ultimi 5 giorni prima dello scambio).
+-- È stata sostituita da 20261204150000_push_promemoria_calendario.sql (ramo claude/inspiring-noether-oy4x3b), che legge il calendario
+-- per gruppo (public.group_games) e tace durante la manutenzione dei giochi. Sul database vero vale già quella.
+-- Non riapplicare questo file da solo dopo quella: rimetterebbe il vecchio calendario.
+
 -- Notifiche sul telefono (Web Push). Piano: PIANO-NOTIFICHE.md.
 -- Schema: iscrizioni dei telefoni + preferenze + una "coda" (outbox) che i trigger riempiono e che il sito
 -- (app/api/push, chiamata ogni minuto da pg_cron: supabase/push-cron.sql) svuota mandando le notifiche vere.
