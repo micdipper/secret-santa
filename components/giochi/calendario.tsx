@@ -29,7 +29,7 @@ const mese = (t: number) => new Date(t + GIORNO / 2).toLocaleDateString("it-IT",
 
 /*
   Mini giochi dell'avvento: un foglio di calendario da parete (anelli in alto, mese, 6 caselle-giorno
-  da 5 giorni prima dello scambio al giorno dello scambio). Nelle caselle dei giochi c'è un pacchetto:
+  da 25 giorni prima dello scambio al giorno dello scambio). Nelle caselle dei giochi c'è un pacchetto:
   - giorno che deve ancora arrivare: pacchetto piatto (non si tocca) col conto alla rovescia;
   - oggi, da scartare: pacchetto in rilievo che ogni tanto si muove; al tocco trema e il fiocco vola via;
   - oggi, già scartato: pacchetto aperto col numero, in rilievo: porta al gioco (il nome si scopre qui);

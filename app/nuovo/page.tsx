@@ -64,7 +64,7 @@ export default function NuovoGruppo() {
     const problemaPassword = erroreNuovaPassword(password);
     if (problemaPassword) return setErrore(problemaPassword);
     if (data && giorniMancanti(data)! < 0) return setErrore("Il giorno dello scambio è già passato: scegline un altro.");
-    // data a meno di 6 giorni: prima si avvisa che i minigiochi non partirebbero
+    // data a meno di 26 giorni: prima si avvisa che i minigiochi non partirebbero
     if (dataTroppoVicina(data) && !senzaGiochi) return setAvvisoData(true);
 
     setInvio(true);

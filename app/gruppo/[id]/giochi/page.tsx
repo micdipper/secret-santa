@@ -12,7 +12,7 @@ import { aperturaCalendario, benvenutoVisto, giorniAlloScambio, GIORNI_MINIMI_GI
 import { durataBreve, scartoDa, statoDa, useOraServer } from "@/lib/giochi/ora";
 import { clientSoloBrowser } from "@/lib/supabase/client";
 
-// Mini giochi dell'avvento del gruppo: il calendario si apre 5 giorni prima dello scambio, poi un regalo (gioco) al giorno.
+// Mini giochi dell'avvento del gruppo: il calendario si apre 25 giorni prima dello scambio, poi un regalo (gioco) al giorno.
 export default function PaginaCalendario() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();

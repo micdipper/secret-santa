@@ -20,7 +20,7 @@ export default function PaginaDisponibilita() {
   const [risposte, setRisposte] = useState<Record<string, string[]>>({});
   const [salvataggio, setSalvataggio] = useState<"" | "salvo" | "salvato">("");
   const [errore, setErrore] = useState("");
-  const [avviso, setAvviso] = useState<string | null>(null); // giorno da fissare, se a meno di 6 giorni
+  const [avviso, setAvviso] = useState<string | null>(null); // giorno da fissare, se a meno di 26 giorni
   const ultimoInvio = useRef(0);
 
   const caricaRisposte = useCallback(async () => {

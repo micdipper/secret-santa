@@ -168,7 +168,7 @@ function Organizza() {
     setSalvataggio(error ? "" : "salvato");
   }
 
-  // Salva la data: se è a meno di 6 giorni prima si avvisa che i minigiochi non partirebbero
+  // Salva la data: se è a meno di 26 giorni prima si avvisa che i minigiochi non partirebbero
   function salvaData(senzaGiochi = false) {
     const g = giorniMancanti(nuovaData || null);
     if (g !== null && g < 0) return setErrore("Il giorno dello scambio è già passato: scegline un altro.");
