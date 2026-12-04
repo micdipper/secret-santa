@@ -244,6 +244,94 @@ describe("promemoria dei giochi", () => {
   });
 });
 
+// Le tabelle dell'albero stanno in un'altra migrazione (ramo claude/inspiring-noether-oy4x3b, non ancora in main):
+// qui si creano uguali (stesse colonne) solo se mancano; se ci sono già, questo non fa niente.
+const preparaAlbero = () =>
+  admin(`
+    create table if not exists public.albero (
+      group_id uuid primary key references public.groups (id) on delete cascade,
+      sbloccato_il timestamptz, persone integer, crescita numeric(10, 8) not null default 0, finito_il timestamptz,
+      created_at timestamptz not null default now());
+    create table if not exists public.albero_annaffiate (
+      id uuid primary key default gen_random_uuid(),
+      group_id uuid not null references public.groups (id) on delete cascade,
+      member_id uuid not null references public.group_members (id) on delete cascade,
+      giorno date not null, ordine smallint not null, bonus boolean not null default false,
+      valore numeric(10, 8) not null, created_at timestamptz not null default now());`);
+
+describe("promemoria dell'albero", () => {
+  const gruppoAlbero = (crescita = 0.2, sbloccato = true) => {
+    preparaAlbero();
+    const g = gruppoConMembri(3);
+    for (const u of g.utenti) iscrivi(u);
+    admin(`insert into public.albero (group_id, sbloccato_il, persone, crescita) values ('${g.gruppo}', ${sbloccato ? "now()" : "null"}, 3, ${crescita})`);
+    return g;
+  };
+  const annaffia = (gruppo: string, utente: string, giornoTesto: string, n: number, bonus = false) => {
+    const m = admin(`select id from public.group_members where user_id='${utente}'`);
+    for (let i = 1; i <= n; i++) {
+      admin(`insert into public.albero_annaffiate (group_id, member_id, giorno, ordine, bonus, valore) values ('${gruppo}', '${m}', '${giornoTesto}', ${bonus ? 0 : i}, ${bonus}, 0.01)`);
+    }
+  };
+  const corpi = (u: string) => admin(`select coalesce(string_agg(titolo || ' | ' || corpo, ' // ' order by id), '') from private.push_coda where user_id='${u}'`);
+  const alle = (g: { gruppo: string }, ora: string) => admin(`set giochi.ora_finta = '${orario(giorno(0), ora)}'; select private.push_promemoria()`);
+
+  it("al mattino avvisa chi non ha ancora annaffiato oggi, una volta sola", () => {
+    const g = gruppoAlbero();
+    annaffia(g.gruppo, g.utenti[1], giorno(0), 1);
+    alle(g, "10:00:00");
+    alle(g, "11:00:00");
+    expect(corpi(g.utenti[0])).toBe("Albero · Gruppo prova | L'albero ha sete: oggi puoi annaffiarlo 2 volte");
+    expect(corpi(g.utenti[1])).toBe(""); // ne ha già fatta una: la mattina non serve
+    expect(corpi(g.utenti[2])).toBe("Albero · Gruppo prova | L'albero ha sete: oggi puoi annaffiarlo 2 volte");
+    expect(admin(`select url from private.push_coda where user_id='${g.utenti[0]}'`)).toBe(`/gruppo/${g.gruppo}/albero`);
+  });
+  it("la sera avvisa chi ha ancora annaffiate libere, al singolare o al plurale; chi ha finito no", () => {
+    const g = gruppoAlbero();
+    annaffia(g.gruppo, g.utenti[1], giorno(0), 1);
+    annaffia(g.gruppo, g.utenti[2], giorno(0), 2);
+    alle(g, "18:30:00");
+    alle(g, "19:30:00");
+    expect(corpi(g.utenti[0])).toBe("Albero · Gruppo prova | Ultime ore per annaffiare l'albero: ti restano 2 annaffiate");
+    expect(corpi(g.utenti[1])).toBe("Albero · Gruppo prova | Ultime ore per annaffiare l'albero: ti resta 1 annaffiata");
+    expect(corpi(g.utenti[2])).toBe("");
+  });
+  it("le annaffiate bonus e quelle di ieri non contano per oggi", () => {
+    const g = gruppoAlbero();
+    annaffia(g.gruppo, g.utenti[0], giorno(0), 1, true);
+    annaffia(g.gruppo, g.utenti[1], giorno(-1), 2);
+    alle(g, "10:00:00");
+    expect(corpi(g.utenti[0])).toContain("L'albero ha sete");
+    expect(corpi(g.utenti[1])).toContain("L'albero ha sete");
+  });
+  it("niente avvisi se l'albero è ancora bloccato o ha finito di crescere, o fuori orario", () => {
+    const bloccato = gruppoAlbero(0, false);
+    const finito = gruppoAlbero(1);
+    alle(bloccato, "10:00:00");
+    alle(finito, "10:00:00");
+    expect(inCoda(bloccato.gruppo)).toBe("0");
+    expect(inCoda(finito.gruppo)).toBe("0");
+    const orario1 = gruppoAlbero(); // creato dopo: ogni invio guarda tutti i gruppi
+    alle(orario1, "07:00:00");
+    alle(orario1, "22:30:00");
+    expect(inCoda(orario1.gruppo)).toBe("0");
+  });
+  it("con le preferenze 'albero' spente non arriva niente", () => {
+    const g = gruppoAlbero();
+    come(g.utenti[0], `select public.salva_preferenze_push(true, true, true, false)`);
+    alle(g, "10:00:00");
+    expect(nCoda(g.utenti[0])).toBe(0);
+    expect(nCoda(g.utenti[1])).toBe(1);
+  });
+  it("chi non ha il telefono iscritto non genera niente; l'altro gruppo non è toccato", () => {
+    const g = gruppoAlbero();
+    const altro = gruppoConMembri(2); // senza albero
+    iscrivi(altro.utenti[0]);
+    alle(g, "10:00:00");
+    expect(inCoda(altro.gruppo)).toBe("0");
+  });
+});
+
 describe("push_da_inviare (solo il sito, con la chiave segreta)", () => {
   it("il browser non può chiamarla, né quella che toglie i telefoni spenti", () => {
     const g = gruppoConMembri(2);

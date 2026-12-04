@@ -10,7 +10,7 @@ self.addEventListener("push", (event) => {
     self.registration.showNotification(dati.titolo || "Secret Santa", {
       body: dati.corpo || "",
       icon: "/icona-192.png",
-      badge: "/icona-192.png",
+      badge: "/badge-s.png",
       tag: dati.tag || undefined,
       renotify: Boolean(dati.tag),
       data: { url: dati.url || "/" },

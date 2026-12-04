@@ -221,6 +221,44 @@ create trigger push_da_feed after insert on public.feed_events
 -- ---------------------------------------------------------------------
 -- 4) Promemoria a orario (li lancia pg_cron ogni ora; i doppioni li ferma la chiave)
 -- ---------------------------------------------------------------------
+-- Albero (PIANO-ALBERO.md, ramo claude/inspiring-noether-oy4x3b): 2 annaffiate al giorno a testa, finché l'albero cresce.
+-- Le tabelle dell'albero possono non esserci ancora (la migrazione dell'albero si applica a parte): in quel caso non fa niente.
+-- Mattina (9-18): a chi non ha ancora annaffiato oggi. Sera (dalle 18): a chi ha ancora annaffiate libere.
+create function private.push_promemoria_albero()
+returns void
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  v_ora  integer := extract(hour from private.adesso() at time zone 'Europe/Rome');
+  v_oggi date := private.oggi_roma();
+  r      record;
+begin
+  if to_regclass('public.albero') is null or to_regclass('public.albero_annaffiate') is null or v_ora < 9 or v_ora >= 22 then
+    return;
+  end if;
+  for r in
+    select a.group_id as gruppo, g.name as nome, gm.user_id,
+           (select count(*) from public.albero_annaffiate x
+            where x.member_id = gm.id and x.giorno = v_oggi and not x.bonus) as fatte
+    from public.albero a
+    join public.groups g on g.id = a.group_id
+    join public.group_members gm on gm.group_id = a.group_id and gm.user_id is not null
+    where a.sbloccato_il is not null and a.crescita < 1
+  loop
+    if v_ora < 18 and r.fatte = 0 then
+      perform private.push_accoda(r.user_id, 'albero', 'Albero · ' || r.nome, 'L''albero ha sete: oggi puoi annaffiarlo 2 volte',
+                                  '/gruppo/' || r.gruppo || '/albero', null, 'albero-mattina:' || r.gruppo || ':' || v_oggi);
+    elsif v_ora >= 18 and r.fatte < 2 then
+      perform private.push_accoda(r.user_id, 'albero', 'Albero · ' || r.nome,
+                                  'Ultime ore per annaffiare l''albero: ' ||
+                                    case when r.fatte = 1 then 'ti resta 1 annaffiata' else 'ti restano 2 annaffiate' end,
+                                  '/gruppo/' || r.gruppo || '/albero', null, 'albero-sera:' || r.gruppo || ':' || v_oggi);
+    end if;
+  end loop;
+end;
+$$;
+revoke execute on function private.push_promemoria_albero() from public, anon, authenticated;
+
 -- Gioco nuovo: dalle 9 alle 18 del giorno in cui si apre. Ultime ore: dalle 18, solo a chi ha ancora tentativi.
 create function private.push_promemoria()
 returns integer
@@ -231,6 +269,7 @@ declare
   v_oggi  date := private.oggi_roma();
   r       record;
 begin
+  perform private.push_promemoria_albero();
   if v_ora < 9 or v_ora >= 22 then
     return 0;
   end if;

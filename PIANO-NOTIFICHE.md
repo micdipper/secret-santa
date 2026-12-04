@@ -9,7 +9,8 @@ Richiesta di Marzia del 3/12/2026. Stato: **codice scritto e provato in locale; 
 | Novità | quando qualcuno scrive un **post** (non per le voci automatiche) | «Marco ha postato nelle Novità» | tutto il gruppo tranne chi scrive |
 | Mini giochi: inizio | il giorno in cui un gioco si apre, dalle 9 alle 18 | «Si è aperto un nuovo gioco: hai 3 tentativi!» | tutti |
 | Mini giochi: fine | dalle 18, il giorno del gioco | «Ultime ore: il gioco chiude a mezzanotte e ti restano N tentativi» | solo chi ha ancora tentativi |
-| Albero | **da agganciare** quando l'albero (ramo `claude/inspiring-noether-oy4x3b`) entra in `main`: 2 promemoria al giorno (9 e 18) a chi non ha usato le 2 annaffiate | «L'albero ha sete» | chi ha annaffiate libere |
+| Albero: mattina | dalle 9 alle 18, finché l'albero cresce | «L'albero ha sete: oggi puoi annaffiarlo 2 volte» | chi oggi non ha ancora annaffiato |
+| Albero: sera | dalle 18 | «Ultime ore per annaffiare l'albero: ti restano 2 annaffiate» (o «ti resta 1 annaffiata») | chi ha ancora annaffiate libere |
 
 - **Mai il testo dei messaggi o dei post** nella notifica (si legge dalla schermata bloccata e passa dalla censura dei nomi solo nel database). Santa Chat: nessun nome, nessun dettaglio sull'abbinamento.
 - **Ore di silenzio (22-8, ora italiana)**: dalle 22 alle 8 non suona niente; quello che arriva di notte aspetta le 8. Motivo: chi dorme col telefono acceso verrebbe svegliato da un post o da «inizia un gioco» (i giochi si aprono a mezzanotte, ma l'avviso parte alle 9). Le notifiche più vecchie di 12 ore di ritardo si scartano.
@@ -35,7 +36,8 @@ Trascurabili: Apple/Google non fanno pagare; per ~12 persone sono decine di invi
 3. Rideploy, poi eseguire `supabase/push-cron.sql` nel SQL editor (con lo stesso `PUSH_SECRET`).
 4. Prova dal telefono: attivare, scrivere un post con un altro account, controllare l'arrivo.
 5. Voce in `lib/novita-sito.ts` (testo da far confermare a Marzia).
-6. Quando entra l'albero: aggiungere i promemoria in `private.push_promemoria()` (tipo `albero`, già previsto in preferenze e interfaccia).
+6. L'albero: i promemoria sono già nella migrazione (`private.push_promemoria_albero`), ma se le tabelle dell'albero non ci sono non fanno niente. Funzioneranno quando si applica la migrazione dell'albero (ramo `claude/inspiring-noether-oy4x3b`).
+7. Icona piccola di Android: `public/badge-s.png` (la S del sito, bianca su trasparente).
 
 ## Test
 - Database (`tests/db/notifiche-push.test.ts`, 31 test): iscrizioni (permessi, limite 5 telefoni, stesso telefono su più accessi), preferenze, Santa Chat (nessun testo/nome, solo l'altra persona), post (non chi scrive, non altri gruppi), ore di silenzio (10:30 / 23:30 / 03:00 / 22:00 / 08:00), promemoria giochi (nessun doppione, orari, chi ha finito i tentativi, gruppo senza giochi, tipo spento), `push_da_inviare` solo per il servizio, una volta sola, troppo vecchie, pulizia a cascata.
