@@ -4,9 +4,7 @@
 // questo gruppo se il telefono è già iscritto (un telefono ha una sola iscrizione ma un accesso per gruppo).
 // `ImpostazioniNotifiche` è la pagina /gruppo/[id]/notifiche: attiva, spegne, sceglie cosa ricevere.
 import { useCallback, useEffect, useState } from "react";
-import { Errore, Feltro, Icone, Tasto, TastoLink, TastoTondo, TitoloRiquadro } from "@/components/ui";
-import { oggiRoma } from "@/lib/date";
-import { leggi, scrivi } from "@/lib/memoria";
+import { Errore, Feltro, Tasto, TitoloRiquadro } from "@/components/ui";
 import { chiaveVapid, statoPush, TIPI_PUSH, type PreferenzePush, type StatoPush } from "@/lib/push";
 import { clientSoloBrowser } from "@/lib/supabase/client";
 
@@ -56,11 +54,10 @@ export function RiregistraPush() {
   return null;
 }
 
-// Striscia in alto, appena si apre un gruppo, per chi non ha ancora attivato le notifiche (e può farlo da qui).
-// La X la nasconde fino a domani. Su iPhone fuori dalla Home non compare: lì le notifiche non funzionano.
-const MEMORIA_BANNER = "banner-notifiche-chiuso";
-
-export function BannerNotifiche({ groupId }: { groupId: string }) {
+// Tasto fisso in alto, accanto a quello dell'audio (non scende con la pagina), per chi non ha ancora attivato le
+// notifiche: al tocco chiede subito il permesso, poi il testo cambia ("Notifiche attive ✓") e non è più un tasto.
+// Non compare con permesso negato, telefono già iscritto o iPhone fuori dalla Home (lì le notifiche non funzionano).
+export function BannerNotifiche() {
   const [vedi, setVedi] = useState(false);
   const [occupato, setOccupato] = useState(false);
   const [fatto, setFatto] = useState(false);
@@ -68,7 +65,7 @@ export function BannerNotifiche({ groupId }: { groupId: string }) {
 
   useEffect(() => {
     if (!haPush() || statoPush({ haPush: true, ios: inIos(), installata: installata(), permesso: Notification.permission }) !== "ok") return;
-    if (Notification.permission !== "default" || leggi(MEMORIA_BANNER, "") === oggiRoma()) return;
+    if (Notification.permission !== "default") return;
     navigator.serviceWorker
       .getRegistration("/sw.js")
       .then((r) => r?.pushManager.getSubscription())
@@ -87,37 +84,24 @@ export function BannerNotifiche({ groupId }: { groupId: string }) {
     if (e) setErrore(e);
     else setFatto(true);
   }
-  function chiudi() {
-    scrivi(MEMORIA_BANNER, oggiRoma());
-    setVedi(false);
-  }
 
   return (
-    <div className="mx-auto w-full max-w-md px-5 pt-[calc(env(safe-area-inset-top)+16px)]" role="region" aria-label="Notifiche">
-      <Feltro>
-        <div className="flex items-start justify-between gap-3">
-          <TitoloRiquadro>{fatto ? "Notifiche attive ✓" : "Non perderti niente"}</TitoloRiquadro>
-          <TastoTondo etichetta={fatto ? "Chiudi" : "Più tardi"} icona={Icone.chiudi} onClick={chiudi} />
-        </div>
+    <div className="pointer-events-none fixed inset-x-0 top-0 z-[60] mx-auto w-full max-w-md px-5 pt-[calc(env(safe-area-inset-top)+24px)]">
+      {/* a sinistra del tasto dell'audio (56 px + 12 px di distanza) */}
+      <div className="mr-[68px] flex flex-col items-end gap-2" role="region" aria-label="Notifiche">
         {fatto ? (
-          <>
-            <p className="mt-2 text-inchiostro">Fatto! Da qui scegli cosa ricevere.</p>
-            <TastoLink href={`/gruppo/${groupId}/notifiche`} tipo="secondario" className="mt-4">
-              Scegli cosa ricevere
-            </TastoLink>
-          </>
+          <span className="etichetta-stoffa pointer-events-auto flex min-h-14 items-center bg-abete text-crema">Notifiche attive ✓</span>
         ) : (
-          <>
-            <p className="mt-2 text-inchiostro">Attiva le notifiche: ti avvisiamo di messaggi, novità e giochi. Di notte non suona niente.</p>
-            <Tasto className="mt-4 w-full" onClick={attiva} disabled={occupato}>
-              {occupato ? "Un attimo…" : "Attiva le notifiche"}
-            </Tasto>
-            <div className="mt-3">
-              <Errore>{errore}</Errore>
-            </div>
-          </>
+          <button type="button" onClick={attiva} disabled={occupato} className="tasto cucitura cliccabile stoffa-chiara pointer-events-auto !w-auto">
+            <span>{occupato ? "Un attimo…" : "Attiva le notifiche"}</span>
+          </button>
         )}
-      </Feltro>
+        {errore && (
+          <p role="alert" className="pointer-events-auto max-w-64 rounded-2xl bg-crema px-3 py-2 text-sm text-inchiostro">
+            {errore}
+          </p>
+        )}
+      </div>
     </div>
   );
 }

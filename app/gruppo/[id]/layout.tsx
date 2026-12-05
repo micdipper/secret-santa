@@ -35,7 +35,7 @@ export default async function LayoutGruppo({ children, params }: LayoutProps<"/g
   return (
     <>
       <RegistraAccesso groupId={id} nome={gruppo.name} invito={gruppo.invite_code} />
-      <BannerNotifiche groupId={id} />
+      <BannerNotifiche />
       {children}
       {mieFoto > MAX_FOTO_BACHECA && <FotoInPiu memberId={io.id} />}
       {fine && <FineSanta groupId={id} memberId={io.id} fine={fine as FineGruppo} />}
