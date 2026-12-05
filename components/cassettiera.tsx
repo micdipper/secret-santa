@@ -317,8 +317,9 @@ function Pomello({ nome, stoffa, gravita, aperta }: { nome: string; stoffa: Stof
 
 // ---------- il piano della cassettiera con il kit da ricamo appoggiato sopra ----------
 // Visto un po' dall'alto: il bordo dietro è più stretto di quello davanti; gli oggetti hanno l'ombra sul piano.
-function PianoConKit({ onKit }: { onKit: () => void }) {
+function PianoConKit({ onKit, lettere = 0, onLettere }: { onKit: () => void; lettere?: number; onLettere?: () => void }) {
   return (
+    <div className="relative">
     <motion.button
       type="button"
       onClick={onKit}
@@ -407,12 +408,28 @@ function PianoConKit({ onKit }: { onKit: () => void }) {
           );
         })}
 
-        {/* matassina di filo con la fascetta di carta, sdraiata */}
-        <ellipse cx="318" cy="96" rx="26" ry="5" fill="url(#ombra-ogg)" />
-        <path d="M296 90c6-6 38-6 44 0 2 4-2 8-22 8s-24-4-22-8z" fill="#f4a9c4" />
-        <path d="M300 88c8 3 28 3 36 0M300 93c8 3 28 3 36 0" stroke="#d47b9f" strokeWidth="1" fill="none" />
-        <path d="M312 86h12l1 11h-14z" fill="#f3e8cf" />
-        <path d="M314 90h8" stroke="#e5481e" strokeWidth="1.4" />
+        {lettere === 0 ? (
+          <>
+            {/* matassina di filo con la fascetta di carta, sdraiata */}
+            <ellipse cx="318" cy="96" rx="26" ry="5" fill="url(#ombra-ogg)" />
+            <path d="M296 90c6-6 38-6 44 0 2 4-2 8-22 8s-24-4-22-8z" fill="#f4a9c4" />
+            <path d="M300 88c8 3 28 3 36 0M300 93c8 3 28 3 36 0" stroke="#d47b9f" strokeWidth="1" fill="none" />
+            <path d="M312 86h12l1 11h-14z" fill="#f3e8cf" />
+            <path d="M314 90h8" stroke="#e5481e" strokeWidth="1.4" />
+          </>
+        ) : (
+          <>
+            {/* le lettere che ho tenuto, accumulate: più sono, più la pila è alta */}
+            <ellipse cx="316" cy="104" rx="34" ry="6" fill="url(#ombra-ogg)" />
+            {Array.from({ length: Math.min(lettere, 6) }, (_, i) => (
+              <g key={i} transform={`translate(${316 + (i % 2 ? 3 : -3)} ${100 - i * 4}) rotate(${(i % 3) * 4 - 4})`}>
+                <rect x="-26" y="-8" width="52" height="16" rx="2" fill={i % 2 ? "#f3e8cf" : "#fff8e8"} stroke="#c9b690" strokeWidth=".8" />
+                <path d="M-26 -8l26 10 26-10" fill="none" stroke="#c9b690" strokeWidth=".8" />
+              </g>
+            ))}
+            <circle cx="316" cy={100 - (Math.min(lettere, 6) - 1) * 4 + 1} r="3.4" fill="#e5481e" />
+          </>
+        )}
 
         {/* telaio da ricamo appoggiato sul piano (schiacciato dalla prospettiva) */}
         <ellipse cx="160" cy="100" rx="70" ry="14" fill="url(#ombra-ogg)" />
@@ -480,6 +497,15 @@ function PianoConKit({ onKit }: { onKit: () => void }) {
         ))}
       </svg>
     </motion.button>
+    {lettere > 0 && onLettere && (
+      <button
+        type="button"
+        onClick={onLettere}
+        aria-label={`Lettere ricevute: ${lettere}. Tocca per sceglierne una da leggere`}
+        className="absolute right-0 bottom-0 h-[52%] w-[26%] min-h-11 min-w-11 cursor-pointer rounded-xl"
+      />
+    )}
+    </div>
   );
 }
 
@@ -601,6 +627,8 @@ export function Cassettiera({
   onPrendi,
   onKit,
   onScopri,
+  lettere = 0,
+  onLettere,
 }: {
   contenuto: Record<Exclude<Cassetto, "foto">, ContenutoCassetto>;
   azioni?: Partial<Record<Cassetto, React.ReactNode>>; // es. "crea il tuo simbolo", in cima al cassetto
@@ -608,6 +636,8 @@ export function Cassettiera({
   onPrendi: (o: OggettoCassetto) => void;
   onKit: () => void;
   onScopri: (ids: string[]) => void; // doppio fondo aperto: queste toppe ora sono scoperte
+  lettere?: number; // lettere tenute dall'albero: stanno sul piano, in pila
+  onLettere?: () => void;
 }) {
   const riduci = useReducedMotion();
   const [aperto, setAperto] = useState<Cassetto | null>(null);
@@ -650,7 +680,7 @@ export function Cassettiera({
         </motion.svg>
       </div>
 
-      <PianoConKit onKit={onKit} />
+      <PianoConKit onKit={onKit} lettere={lettere} onLettere={onLettere} />
 
       {/* corpo del mobile: i fianchi più scuri danno lo spessore */}
       <div className="cassettiera-corpo -mt-px flex flex-col gap-2 px-3 py-3">

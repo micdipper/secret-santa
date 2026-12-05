@@ -10,7 +10,7 @@ import AlberoGira, { ALTEZZA, type Comandi, type Mira, type Toccato, type Tipo }
 import { Avviso, AvvisoSaluto, BustaSporgente, FrecceGira, Mini, PillolaPresenti, PopUpPresenti, useAvviso, useSaluti } from "@/components/albero/elementi-pagina";
 import { AnimazioneAnnaffia, BarraCrescita, ContaGocce, annaffiateTotali, scriviAnnaffiate } from "@/components/albero/annaffia";
 import { ApriRegalo, PreparaRegalo } from "@/components/albero/regalo";
-import { ADestinatario, NASCONDI_SCROLL, SceltaFirma } from "@/components/albero/scelte-regalo";
+import { ADestinatario, SceltaFirma } from "@/components/albero/scelte-regalo";
 import { Scatolone, regalabili, voceDaChiave, type Voce } from "@/components/albero/scatolone";
 import { SfondoBaita } from "@/components/albero/sfondo-baita";
 import type { Look } from "@/components/avatar";
@@ -46,7 +46,19 @@ export default function AlberoPagina({ groupId, nomeGruppo, io, persone, rpc, on
   const fermo = useRiduciMovimento() ?? false;
   const [dati, setDati] = useState<Dati | null>(null);
   const [errore, setErrore] = useState<string | null>(null);
+  // notte: di base segue l'ora del telefono (dalle 18 alle 7); se la cambio io col tasto, resta come l'ho scelta
   const [notte, setNotte] = useState(false);
+  const notteScelta = useRef(false);
+  useEffect(() => {
+    const segui = () => {
+      if (notteScelta.current) return;
+      const h = new Date().getHours();
+      setNotte(h >= 18 || h < 7);
+    };
+    segui();
+    const t = setInterval(segui, 60_000);
+    return () => clearInterval(t);
+  }, []);
   const [mieEvidenti, setMieEvidenti] = useState(false);
   const [aperto, setAperto] = useState(false); // lo scotch dello scatolone è stato tagliato
   const [sheet, setSheet] = useState(false);
@@ -57,7 +69,6 @@ export default function AlberoPagina({ groupId, nomeGruppo, io, persone, rpc, on
   const [apriR, setApriR] = useState<{ r: Regalo; voce: Voce; da?: string } | null>(null);
   const [scrivi, setScrivi] = useState(false);
   const [leggi, setLeggi] = useState<{ id: string; testo: string; da: string | null } | null>(null);
-  const [tenute, setTenute] = useState(false);
   const [aCui, setACui] = useState<string | null>(null);
   const [testo, setTesto] = useState("");
   const [firmaL, setFirmaL] = useState(false);
@@ -280,7 +291,6 @@ export default function AlberoPagina({ groupId, nomeGruppo, io, persone, rpc, on
           <Mini>Palline {n.palline}/{quota.palline}</Mini>
           <Mini>Luci {n.luci}/{quota.luci}</Mini>
           <Mini>Tinsel {n.tinsel}/{quota.tinsel}</Mini>
-          {dati.lettere_tenute.length > 0 && <button onClick={() => setTenute(true)} className="cliccabile stoffa-chiara mt-1 min-h-11 rounded-full px-5 font-titolo text-[18px]">Le mie lettere</button>}
         </div>
       )}
 
@@ -289,7 +299,7 @@ export default function AlberoPagina({ groupId, nomeGruppo, io, persone, rpc, on
           <button onClick={() => setMieEvidenti(!mieEvidenti)} aria-pressed={mieEvidenti} aria-label={mieEvidenti ? "Smetti di evidenziare le mie cose" : "Evidenzia le mie cose"} className={`tasto-tondo cucitura cliccabile ${mieEvidenti ? "stoffa-vermiglio" : "stoffa-chiara"}`}>
             <svg viewBox="0 0 24 24"><path d="M4 20l1.2-4.2L15.6 5.4a2 2 0 0 1 2.8 0l.2.2a2 2 0 0 1 0 2.8L8.2 18.8z" /><path d="M13.5 7.5l3 3" /><path d="M4 21h6" /></svg>
           </button>
-          <button onClick={() => setNotte(!notte)} aria-pressed={notte} aria-label={notte ? "Accendi la luce" : "Spegni la luce: solo le luci dell'albero"} className="tasto-tondo cucitura cliccabile stoffa-chiara">
+          <button onClick={() => { notteScelta.current = true; setNotte(!notte); }} aria-pressed={notte} aria-label={notte ? "Accendi la luce" : "Spegni la luce: solo le luci dell'albero"} className="tasto-tondo cucitura cliccabile stoffa-chiara">
             {notte ? <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1" /></svg> : <svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z" /></svg>}
           </button>
         </div>
@@ -355,20 +365,8 @@ export default function AlberoPagina({ groupId, nomeGruppo, io, persone, rpc, on
         <h2 id="titolo-leggi" className="font-titolo text-2xl leading-tight text-abete">Una lettera per te</h2>
         <p className="mt-3 rounded-2xl bg-white/50 p-4 text-[16px] leading-snug text-inchiostro">{leggi?.testo}</p>
         <p className="mt-2 text-[14px] text-inchiostro/65">{leggi?.da ? `Da ${leggi.da}.` : "Non è firmata."}</p>
-        <Tasto className="mt-4" disabled={occupato} onClick={async () => { const r = await esegui("tieni_lettera", { p_lettera: leggi!.id }); if (r) { setLeggi(null); dai("La lettera è nel tuo profilo."); await carica(); } }}>La tengo con me</Tasto>
+        <Tasto className="mt-4" disabled={occupato} onClick={async () => { const r = await esegui("tieni_lettera", { p_lettera: leggi!.id }); if (r) { setLeggi(null); dai("La lettera è sul piano della cassettiera, nella tua bacheca."); await carica(); } }}>La tengo con me</Tasto>
         <Tasto tipo="secondario" className="mt-3" onClick={() => setLeggi(null)}>La lascio sull&apos;albero</Tasto>
-      </PopUp>
-      <PopUp aperto={tenute} etichetta="titolo-tenute">
-        <h2 id="titolo-tenute" className="font-titolo text-2xl leading-tight text-abete">Le lettere che tieni</h2>
-        <ul className={`sfuma-v -mx-6 mt-2 flex max-h-[50dvh] flex-col gap-3 overflow-y-auto px-6 pt-5 pb-9 ${NASCONDI_SCROLL}`}>
-          {dati.lettere_tenute.map((l) => (
-            <li key={l.id} className="rounded-2xl bg-white/50 p-4 text-[16px] leading-snug text-inchiostro">
-              {l.testo}
-              <span className="mt-2 block text-[14px] text-inchiostro/65">{l.da ? `Da ${l.da}.` : "Non è firmata."}</span>
-            </li>
-          ))}
-        </ul>
-        <Tasto onClick={() => setTenute(false)}>Ho finito</Tasto>
       </PopUp>
 
       {faRegalo && (
