@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { normalizzaLook } from "@/components/avatar";
 import { AnnunciVincitori } from "@/components/giochi/annuncio";
+import { DoniAlbero, type DonoAlbero, type StatoAlbero } from "@/components/giochi/doni-albero";
 import { Benvenuto } from "@/components/giochi/calendario";
 import { CalendarioAvvento, type GiornoAvvento } from "@/components/giochi/calendario-avvento";
 import { GIORNO } from "@/lib/giochi/avvento";
@@ -40,7 +41,19 @@ function giorniFinti(): GiornoAvvento[] {
   });
 }
 
+// doni di prova: il 1° posto del gioco 8 (3 cose + 3 annaffiate bonus) e il 5° del gioco 9 (una pallina)
+const DONI_PROVA: DonoAlbero[] = [
+  { gioco: 8, posizione: 1, oggetti: ["p|fiocco|brina|", "l|oro", "t|argento"], bonus: 3 },
+  { gioco: 9, posizione: 5, oggetti: ["p|goccia|verde-oro|stelline"], bonus: 0 },
+];
+const STATI_PROVA: { stato: StatoAlbero; testo: string }[] = [
+  { stato: "bloccato", testo: "Doni: albero non ancora sbloccato" },
+  { stato: "cresce", testo: "Doni: albero che sta crescendo" },
+  { stato: "finito", testo: "Doni: albero cresciuto" },
+];
+
 export default function ProvaCalendario() {
+  const [doni, setDoni] = useState<{ n: number; stato: StatoAlbero } | null>(null);
   const [giorni] = useState(giorniFinti);
   const [benvenuto, setBenvenuto] = useState(true); // in sala prove si vede ogni volta
   const [annunci, setAnnunci] = useState(0); // 0 = nessuno; ogni prova rimonta gli annunci
@@ -61,6 +74,12 @@ export default function ProvaCalendario() {
       <Tasto tipo="secondario" className="mt-6" onClick={() => setAnnunci((a) => a + 1)}>
         Prova l&apos;annuncio dei vincitori
       </Tasto>
+      {STATI_PROVA.map((x) => (
+        <Tasto key={x.stato} tipo="secondario" className="mt-3" onClick={() => setDoni((d) => ({ n: (d?.n ?? 0) + 1, stato: x.stato }))}>
+          {x.testo}
+        </Tasto>
+      ))}
+      {doni && <DoniAlbero key={doni.n} gruppo={null} prova={{ doni: DONI_PROVA, stato: doni.stato }} />}
       {annunci > 0 && (
         <AnnunciVincitori
           key={annunci}

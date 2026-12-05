@@ -178,7 +178,7 @@ export default function ProvaAlbero() {
         </Sezione>
 
         {/* 7. Catalogo */}
-        <Sezione numero="7" titolo="Palline, luci, tinsel e stella" nota={<>Le palline sono 70: 16 lisce, 50 decorate e 4 speciali. Si parte con 2 standard a caso; ogni minigioco ne dà una (i primi tre del podio di più). Le speciali non si trovano all&apos;inizio.</>}>
+        <Sezione numero="7" titolo="Palline, luci, tinsel e stella" nota={<>Le palline sono 50: 16 lisce, 30 decorate e 4 speciali. Si parte con 2 standard a caso; ogni minigioco ne dà una (i primi tre del podio di più). Le speciali non si trovano all&apos;inizio.</>}>
           <p className="font-titolo text-lg text-abete">Le forme</p>
           <div className="mt-2 grid grid-cols-4 gap-2">
             {FORME.map((f, i) => (
@@ -191,8 +191,8 @@ export default function ProvaAlbero() {
               <div key={c} className="flex flex-col items-center"><PallinaCanvas p={{ forma: "tonda", colore: c, motivo: "tinta" }} dimensione={64} sfondo="#2f5a3a" className="w-full max-w-16" /><span className="text-center text-[14px] leading-tight text-inchiostro/70">{FINITURE[c].nome}</span></div>
             ))}
           </div>
-          <p className="mt-4 font-titolo text-lg text-abete">Decorate (50): 5 coppie di colori</p>
-          <div className="mt-2 grid grid-cols-5 gap-2">
+          <p className="mt-4 font-titolo text-lg text-abete">Decorate (30): 3 coppie di colori</p>
+          <div className="mt-2 grid grid-cols-3 gap-2">
             {COPPIE.map((c, i) => (
               <div key={c} className="flex flex-col items-center"><PallinaCanvas p={{ forma: "tonda", colore: c, motivo: MOTIVI[(i % 3) + 1] }} dimensione={64} sfondo="#2f5a3a" className="w-full max-w-16" /><span className="text-center text-[13px] leading-tight text-inchiostro/70">{FINITURE[c].nome}</span></div>
             ))}

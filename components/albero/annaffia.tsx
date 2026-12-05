@@ -7,6 +7,7 @@
 // l'albero fa un balzo (lo fa la pagina) e spuntano stelline verdi e dorate con un «+1».
 // L'overlay usa le coordinate dell'albero (300 di larghezza, parte alta = `alto`), così va dove deve.
 import { AnimatePresence, motion } from "framer-motion";
+import { ANNAFFIATE_AL_GIORNO, GIORNI_CRESCITA } from "@/lib/albero";
 import { ALTEZZA, LARGHEZZA } from "./albero-gira";
 
 export function CorpoAnnaffiatoio({ colore = "#e5481e" }: { colore?: string }) {
@@ -93,12 +94,12 @@ export function AnimazioneAnnaffia({ chiave, valore, alto, fermo = false }: { ch
 
 
 // Una goccia: azzurra (annaffiata del giorno) o dorata (bonus dei giochi); vuota = non ce n'è più
-export function Goccia({ piena = true, oro = false, dim = 28 }: { piena?: boolean; oro?: boolean; dim?: number }) {
+export function Goccia({ piena = true, oro = false, contorno = false, dim = 28 }: { piena?: boolean; oro?: boolean; contorno?: boolean; dim?: number }) {
   const colore = oro ? "#e4b43a" : "#5aa7d8";
   return (
     <svg viewBox="0 0 24 28" width={dim} height={(dim * 28) / 24} aria-hidden="true">
-      <path d="M12 2C12 2 4 11.5 4 17.2A8 8 0 0 0 20 17.2C20 11.5 12 2 12 2z" fill={piena ? colore : "none"} stroke={piena ? (oro ? "#a97d12" : "#2c6f9e") : "#9a8f78"} strokeWidth="1.8" strokeDasharray={piena ? undefined : "3 2.6"} strokeLinejoin="round" />
-      {piena && <path d="M8.2 16.4a4 4 0 0 0 2.4 3.6" fill="none" stroke="#fff" strokeOpacity=".7" strokeWidth="1.8" strokeLinecap="round" />}
+      <path d="M12 2C12 2 4 11.5 4 17.2A8 8 0 0 0 20 17.2C20 11.5 12 2 12 2z" fill={piena && !contorno ? colore : "none"} stroke={piena ? (oro ? "#a97d12" : "#2c6f9e") : "#9a8f78"} strokeWidth={contorno ? 2.4 : 1.8} strokeDasharray={piena ? undefined : "3 2.6"} strokeLinejoin="round" />
+      {piena && !contorno && <path d="M8.2 16.4a4 4 0 0 0 2.4 3.6" fill="none" stroke="#fff" strokeOpacity=".7" strokeWidth="1.8" strokeLinecap="round" />}
     </svg>
   );
 }
@@ -113,15 +114,22 @@ export function ContaGocce({ n, oro = false, etichetta }: { n: number; oro?: boo
   );
 }
 
-// La barra di quanto è cresciuto l'albero, con la percentuale (sta in alto, al posto di chi guarda l'albero)
-export function BarraCrescita({ crescita }: { crescita: number }) {
-  const perc = Math.min(100, Math.floor(crescita * 100));
+// Quante annaffiate (intere) servono per far crescere l'albero: 10 giorni × 2 al giorno × le persone del gruppo
+export const annaffiateTotali = (persone: number) => Math.max(1, persone) * ANNAFFIATE_AL_GIORNO * GIORNI_CRESCITA;
+
+// La barra di quanto è cresciuto l'albero, con le annaffiate fatte da tutti (una bonus conta mezza): sta in alto, al posto di chi guarda l'albero
+export function BarraCrescita({ crescita, persone }: { crescita: number; persone: number }) {
+  const fatte = Number((crescita * annaffiateTotali(persone)).toFixed(2));
+  const testo = fatte.toLocaleString("it-IT");
   return (
-    <div className="cucitura stoffa-chiara relative mx-3 flex h-14 min-w-0 flex-1 items-center gap-3 rounded-full px-5" role="img" aria-label={`L'albero è cresciuto al ${perc} per cento`}>
+    <div className="cucitura stoffa-chiara relative mx-3 flex h-14 min-w-0 flex-1 items-center gap-3 rounded-full px-5" role="img" aria-label={`L'albero ha bevuto ${testo} annaffiate su ${annaffiateTotali(persone)}`}>
       <span className="relative h-3 flex-1 overflow-hidden rounded-full bg-abete/20">
-        <motion.span className="absolute inset-y-0 left-0 rounded-full bg-abete" initial={false} animate={{ width: `${Math.max(4, perc)}%` }} transition={{ type: "spring", stiffness: 120, damping: 20 }} />
+        <motion.span className="absolute inset-y-0 left-0 rounded-full bg-abete" initial={false} animate={{ width: `${Math.max(4, Math.min(100, crescita * 100))}%` }} transition={{ type: "spring", stiffness: 120, damping: 20 }} />
       </span>
-      <span className="w-11 text-right text-[18px] font-bold text-abete">{perc}%</span>
+      <span className="flex w-[72px] items-center justify-end gap-1 text-[18px] font-bold text-abete tabular-nums">
+        {testo}
+        <Goccia contorno dim={18} />
+      </span>
     </div>
   );
 }

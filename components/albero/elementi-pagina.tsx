@@ -2,8 +2,12 @@
 
 // Pezzi di interfaccia dell'albero condivisi tra la pagina vera e la sala prove.
 import { motion } from "framer-motion";
-import { useEffect } from "react";
+import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
+import type { Comandi } from "@/components/albero/albero-gira";
+import { NASCONDI_SCROLL } from "@/components/albero/scelte-regalo";
 import { ToppaAvatar, type Look } from "@/components/avatar";
+import { PopUp } from "@/components/pop-up";
+import { Tasto } from "@/components/ui";
 import { ATTESA_SALUTO_MS } from "@/lib/albero-presenza";
 
 export const MAX_AVATAR = 5; // nella pillola in alto si vedono al massimo 5 avatar; gli altri sono il «+N»
@@ -73,3 +77,78 @@ export function BustaSporgente({ onClick }: { onClick: () => void }) {
   );
 }
 
+
+// l'avviso a pillola in alto (3 secondi): `dai("testo")` lo mostra, `<Avviso testo={avviso} />` lo disegna
+export function useAvviso() {
+  const [avviso, setAvviso] = useState<string | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const dai = useCallback((t: string) => {
+    setAvviso(t);
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(() => setAvviso(null), 3200);
+  }, []);
+  return { avviso, dai };
+}
+export const Avviso = ({ testo }: { testo: string | null }) =>
+  testo ? <div role="status" className="pointer-events-none absolute inset-x-5 top-[84px] z-30 mx-auto w-fit max-w-[90%] rounded-full bg-crema px-4 py-2 text-center text-sm leading-snug text-abete shadow-[0_6px_16px_-6px_rgba(0,0,0,.6)]">{testo}</div> : null;
+
+// le due frecce ai lati dell'albero: lo girano di un ottavo di giro
+export function FrecceGira({ comandi, className }: { comandi: RefObject<Comandi | null>; className: string }) {
+  const freccia = (verso: 1 | -1) => (
+    <svg viewBox="0 0 24 24" className="size-9 fill-none stroke-current stroke-[2.6] drop-shadow-sm" strokeLinecap="round" strokeLinejoin="round"><path d={verso === 1 ? "M9 4l8 8-8 8" : "M15 4l-8 8 8 8"} /></svg>
+  );
+  return (
+    <>
+      <button onClick={() => comandi.current?.ruota(-Math.PI / 4)} aria-label="Gira a sinistra" className={`absolute top-[46%] left-0 z-20 flex size-12 items-center justify-center ${className}`}>{freccia(-1)}</button>
+      <button onClick={() => comandi.current?.ruota(Math.PI / 4)} aria-label="Gira a destra" className={`absolute top-[46%] right-0 z-20 flex size-12 items-center justify-center ${className}`}>{freccia(1)}</button>
+    </>
+  );
+}
+
+// i saluti: per ognuno si può salutare una volta al minuto; il conto alla rovescia gira solo mentre serve (`attivo` = se ne vede la lista)
+export function useSaluti(attivo: boolean, manda?: (chi: string) => void) {
+  const [prossimi, setProssimi] = useState<Record<string, number>>({}); // per ognuno: quando posso salutarlo di nuovo (ms)
+  const [adesso, setAdesso] = useState(0);
+  const [trill, setTrill] = useState<{ chi: string; n: number } | null>(null);
+  const inCorso = attivo && Object.values(prossimi).some((t) => t > adesso);
+  useEffect(() => {
+    if (!inCorso) return;
+    const t = setInterval(() => setAdesso(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, [inCorso]);
+  const attesa = (chi: string) => Math.max(0, Math.ceil(((prossimi[chi] ?? 0) - adesso) / 1000));
+  const saluta = (chi: string) => {
+    const ora = Date.now(); // solo al tocco di un tasto, mai durante il disegno
+    if (ora < (prossimi[chi] ?? 0)) return;
+    setAdesso(ora);
+    setProssimi((m) => ({ ...m, [chi]: ora + ATTESA_SALUTO_MS }));
+    setTrill((t) => ({ chi, n: (t?.chi === chi ? t.n : 0) + 1 }));
+    manda?.(chi);
+  };
+  return { attesa, saluta, trill };
+}
+
+// il pop-up «Chi guarda l'albero» con i tasti «Saluta»
+export function PopUpPresenti({ aperto, persone, io, saluti, onChiudi }: { aperto: boolean; persone: { id: string; nome: string; look: Look | null }[]; io: string; saluti: ReturnType<typeof useSaluti>; onChiudi: () => void }) {
+  const { attesa, saluta, trill } = saluti;
+  return (
+    <PopUp aperto={aperto} etichetta="titolo-presenti">
+      <h2 id="titolo-presenti" className="font-titolo text-2xl leading-tight text-abete">Chi guarda l&apos;albero</h2>
+      <p className="mt-4 text-[16px] leading-snug text-inchiostro/80">Tocca «Saluta»: a lei o a lui arriva un avviso grande. Puoi salutare ognuno una volta al minuto.</p>
+      <ul className={`sfuma-v -mx-6 mt-2 flex max-h-[42dvh] flex-col gap-3 overflow-y-auto px-6 pt-5 pb-9 ${NASCONDI_SCROLL}`}>
+        {persone.map((p) => (
+          <li key={p.id} className="flex items-center gap-3">
+            <motion.span key={`${p.id}-${trill?.chi === p.id ? trill.n : 0}`} animate={trill?.chi === p.id ? { rotate: [0, -14, 14, -10, 10, -5, 0], y: [0, -4, 0] } : {}} transition={{ duration: 0.6 }}><ToppaAvatar look={p.look} dimensione={48} nome={p.nome} /></motion.span>
+            <span className="min-w-0 flex-1 truncate text-[16px] text-abete">{p.nome}{p.id === io && " (tu)"}</span>
+            {p.id !== io && (
+              <button onClick={() => saluta(p.id)} disabled={attesa(p.id) > 0} className="cucitura cliccabile stoffa-chiara relative flex h-14 w-[112px] flex-none items-center justify-center rounded-full font-titolo text-[18px]">
+                <span className="relative">{attesa(p.id) > 0 ? `${attesa(p.id)} s` : "Saluta"}</span>
+              </button>
+            )}
+          </li>
+        ))}
+      </ul>
+      <Tasto onClick={onChiudi}>Ho finito</Tasto>
+    </PopUp>
+  );
+}

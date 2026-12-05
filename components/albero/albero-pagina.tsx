@@ -7,17 +7,17 @@ import Link from "next/link";
 import { createPortal } from "react-dom";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import AlberoGira, { ALTEZZA, type Comandi, type Mira, type Toccato, type Tipo } from "@/components/albero/albero-gira";
-import { AvvisoSaluto, BustaSporgente, Mini, PillolaPresenti } from "@/components/albero/elementi-pagina";
+import { Avviso, AvvisoSaluto, BustaSporgente, FrecceGira, Mini, PillolaPresenti, PopUpPresenti, useAvviso, useSaluti } from "@/components/albero/elementi-pagina";
 import { AnimazioneAnnaffia, BarraCrescita, ContaGocce } from "@/components/albero/annaffia";
 import { ApriRegalo, PreparaRegalo } from "@/components/albero/regalo";
 import { ADestinatario, NASCONDI_SCROLL, SceltaFirma } from "@/components/albero/scelte-regalo";
 import { Scatolone, regalabili, voceDaChiave, type Voce } from "@/components/albero/scatolone";
 import { SfondoBaita } from "@/components/albero/sfondo-baita";
-import { ToppaAvatar, type Look } from "@/components/avatar";
+import type { Look } from "@/components/avatar";
 import { PopUp } from "@/components/pop-up";
 import { Tasto, Icone } from "@/components/ui";
 import { ANNAFFIATE_AL_GIORNO, POSTI, LUCI, TINSEL, pianiDa, type ColoreLuce, type ColoreTinsel, type Lettera, type Pallina, type Regalo } from "@/lib/albero";
-import { usePresenzaAlbero, ATTESA_SALUTO_MS } from "@/lib/albero-presenza";
+import { usePresenzaAlbero } from "@/lib/albero-presenza";
 import { useBloccaScorrimento } from "@/lib/blocca-scorrimento";
 import { useRiduciMovimento } from "@/lib/movimento";
 import { clientSoloBrowser } from "@/lib/supabase/client";
@@ -25,7 +25,7 @@ import { clientSoloBrowser } from "@/lib/supabase/client";
 export type Persona = { id: string; nome: string; look: Look | null };
 
 type Dati = {
-  albero: { sbloccato: boolean; crescita: number; finito: boolean; annaffiate_oggi: number; bonus_annaffiate: number; quota: { palline: number; luci: number; tinsel: number } };
+  albero: { sbloccato: boolean; crescita: number; finito: boolean; annaffiate_oggi: number; bonus_annaffiate: number; persone: number; quota: { palline: number; luci: number; tinsel: number } };
   mancano: string[];
   miei: { id: string; chiave: string; posto: number | null }[];
   appesi: { tipo: "p" | "l" | "t"; posto: number; chiave: string; mio: boolean; oggetto: string | null }[];
@@ -36,9 +36,12 @@ type Dati = {
 type Messa<T> = { cosa: T; mia: boolean; voce?: string } | null;
 
 const ALTO_ANNAFFIA = 102; // da dove parte il disegno dell'annaffiata (stesso valore della sala prove)
-const oraDiAdesso = () => Date.now(); // chiamata solo al tocco di un tasto, mai durante il disegno
 
-export default function AlberoPagina({ groupId, nomeGruppo, io, persone }: { groupId: string; nomeGruppo: string; io: string; persone: Persona[] }) {
+// Chi risponde alle funzioni del database: di solito Supabase; la sala prove ne mette una finta (niente viene salvato)
+export type Rpc = (funzione: string, args: Record<string, unknown>) => PromiseLike<{ data: unknown; error: { message: string } | null }>;
+
+export default function AlberoPagina({ groupId, nomeGruppo, io, persone, rpc, onAggiorna, indietro }: { groupId: string; nomeGruppo: string; io: string; persone: Persona[]; rpc?: Rpc; onAggiorna?: () => void; indietro?: string }) {
+  const tornaA = indietro ?? `/gruppo/${groupId}`;
   useBloccaScorrimento();
   const fermo = useRiduciMovimento() ?? false;
   const [dati, setDati] = useState<Dati | null>(null);
@@ -49,7 +52,6 @@ export default function AlberoPagina({ groupId, nomeGruppo, io, persone }: { gro
   const [sheet, setSheet] = useState(false);
   const [inVolo, setInVolo] = useState<Tipo | null>(null);
   const [mira, setMira] = useState<Mira | null>(null);
-  const [avviso, setAvviso] = useState<string | null>(null);
   const [presentiAperto, setPresentiAperto] = useState(false);
   const [faRegalo, setFaRegalo] = useState<Voce | null>(null);
   const [apriR, setApriR] = useState<{ r: Regalo; voce: Voce; da?: string } | null>(null);
@@ -61,66 +63,47 @@ export default function AlberoPagina({ groupId, nomeGruppo, io, persone }: { gro
   const [firmaL, setFirmaL] = useState(false);
   const [occupato, setOccupato] = useState(false);
   const [pioggia, setPioggia] = useState(0);
-  const [prossimi, setProssimi] = useState<Record<string, number>>({}); // per ognuno: quando posso salutarlo di nuovo (ms)
-  const [adesso, setAdesso] = useState(0);
-  const [trill, setTrill] = useState<{ chi: string; n: number } | null>(null);
   const comandi = useRef<Comandi | null>(null);
   const inCorsoRef = useRef(false); // una sola azione alla volta (lo stato `occupato` arriva troppo tardi per due tocchi ravvicinati)
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const { presenti, saluto, chiudi, manda } = usePresenzaAlbero(groupId, io, !!dati?.albero.sbloccato);
+  const { avviso, dai } = useAvviso();
+  const [giaFinito, setGiaFinito] = useState<boolean | null>(null); // com'era l'albero quando ho aperto la pagina
+  const chiama = useCallback<Rpc>((f, a) => (rpc ? rpc(f, a) : clientSoloBrowser().rpc(f, a)), [rpc]);
+  // L'albero diventa addobbabile solo dopo aver ricaricato la pagina (con il pop-up di congratulazioni), quindi `finito` = era già finito all'apertura.
+  const finito = !!dati?.albero.finito && giaFinito === true;
+  const completato = !!dati?.albero.finito && giaFinito === false;
+  // chi guarda l'albero e i saluti ci sono solo quando l'albero si può addobbare
+  const { presenti, saluto, chiudi, manda } = usePresenzaAlbero(groupId, io, finito && !rpc);
 
   const persona = useCallback((id: string) => persone.find((p) => p.id === id), [persone]);
   const nome = (id: string) => persona(id)?.nome ?? "";
   const nomeIo = nome(io);
   const idDi = (nomeP: string) => persone.find((p) => p.nome === nomeP)?.id ?? null;
 
-  const dai = useCallback((t: string) => {
-    setAvviso(t);
-    if (timer.current) clearTimeout(timer.current);
-    timer.current = setTimeout(() => setAvviso(null), 3200);
-  }, []);
-
   const carica = useCallback(async () => {
-    const supabase = clientSoloBrowser();
-    const { data, error } = await supabase.rpc("get_albero", { p_group: groupId });
+    const { data, error } = await chiama("get_albero", { p_group: groupId });
     if (error) {
       setErrore("Non riesco ad aprire l'albero. Riprova tra poco.");
       return null;
     }
     setDati(data as Dati);
+    setGiaFinito((g) => g ?? (data as Dati).albero.finito);
     return data as Dati;
-  }, [groupId]);
+  }, [groupId, chiama]);
 
   // all'apertura: l'albero; prima si riscuotono i doni dei giochi chiusi (le cose arrivano nello scatolone, le annaffiate bonus nella scorta).
   // Il pop-up dei doni lo vede la persona nelle pagine dei giochi, qui basta riscuotere in silenzio.
   useEffect(() => {
     let vivo = true;
     (async () => {
-      await clientSoloBrowser().rpc("riscuoti_tutti_doni", { p_group: groupId });
+      await chiama("riscuoti_tutti_doni", { p_group: groupId });
       if (vivo) await carica();
     })();
     return () => {
       vivo = false;
     };
-  }, [groupId, carica]);
+  }, [groupId, carica, chiama]);
 
-  // i conti alla rovescia dei saluti girano solo finché ce n'è qualcuno in corso
-  // (il conto si vede solo nel pop-up dei presenti: gira solo lì, e basta un tick al secondo)
-  const inCorso = presentiAperto && Object.values(prossimi).some((t) => t > adesso);
-  useEffect(() => {
-    if (!inCorso) return;
-    const t = setInterval(() => setAdesso(Date.now()), 1000);
-    return () => clearInterval(t);
-  }, [inCorso]);
-  const attesa = (chi: string) => Math.max(0, Math.ceil(((prossimi[chi] ?? 0) - adesso) / 1000));
-  const salutaPersona = (chi: string) => {
-    const ora = oraDiAdesso();
-    if (ora < (prossimi[chi] ?? 0)) return;
-    setAdesso(ora);
-    setProssimi((m) => ({ ...m, [chi]: ora + ATTESA_SALUTO_MS }));
-    setTrill((t) => ({ chi, n: (t?.chi === chi ? t.n : 0) + 1 }));
-    manda(chi);
-  };
+  const saluti = useSaluti(presentiAperto, manda);
 
   // dal database a quello che sa disegnare l'albero
   const vista = useMemo(() => {
@@ -152,7 +135,7 @@ export default function AlberoPagina({ groupId, nomeGruppo, io, persone }: { gro
     }
     inCorsoRef.current = true;
     setOccupato(true);
-    const { data, error } = await clientSoloBrowser().rpc(funzione, args);
+    const { data, error } = await chiama(funzione, args);
     inCorsoRef.current = false;
     setOccupato(false);
     if (error) {
@@ -164,7 +147,6 @@ export default function AlberoPagina({ groupId, nomeGruppo, io, persone }: { gro
   };
 
   const quota = dati?.albero.quota;
-  const finito = !!dati?.albero.finito;
   const posa = async (v: Voce, indice: number) => {
     const r = await esegui("appendi_oggetto", { p_group: groupId, p_oggetto: v.id, p_posto: indice });
     if (r) await carica();
@@ -225,7 +207,7 @@ export default function AlberoPagina({ groupId, nomeGruppo, io, persone }: { gro
     if (r) {
       const { finito: f } = r.data as { finito: boolean };
       setPioggia((x) => x + 1);
-      dai(f ? "L'albero è cresciuto!" : "Glu glu! La piantina ringrazia.");
+      if (!f) dai("Glu glu! La piantina ringrazia."); // se è cresciuta ci pensa il pop-up di congratulazioni
       await carica();
     }
   };
@@ -241,9 +223,6 @@ export default function AlberoPagina({ groupId, nomeGruppo, io, persone }: { gro
   const nomiPresenti = tuttiPresenti.map((p) => p.nome);
   const lookDi = (nomeP: string) => persone.find((p) => p.nome === nomeP)?.look ?? null;
   const colore = notte ? "text-crema" : "text-abete";
-  const freccia = (verso: 1 | -1) => (
-    <svg viewBox="0 0 24 24" className="size-9 fill-none stroke-current stroke-[2.6] drop-shadow-sm" strokeLinecap="round" strokeLinejoin="round"><path d={verso === 1 ? "M9 4l8 8-8 8" : "M15 4l-8 8 8 8"} /></svg>
-  );
   const altriMembri = persone.filter((p) => p.id !== io);
 
   // ---- l'albero non è ancora sbloccato: si aspetta che tutti abbiano fatto sondaggio e bacheca
@@ -251,7 +230,7 @@ export default function AlberoPagina({ groupId, nomeGruppo, io, persone }: { gro
     return (
       <main className="relative mx-auto flex min-h-[100dvh] w-full max-w-md flex-col overflow-clip bg-feltro px-5 pb-10 text-crema" style={{ paddingTop: "calc(env(safe-area-inset-top) + 24px)" }}>
         <SfondoBaita notte={false} />
-        <Link href={`/gruppo/${groupId}`} aria-label={`Torna a ${nomeGruppo}`} className="tasto-tondo cucitura cliccabile stoffa-chiara relative">{Icone.indietro}</Link>
+        <Link href={tornaA} aria-label={`Torna a ${nomeGruppo}`} className="tasto-tondo cucitura cliccabile stoffa-chiara relative">{Icone.indietro}</Link>
         <div className="feltro relative mt-6 p-6 text-inchiostro">
           <h1 className="font-titolo text-2xl leading-tight text-abete">Una piantina…</h1>
           <p className="mt-3 text-[16px] leading-snug">Qui c&apos;è un vasetto con una piantina. Chissà cosa diventerà! Si sveglia quando ci sono tutti nel gruppo (o dopo l&apos;estrazione) e ognuno ha fatto il sondaggio e attaccato qualcosa alla bacheca.</p>
@@ -277,8 +256,8 @@ export default function AlberoPagina({ groupId, nomeGruppo, io, persone }: { gro
       </div>
 
       <header className="absolute inset-x-0 top-0 z-20 flex items-center justify-between px-5" style={{ paddingTop: "calc(env(safe-area-inset-top) + 24px)" }}>
-        <Link href={`/gruppo/${groupId}`} aria-label={`Torna a ${nomeGruppo}`} className="tasto-tondo cucitura cliccabile stoffa-chiara">{Icone.indietro}</Link>
-        {finito ? <PillolaPresenti nomi={nomiPresenti} look={lookDi} onClick={() => setPresentiAperto(true)} /> : <BarraCrescita crescita={albero.crescita} />}
+        <Link href={tornaA} aria-label={`Torna a ${nomeGruppo}`} className="tasto-tondo cucitura cliccabile stoffa-chiara">{Icone.indietro}</Link>
+        {finito ? <PillolaPresenti nomi={nomiPresenti} look={lookDi} onClick={() => setPresentiAperto(true)} /> : <BarraCrescita crescita={albero.crescita} persone={albero.persone} />}
         <span className="size-14" aria-hidden="true" />
       </header>
 
@@ -310,10 +289,9 @@ export default function AlberoPagina({ groupId, nomeGruppo, io, persone }: { gro
       )}
       {finito && <BustaSporgente onClick={() => setScrivi(true)} />}
 
-      <button onClick={() => comandi.current?.ruota(-Math.PI / 4)} aria-label="Gira a sinistra" className={`absolute top-[46%] left-0 z-20 flex size-12 items-center justify-center ${colore}`}>{freccia(-1)}</button>
-      <button onClick={() => comandi.current?.ruota(Math.PI / 4)} aria-label="Gira a destra" className={`absolute top-[46%] right-0 z-20 flex size-12 items-center justify-center ${colore}`}>{freccia(1)}</button>
+      <FrecceGira comandi={comandi} className={colore} />
 
-      {avviso && <div role="status" className="pointer-events-none absolute inset-x-5 top-[84px] z-30 mx-auto w-fit max-w-[90%] rounded-full bg-crema px-4 py-2 text-center text-sm leading-snug text-abete shadow-[0_6px_16px_-6px_rgba(0,0,0,.6)]">{avviso}</div>}
+      <Avviso testo={avviso} />
 
       {/* mentre cresce: il tasto per annaffiare (prima le due del giorno, poi i bonus) */}
       {!finito && (
@@ -337,26 +315,16 @@ export default function AlberoPagina({ groupId, nomeGruppo, io, persone }: { gro
         </motion.section>
       )}
 
-      {/* chi sta guardando l'albero, e il saluto (uno al minuto) */}
-      {typeof document !== "undefined" && createPortal(<AnimatePresence>{saluto && <AvvisoSaluto key={saluto.n} chi={nome(saluto.da) || "Qualcuno"} look={persona(saluto.da)?.look ?? null} onChiudi={chiudi} />}</AnimatePresence>, document.body)}
-      <PopUp aperto={presentiAperto} etichetta="titolo-presenti">
-        <h2 id="titolo-presenti" className="font-titolo text-2xl leading-tight text-abete">Chi guarda l&apos;albero</h2>
-        <p className="mt-4 text-[16px] leading-snug text-inchiostro/80">Tocca «Saluta»: a lei o a lui arriva un avviso grande. Puoi salutare ognuno una volta al minuto.</p>
-        <ul className={`sfuma-v -mx-6 mt-2 flex max-h-[42dvh] flex-col gap-3 overflow-y-auto px-6 pt-5 pb-9 ${NASCONDI_SCROLL}`}>
-          {tuttiPresenti.map((p) => (
-            <li key={p.id} className="flex items-center gap-3">
-              <motion.span key={`${p.id}-${trill?.chi === p.id ? trill.n : 0}`} animate={trill?.chi === p.id ? { rotate: [0, -14, 14, -10, 10, -5, 0], y: [0, -4, 0] } : {}} transition={{ duration: 0.6 }}><ToppaAvatar look={p.look} dimensione={48} nome={p.nome} /></motion.span>
-              <span className="min-w-0 flex-1 truncate text-[16px] text-abete">{p.nome}{p.id === io && " (tu)"}</span>
-              {p.id !== io && (
-                <button onClick={() => salutaPersona(p.id)} disabled={attesa(p.id) > 0} className="cucitura cliccabile stoffa-chiara relative flex h-14 w-[112px] flex-none items-center justify-center rounded-full font-titolo text-[18px]">
-                  <span className="relative">{attesa(p.id) > 0 ? `${attesa(p.id)} s` : "Saluta"}</span>
-                </button>
-              )}
-            </li>
-          ))}
-        </ul>
-        <Tasto onClick={() => setPresentiAperto(false)}>Ho finito</Tasto>
+      {/* l'albero è arrivato in fondo: si ricarica la pagina e compare la versione con gli addobbi */}
+      <PopUp aperto={completato} etichetta="titolo-cresciuto">
+        <h2 id="titolo-cresciuto" className="font-titolo text-2xl leading-tight text-abete">Congratulazioni!</h2>
+        <p className="mt-3 text-[16px] leading-snug text-inchiostro">Insieme siete riusciti a far crescere l&apos;albero fino in cima. Ora è pronto per essere addobbato!</p>
+        <Tasto className="mt-6" onClick={() => (onAggiorna ? onAggiorna() : window.location.reload())}>Aggiorna la pagina</Tasto>
       </PopUp>
+
+      {/* chi sta guardando l'albero, e il saluto (uno al minuto) */}
+      {finito && typeof document !== "undefined" && createPortal(<AnimatePresence>{saluto && <AvvisoSaluto key={saluto.n} chi={nome(saluto.da) || "Qualcuno"} look={persona(saluto.da)?.look ?? null} onChiudi={chiudi} />}</AnimatePresence>, document.body)}
+      <PopUpPresenti aperto={presentiAperto} persone={tuttiPresenti} io={io} saluti={saluti} onChiudi={() => setPresentiAperto(false)} />
 
       {/* una lettera sull'albero */}
       <PopUp aperto={scrivi} etichetta="titolo-lettera">

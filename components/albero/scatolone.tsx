@@ -86,7 +86,7 @@ const COLORI_TINSEL_PROVA: ColoreTinsel[] = ["verde", "verde", "verde", "blu", "
 export function vociProva(palline = 16, luci = 2, tinsel = 2): Voce[] {
   const out: Voce[] = [];
   if (palline >= TUTTE_LE_PALLINE.length) {
-    // tutte e 70, una per una (nel sito vero non c'è nessun tetto oltre al catalogo)
+    // tutte e 50, una per una (nel sito vero non c'è nessun tetto oltre al catalogo)
     TUTTE_LE_PALLINE.forEach((p, i) => out.push({ id: `p${i}`, tipo: "pallina", pallina: p }));
   } else {
     // qualche doppione vero: ×2, ×2 e ×3 (nel gioco ne possono uscire anche ×4, ×5…)

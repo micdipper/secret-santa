@@ -36,14 +36,12 @@ export function tinselPerPersona(persone: number) {
 // I colori vengono dalla palette del sito (le stoffe della bacheca, lib/parole.ts): un solo rosso (vermiglio), un solo
 // celeste (ghiaccio). Le palline usano vermiglio, verde e crema, più oro e argento (metallizzati).
 //
-// PALLINE (inventario deciso da Marzia, 4/12): 70 pezzi.
+// PALLINE (inventario deciso da Marzia, 4/12; senza blu e viola dal 5/12): 50 pezzi.
 //  · 16 LISCE: 4 colori (vermiglio, verde, oro, crema) × 4 forme, nessuna decorazione;
-//  · 50 DECORATE: [colore base + colore del motivo] in 5 coppie (vermiglio+crema, verde+oro, crema+oro, blu+crema, viola+crema).
-//    Rotonda e goccia: rete, stelline, squame (3 × 5 = 15 l'una); ghiacciolo e pigna: solo rete e squame (2 × 5 = 10 l'una);
+//  · 30 DECORATE: [colore base + colore del motivo] in 3 coppie (vermiglio+crema, verde+oro, crema+oro).
+//    Rotonda e goccia: rete, stelline, squame (3 × 3 = 9 l'una); ghiacciolo e pigna: solo rete e squame (2 × 3 = 6 l'una);
 //  · 4 SPECIALI: olografica (solo rotonda), brina (solo goccia), neon (solo pigna), fiocco di neve (forma speciale).
 // Ognuno parte con 2 standard a caso; ogni minigioco dà una pallina (più sul podio). Tabella dei doni: PIANO-ALBERO.md.
-const BLU = "#2f5fb3";
-const VIOLA = "#7b4fb0";
 export const FINITURE = {
   // lisce
   vermiglio: { nome: "rossa", base: STOFFE.vermiglio.fondo, accento: null },
@@ -54,12 +52,10 @@ export const FINITURE = {
   "vermiglio-crema": { nome: "rossa e crema", base: STOFFE.vermiglio.fondo, accento: STOFFE.crema.fondo },
   "verde-oro": { nome: "verde e oro", base: STOFFE.verde.fondo, accento: "#e4b43a" },
   "crema-oro": { nome: "crema e oro", base: STOFFE.crema.fondo, accento: "#e4b43a" },
-  "blu-crema": { nome: "blu e crema", base: BLU, accento: STOFFE.crema.fondo },
-  "viola-crema": { nome: "viola e crema", base: VIOLA, accento: STOFFE.crema.fondo },
 } as const;
 export type FinituraPallina = keyof typeof FINITURE;
 export const LISCE: FinituraPallina[] = ["vermiglio", "verde", "oro", "crema"];
-export const COPPIE: FinituraPallina[] = ["vermiglio-crema", "verde-oro", "crema-oro", "blu-crema", "viola-crema"];
+export const COPPIE: FinituraPallina[] = ["vermiglio-crema", "verde-oro", "crema-oro"];
 export type SpecialePallina = "olo" | "brina" | "neon";
 export type MotivoPallina = "tinta" | "rete" | "stelline" | "squame";
 export const MOTIVI: MotivoPallina[] = ["tinta", "rete", "stelline", "squame"];
@@ -76,12 +72,12 @@ export const eSpeciale = (p: Pallina) => p.forma === "fiocco" || p.colore === "o
 export const SPECIALI: Pallina[] = [{ forma: "tonda", colore: "olo" }, { forma: "goccia", colore: "brina" }, { forma: "pigna", colore: "neon" }, { forma: "fiocco", colore: "brina" }];
 // i motivi ammessi per forma (le stelline solo su rotonda e goccia)
 export const MOTIVI_PER_FORMA: Record<string, MotivoPallina[]> = { tonda: ["rete", "stelline", "squame"], goccia: ["rete", "stelline", "squame"], ghiacciolo: ["rete", "squame"], pigna: ["rete", "squame"] };
-// L'intero catalogo standard: 16 lisce + 50 decorate = 66
+// L'intero catalogo standard: 16 lisce + 30 decorate = 46
 export const CATALOGO_STANDARD: Pallina[] = [
   ...FORME.flatMap((forma) => LISCE.map((colore): Pallina => ({ forma, colore, motivo: "tinta" }))),
   ...FORME.flatMap((forma) => MOTIVI_PER_FORMA[forma].flatMap((motivo) => COPPIE.map((colore): Pallina => ({ forma, colore, motivo })))),
 ];
-// tutte e 70 (66 standard + 4 speciali)
+// tutte e 50 (46 standard + 4 speciali)
 export const TUTTE_LE_PALLINE: Pallina[] = [...CATALOGO_STANDARD, ...SPECIALI];
 export const chiavePallina = (p: Pallina) => `${p.forma}|${p.colore}|${p.motivo ?? ""}`;
 // Una pallina per la sala prove, ben assortita (la i-esima): ogni 12ª una speciale, le altre dal catalogo (tutte diverse).

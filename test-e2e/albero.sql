@@ -182,7 +182,7 @@ begin
   select count(distinct x) into n from (select private.pallina_a_caso(0) x from generate_series(1, 4000)) t;
   r := r || E'\n8h tutte e 16 le lisce possono uscire: ' || (n = 16);
   select count(distinct x) into n from (select private.pallina_a_caso(1) x from generate_series(1, 20000)) t;
-  r := r || E'\n8i tutte e 50 le decorate possono uscire: ' || (n = 50);
+  r := r || E'\n8i tutte e 30 le decorate possono uscire: ' || (n = 30);
 
   -- 9) riscuotere i doni di un minigioco: ora dopo la chiusura, una volta sola, podio e bonus.
   -- Calendario per gruppo (group_games): con scambio il 20/12 e «oggi» 1/12 i giochi vanno dall'8° (3/12) al 25° (20/12).

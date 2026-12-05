@@ -284,7 +284,7 @@ export default async function PaginaGruppo({ params }: { params: Promise<{ id: s
           </section>
 
           <AvvisoSblocchi groupId={id} chatAperta={chatAperta} giochiAperti={giochiAperti} />
-          {gruppo.giochi_attivi && !giochiAperti && <AvvisoNuoviGiochi groupId={id} organizzatore={organizzatore} persi={giochiPersi} />}
+          {gruppo.giochi_attivi && giochiPersi > 0 && <AvvisoNuoviGiochi groupId={id} organizzatore={organizzatore} persi={giochiPersi} />}
         </>
       )}
 

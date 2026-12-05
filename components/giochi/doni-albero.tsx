@@ -2,12 +2,12 @@
 
 // I doni dell'albero che arrivano dai minigiochi: stesso pop-up dell'annuncio del vincitore (feltro, coriandoli, fanfara).
 // Ogni gioco chiuso a cui hai giocato ti dà delle cose per l'albero (e ai primi tre delle annaffiate bonus):
-// ognuna è una scheda; con più doni si scorre col dito e ogni scheda ha il suo tasto.
+// ognuna è una scheda; con più doni si scorre col dito e i tasti in basso seguono la scheda che si vede.
 // Quelli già mostrati sono ricordati nel telefono (doni-visti:<gruppo>); gruppo = null (sala prove) = non si ricorda niente.
 import confetti from "canvas-confetti";
 import { AnimatePresence, motion } from "framer-motion";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Goccia } from "@/components/albero/annaffia";
 import {
   FiguraVoce,
@@ -51,138 +51,59 @@ export function schedeDi(d: DonoAlbero, stato: StatoAlbero): Scheda[] {
   return cose;
 }
 
-function Testo({ s, stato }: { s: Scheda; stato: StatoAlbero }) {
-  const t =
-    s.tipo === "cosa"
-      ? stato === "finito"
-        ? "La trovi nel tuo scatolone, sotto l'albero."
-        : stato === "cresce"
-          ? "Potrai appenderla quando l'albero sarà cresciuto: annaffialo ogni giorno per farlo crescere."
-          : "Per addobbare l'albero deve prima crescere: appena la piantina si sveglia, annaffiala ogni giorno."
-      : stato === "cresce"
-        ? "Si aggiungono alle tue due annaffiate di ogni giorno: usale per far crescere l'albero più in fretta."
-        : "Ti aspettano: quando la piantina si sveglia, comincia ad annaffiarla dalla sezione dell'albero e usale per farla crescere.";
-  return <p className="mt-3 text-[16px] leading-snug text-inchiostro">{t}</p>;
+// Una riga breve sotto il nome del dono
+function nota(s: Scheda, stato: StatoAlbero) {
+  if (s.tipo === "cosa") return stato === "finito" ? "È nel tuo scatolone." : stato === "cresce" ? "Si appende a albero cresciuto." : "Fai crescere l'albero per addobbarlo.";
+  return stato === "cresce" ? "Usale dopo le tue due di ogni giorno." : "Appena la piantina si sveglia, inizia ad annaffiarla.";
 }
 
+// Il dono è il protagonista. REGOLE FISSE DI DISPOSIZIONE: ogni scheda ha le stesse misure (figura 176, nome 56, nota 40),
+// i tasti stanno sotto la corsia e non cambiano mai posto: scorrendo i doni non si sposta e non si ridimensiona niente.
 function Figura({ s }: { s: Scheda }) {
   return (
-    <motion.span
-      className="mt-2 inline-flex h-28 min-w-28 items-center justify-center"
-      initial={{ scale: 0.5, rotate: -10 }}
-      animate={{ scale: 1, rotate: 0 }}
-      transition={{ type: "spring", stiffness: 300, damping: 11, delay: 0.15 }}
-    >
+    <motion.span className="flex h-44 items-center justify-center" initial={{ scale: 0.5, rotate: -10 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: "spring", stiffness: 300, damping: 11, delay: 0.15 }}>
       {s.tipo === "cosa" ? (
-        <FiguraVoce v={voceDaChiave("x", s.chiave)} dim={84} />
+        <FiguraVoce v={voceDaChiave("x", s.chiave)} dim={128} />
       ) : (
-        <span className="flex items-center justify-center gap-1">
-          {Array.from({ length: Math.min(s.n, 3) }, (_, i) => (
-            <Goccia key={i} oro dim={s.n > 1 ? 44 : 64} />
-          ))}
-        </span>
+        <span className="flex items-center justify-center gap-1">{Array.from({ length: Math.min(s.n, 3) }, (_, i) => <Goccia key={i} oro dim={s.n > 1 ? 56 : 88} />)}</span>
       )}
     </motion.span>
   );
 }
 
 // Il pop-up di un gioco: le schede si scorrono con il dito
-export function PopUpDoniGioco({
-  dono,
-  stato,
-  onVai,
-  onChiudi,
-}: {
-  dono: DonoAlbero;
-  stato: StatoAlbero;
-  onVai: (s: Scheda) => void;
-  onChiudi: () => void;
-}) {
+export function PopUpDoniGioco({ dono, stato, onVai, onChiudi }: { dono: DonoAlbero; stato: StatoAlbero; onVai: (s: Scheda) => void; onChiudi: () => void }) {
   const schede = schedeDi(dono, stato);
   const info = infoGioco(dono.gioco);
   const [corrente, setCorrente] = useState(0);
-  const corsia = useRef<HTMLDivElement>(null);
   const molti = schede.length > 1;
+  const attuale = schede[Math.min(corrente, schede.length - 1)];
   return (
-    <motion.div
-      className="fixed inset-0 z-[70] flex items-center justify-center bg-inchiostro/60 px-5"
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      role="dialog"
-      aria-modal="true"
-      aria-label={`Doni del gioco ${dono.gioco}`}
-    >
-      <motion.div
-        className="feltro max-h-[calc(100dvh-32px)] w-full max-w-sm overflow-y-auto p-6 text-center"
-        initial={{ scale: 0.7, y: 40, rotate: -4 }}
-        animate={{ scale: 1, y: 0, rotate: 0 }}
-        exit={{ scale: 0.8, opacity: 0 }}
-        transition={{ type: "spring", stiffness: 220, damping: 16 }}
-      >
+    <motion.div className="fixed inset-0 z-[70] flex items-center justify-center bg-inchiostro/60 px-5" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} role="dialog" aria-modal="true" aria-label={`Doni del gioco ${dono.gioco}`}>
+      <motion.div className="feltro max-h-[calc(100dvh-32px)] w-full max-w-sm overflow-y-auto overflow-x-hidden p-6 text-center" initial={{ scale: 0.7, y: 40, rotate: -4 }} animate={{ scale: 1, y: 0, rotate: 0 }} exit={{ scale: 0.8, opacity: 0 }} transition={{ type: "spring", stiffness: 220, damping: 16 }}>
         <p className="text-sm text-inchiostro/70">
           Gioco {dono.gioco}
           {info ? ` · ${info.nome}` : ""}
         </p>
-        <TitoloRiquadro className="mt-1">
-          {molti
-            ? `Hai ricevuto ${schede.length} doni!`
-            : "Hai ricevuto un dono!"}
-        </TitoloRiquadro>
-        <div
-          ref={corsia}
-          className="-mx-6 mt-2 flex snap-x snap-mandatory overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-          onScroll={(e) =>
-            setCorrente(
-              Math.round(
-                e.currentTarget.scrollLeft / e.currentTarget.clientWidth,
-              ),
-            )
-          }
-        >
+        <TitoloRiquadro className="mt-1">{molti ? `Hai ricevuto ${schede.length} doni!` : "Hai ricevuto un dono!"}</TitoloRiquadro>
+        <div className="-mx-6 mt-3 flex snap-x snap-mandatory overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" onScroll={(e) => setCorrente(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))}>
           {schede.map((s, i) => (
-            <div
-              key={i}
-              className="w-full flex-none snap-center px-6 pb-3"
-              aria-label={`Dono ${i + 1} di ${schede.length}`}
-            >
+            <div key={i} className="w-full flex-none snap-center px-6" aria-label={`Dono ${i + 1} di ${schede.length}`}>
               <Figura s={s} />
-              <p className="mt-2">
-                Ricevi in dono:{" "}
-                <span className="etichetta-stoffa bg-senape font-titolo text-inchiostro">
-                  {s.nome}
-                </span>
-              </p>
-              <Testo s={s} stato={stato} />
-              <Tasto
-                tipo={stato === "bloccato" ? "grigio" : "primario"}
-                className="mt-4"
-                disabled={stato === "bloccato"}
-                onClick={() => onVai(s)}
-              >
-                {s.tipo === "bonus" ? "Vai ad annaffiare" : "Vai all'albero"}
-              </Tasto>
+              <div className="flex h-14 items-center justify-center">
+                <span className="etichetta-stoffa bg-senape font-titolo leading-tight text-inchiostro">{s.nome}</span>
+              </div>
+              <p className="flex h-10 items-center justify-center text-[14px] leading-snug text-inchiostro/80">{nota(s, stato)}</p>
             </div>
           ))}
         </div>
-        {molti && (
-          <>
-            <div className="mt-2 flex justify-center gap-2" aria-hidden="true">
-              {schede.map((_, i) => (
-                <span
-                  key={i}
-                  className={`size-2.5 rounded-full transition-colors ${i === corrente ? "bg-vermiglio" : "bg-inchiostro/25"}`}
-                />
-              ))}
-            </div>
-            <p className="mt-2 text-[14px] text-inchiostro/70">
-              Scorri con il dito per vederli tutti
-            </p>
-          </>
-        )}
-        <Tasto tipo="secondario" className="mt-4" onClick={onChiudi}>
-          Chiudi
+        <div className="mt-2 flex h-3 items-center justify-center gap-1.5" aria-hidden="true">
+          {molti && schede.map((_, i) => <span key={i} className={`size-1.5 rounded-full transition-colors ${i === corrente ? "bg-vermiglio" : "bg-inchiostro/25"}`} />)}
+        </div>
+        <Tasto tipo={stato === "bloccato" ? "grigio" : "primario"} className="mt-4" disabled={stato === "bloccato"} onClick={() => onVai(attuale)}>
+          {attuale.tipo === "bonus" ? "Vai ad annaffiare" : "Vai all'albero"}
         </Tasto>
+        <Tasto tipo="secondario" className="mt-3" onClick={onChiudi}>Chiudi</Tasto>
       </motion.div>
     </motion.div>
   );
@@ -272,7 +193,7 @@ export function DoniAlbero({
           onVai={() => {
             chiudi(ora.gioco);
             router.push(
-              gruppo ? `/gruppo/${gruppo}/albero` : "/prove/albero/decora",
+              gruppo ? `/gruppo/${gruppo}/albero` : "/prove/albero/innaffia",
             );
           }}
         />

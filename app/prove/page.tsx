@@ -19,6 +19,7 @@ const PROVE = [
   { titolo: "Mini giochi dell'avvento", testo: "Il calendario a 25 giorni coi regali da scartare (pagine, griglia o fila), il benvenuto e la pagina di ogni gioco con la classifica in diretta (amici inventati).", href: "/prove/giochi" },
   { titolo: "Card e novità del sito", testo: "L'occhio che nasconde il nome di chi hai pescato e il pop-up con le novità dell'ultimo aggiornamento.", href: "/prove/aggiornamenti" },
   { titolo: "L'albero del gruppo (bozza)", testo: "Come sarà l'albero: card, crescita, annaffiate, alberi di taglie diverse, addobbi, notte con le sole luci, scatolone e catalogo di palline, luci e tinsel. Solo disegni: il 3D arriva dopo l'ok.", href: "/prove/albero" },
+  { titolo: "Albero: annaffio e addobbi", testo: "La pagina vera dell'albero con un database finto: annaffia fino al 100%, compare «Congratulazioni» e «Aggiorna la pagina» la trasforma nella versione con gli addobbi. I pop-up dei doni sono in «Mini giochi dell'avvento».", href: "/prove/albero/innaffia" },
   { titolo: "Personaggio", testo: "L'editor completo con tutti i doni già ricevuti.", href: "/prove/personaggio" },
   { titolo: "Galleria dello stile", testo: "Personaggi, doni, olografie, tasti e colori del sito.", href: "/stile" },
 ];
