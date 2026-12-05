@@ -98,9 +98,9 @@ Chi vince palline non vince luci o tinsel (sono doni diversi). Al 1° posto il 1
 - Limiti fissati: 10 regali e 14 lettere contemporanei sotto l'albero (sono i posti disegnati).
 - I doni si riscuotono con `riscuoti_tutti_doni(gruppo)` (riscuote i nuovi e ridà l'elenco completo, il telefono filtra i già visti); la scorta bonus è `private.bonus_rimasti`. Migrazioni: `…170000_albero_bonus_scorta`, `…180000_doni_elenco_canale_privato`, `…200000_albero_persone_nello_stato`.
 
-**C. Pagine e collegamenti** — FATTI nel codice, da provare sul telefono: pagina `/gruppo/[id]/albero` (`components/albero/albero-pagina.tsx`), scheda nel gruppo, annaffia (animazione dell'annaffiatoio inclusa), doni (pop-up nelle pagine dei giochi), lettere (scrivi/leggi/tieni, elenco «Le mie lettere»), regali, presenza e saluti Realtime (`lib/albero-presenza.ts`). Restano: lettere tenute nella cassettiera, notte automatica.
+**C. Pagine e collegamenti** — FATTI nel codice, da provare sul telefono: pagina `/gruppo/[id]/albero` (`components/albero/albero-pagina.tsx`), scheda nel gruppo, annaffia (animazione dell'annaffiatoio inclusa), doni (pop-up nelle pagine dei giochi), lettere (scrivi/leggi/tieni, elenco «Le mie lettere»), regali, presenza e saluti Realtime (`lib/albero-presenza.ts`). Fatte il 5/12: lettere tenute sul piano della cassettiera (pila di lettere al posto della matassina, tocco = elenco, `public.mie_lettere_tenute`), notte che segue l'ora del telefono (dalle 18 alle 7; col tasto si sceglie e resta).
 Ancora da decidere:
-4. Notte: oggi è un tasto; decidere se segue anche l'ora del telefono.
+4. Notte: fatta (segue l'ora del telefono finché non si usa il tasto).
 
 **D. Dopo**
 1. Stella luminosa e scena finale, «Rivedi il finale», foto condivisibile.
