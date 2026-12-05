@@ -43,8 +43,8 @@ async function telefono(page: Page, o: { push?: boolean; permesso?: string; home
   }, { push: true, permesso: "default", home: false, ios: false, iscritto: false, rifiuta: false, ...o });
 }
 
-async function apri(page: Page, context: BrowserContext, preferenze = { chat: true, novita: true, giochi: true, albero: true, iscritto: false }) {
-  await entraComeUtente(page, context, { utente: IO, gruppo: { id: ID, name: "Amici di prova", invite_code: "inv", status: "aperto" }, mioMembro: "m-io", tabelle: { group_members: [{ id: "m-io", group_id: ID, display_name: "Marzia Rossi", user_id: IO, envelope_opened_at: null, moodboard_items: [{ count: 0 }] }], profiles: [] } });
+async function apri(page: Page, context: BrowserContext, preferenze = { chat: true, novita: true, giochi: true, albero: true, iscritto: false }, banner = false) {
+  await entraComeUtente(page, context, { utente: IO, gruppo: { id: ID, name: "Amici di prova", invite_code: "inv", status: "aperto" }, mioMembro: "m-io", banner, tabelle: { group_members: [{ id: "m-io", group_id: ID, display_name: "Marzia Rossi", user_id: IO, envelope_opened_at: null, moodboard_items: [{ count: 0 }] }], profiles: [] } });
   const chiamate = await simulaSupabase(page, { rpc: { mie_preferenze_push: preferenze, registra_push: {}, togli_push: {}, salva_preferenze_push: {} } });
   await page.goto(`/gruppo/${ID}/notifiche`);
   return chiamate;
@@ -102,5 +102,45 @@ test.describe("pagina Notifiche", () => {
     await page.getByRole("button", { name: "Spegni su questo telefono" }).click();
     await expect.poll(() => chiamateA(chiamate, "togli_push").length).toBe(1);
     expect((chiamateA(chiamate, "togli_push")[0].corpo as Record<string, string>).p_endpoint).toBe("https://push.esempio.test/ep/abcdefghijklmnopqrstu");
+  });
+});
+
+test.describe("striscia 'Attiva le notifiche' in alto", () => {
+  const striscia = (page: Page) => page.getByRole("region", { name: "Notifiche" });
+  test("compare in alto a chi non le ha attivate, e il tasto le attiva", async ({ page, context }) => {
+    await telefono(page, {});
+    const chiamate = await apri(page, context, undefined, true);
+    await expect(striscia(page).getByText("Non perderti niente")).toBeVisible();
+    await striscia(page).getByRole("button", { name: "Attiva le notifiche" }).click();
+    await expect(striscia(page).getByText("Notifiche attive ✓")).toBeVisible();
+    await expect.poll(() => chiamateA(chiamate, "registra_push").length).toBe(1);
+    await expect(striscia(page).getByRole("link", { name: "Scegli cosa ricevere" })).toHaveAttribute("href", `/gruppo/${ID}/notifiche`);
+  });
+  test("la X la nasconde e non torna ricaricando la pagina", async ({ page, context }) => {
+    await telefono(page, {});
+    await apri(page, context, undefined, true);
+    await striscia(page).getByRole("button", { name: "Più tardi" }).click();
+    await expect(striscia(page)).toHaveCount(0);
+    await page.reload();
+    await expect(page.getByRole("heading", { name: "Notifiche sul telefono" }).or(page.getByText("Notifiche sul telefono"))).toBeVisible();
+    await expect(striscia(page)).toHaveCount(0);
+  });
+  test("se il permesso è negato non compare", async ({ page, context }) => {
+    await telefono(page, { permesso: "denied" });
+    await apri(page, context, undefined, true);
+    await expect(page.getByText("Notifiche sul telefono")).toBeVisible();
+    await expect(striscia(page)).toHaveCount(0);
+  });
+  test("se il telefono è già iscritto non compare", async ({ page, context }) => {
+    await telefono(page, { iscritto: true, permesso: "granted" });
+    await apri(page, context, undefined, true);
+    await expect(page.getByText("Notifiche sul telefono")).toBeVisible();
+    await expect(striscia(page)).toHaveCount(0);
+  });
+  test("su iPhone nel browser (fuori dalla Home) non compare", async ({ page, context }) => {
+    await telefono(page, { ios: true, home: false });
+    await apri(page, context, undefined, true);
+    await expect(page.getByText("Notifiche sul telefono")).toBeVisible();
+    await expect(striscia(page)).toHaveCount(0);
   });
 });

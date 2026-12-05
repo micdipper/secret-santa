@@ -4,7 +4,9 @@
 // questo gruppo se il telefono è già iscritto (un telefono ha una sola iscrizione ma un accesso per gruppo).
 // `ImpostazioniNotifiche` è la pagina /gruppo/[id]/notifiche: attiva, spegne, sceglie cosa ricevere.
 import { useCallback, useEffect, useState } from "react";
-import { Errore, Feltro, Tasto, TitoloRiquadro } from "@/components/ui";
+import { Errore, Feltro, Icone, Tasto, TastoLink, TastoTondo, TitoloRiquadro } from "@/components/ui";
+import { oggiRoma } from "@/lib/date";
+import { leggi, scrivi } from "@/lib/memoria";
 import { chiaveVapid, statoPush, TIPI_PUSH, type PreferenzePush, type StatoPush } from "@/lib/push";
 import { clientSoloBrowser } from "@/lib/supabase/client";
 
@@ -25,6 +27,23 @@ async function iscrizioneDi(sub: PushSubscription) {
   return clientSoloBrowser().rpc("registra_push", { p_endpoint: sub.endpoint, p_p256dh: j.keys?.p256dh ?? "", p_auth: j.keys?.auth ?? "" });
 }
 
+// Chiede il permesso, iscrive il telefono e salva l'iscrizione. Dà il messaggio d'errore, o null se è andata bene.
+async function attivaPush(): Promise<string | null> {
+  try {
+    if (!CHIAVE_PUBBLICA) throw new Error("Le notifiche non sono ancora pronte sul sito.");
+    const permesso = await Notification.requestPermission();
+    if (permesso !== "granted") throw new Error("Non hai dato il permesso: lo puoi cambiare dalle impostazioni del telefono.");
+    const reg = await navigator.serviceWorker.register("/sw.js");
+    await navigator.serviceWorker.ready;
+    const sub = (await reg.pushManager.getSubscription()) ?? (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: chiaveVapid(CHIAVE_PUBBLICA) }));
+    const { error } = await iscrizioneDi(sub);
+    if (error) throw new Error(error.message);
+    return null;
+  } catch (e) {
+    return e instanceof Error ? e.message : "Non sono riuscito ad attivarle. Riprova.";
+  }
+}
+
 export function RiregistraPush() {
   useEffect(() => {
     if (!haPush() || Notification.permission !== "granted") return;
@@ -35,6 +54,72 @@ export function RiregistraPush() {
       .catch(() => {});
   }, []);
   return null;
+}
+
+// Striscia in alto, appena si apre un gruppo, per chi non ha ancora attivato le notifiche (e può farlo da qui).
+// La X la nasconde fino a domani. Su iPhone fuori dalla Home non compare: lì le notifiche non funzionano.
+const MEMORIA_BANNER = "banner-notifiche-chiuso";
+
+export function BannerNotifiche({ groupId }: { groupId: string }) {
+  const [vedi, setVedi] = useState(false);
+  const [occupato, setOccupato] = useState(false);
+  const [fatto, setFatto] = useState(false);
+  const [errore, setErrore] = useState("");
+
+  useEffect(() => {
+    if (!haPush() || statoPush({ haPush: true, ios: inIos(), installata: installata(), permesso: Notification.permission }) !== "ok") return;
+    if (Notification.permission !== "default" || leggi(MEMORIA_BANNER, "") === oggiRoma()) return;
+    navigator.serviceWorker
+      .getRegistration("/sw.js")
+      .then((r) => r?.pushManager.getSubscription())
+      .then((sub) => {
+        if (!sub) setVedi(true);
+      })
+      .catch(() => setVedi(true));
+  }, []);
+
+  if (!vedi) return null;
+  async function attiva() {
+    setErrore("");
+    setOccupato(true);
+    const e = await attivaPush();
+    setOccupato(false);
+    if (e) setErrore(e);
+    else setFatto(true);
+  }
+  function chiudi() {
+    scrivi(MEMORIA_BANNER, oggiRoma());
+    setVedi(false);
+  }
+
+  return (
+    <div className="mx-auto w-full max-w-md px-5 pt-[calc(env(safe-area-inset-top)+16px)]" role="region" aria-label="Notifiche">
+      <Feltro>
+        <div className="flex items-start justify-between gap-3">
+          <TitoloRiquadro>{fatto ? "Notifiche attive ✓" : "Non perderti niente"}</TitoloRiquadro>
+          <TastoTondo etichetta={fatto ? "Chiudi" : "Più tardi"} icona={Icone.chiudi} onClick={chiudi} />
+        </div>
+        {fatto ? (
+          <>
+            <p className="mt-2 text-inchiostro">Fatto! Da qui scegli cosa ricevere.</p>
+            <TastoLink href={`/gruppo/${groupId}/notifiche`} tipo="secondario" className="mt-4">
+              Scegli cosa ricevere
+            </TastoLink>
+          </>
+        ) : (
+          <>
+            <p className="mt-2 text-inchiostro">Attiva le notifiche: ti avvisiamo di messaggi, novità e giochi. Di notte non suona niente.</p>
+            <Tasto className="mt-4 w-full" onClick={attiva} disabled={occupato}>
+              {occupato ? "Un attimo…" : "Attiva le notifiche"}
+            </Tasto>
+            <div className="mt-3">
+              <Errore>{errore}</Errore>
+            </div>
+          </>
+        )}
+      </Feltro>
+    </div>
+  );
 }
 
 export function ImpostazioniNotifiche() {
@@ -65,18 +150,7 @@ export function ImpostazioniNotifiche() {
   async function attiva() {
     setErrore("");
     setOccupato(true);
-    try {
-      if (!CHIAVE_PUBBLICA) throw new Error("Le notifiche non sono ancora pronte sul sito.");
-      const permesso = await Notification.requestPermission();
-      if (permesso !== "granted") throw new Error("Non hai dato il permesso: lo puoi cambiare dalle impostazioni del telefono.");
-      const reg = await navigator.serviceWorker.register("/sw.js");
-      await navigator.serviceWorker.ready;
-      const sub = (await reg.pushManager.getSubscription()) ?? (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: chiaveVapid(CHIAVE_PUBBLICA) }));
-      const { error } = await iscrizioneDi(sub);
-      if (error) throw new Error(error.message);
-    } catch (e) {
-      setErrore(e instanceof Error ? e.message : "Non sono riuscito ad attivarle. Riprova.");
-    }
+    setErrore((await attivaPush()) ?? "");
     setOccupato(false);
     await carica();
   }

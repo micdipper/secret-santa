@@ -26,8 +26,13 @@ export function nuovoGettone(utente: string) {
 export async function entraComeUtente(
   page: Page,
   context: BrowserContext,
-  opzioni: { utente: string; gruppo: GruppoFinto; mioMembro?: string; fine?: unknown; tabelle?: Record<string, Righe>; rpc?: Record<string, unknown> },
+  opzioni: { utente: string; gruppo: GruppoFinto; mioMembro?: string; fine?: unknown; tabelle?: Record<string, Righe>; rpc?: Record<string, unknown>; banner?: boolean },
 ) {
+  // la striscia "Attiva le notifiche" in alto coprirebbe le altre prove: di base è già chiusa per oggi
+  if (!opzioni.banner) {
+    const oggi = new Date().toLocaleDateString("en-CA", { timeZone: "Europe/Rome" });
+    await page.addInitScript((d) => { try { localStorage.setItem("banner-notifiche-chiuso", JSON.stringify(d)); } catch {} }, oggi);
+  }
   const gettone = nuovoGettone(opzioni.utente);
   const sessione = {
     access_token: gettone,
