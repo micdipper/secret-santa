@@ -8,7 +8,7 @@ import { createPortal } from "react-dom";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import AlberoGira, { ALTEZZA, type Comandi, type Mira, type Toccato, type Tipo } from "@/components/albero/albero-gira";
 import { Avviso, AvvisoSaluto, BustaSporgente, FrecceGira, Mini, PillolaPresenti, PopUpPresenti, useAvviso, useSaluti } from "@/components/albero/elementi-pagina";
-import { AnimazioneAnnaffia, BarraCrescita, ContaGocce } from "@/components/albero/annaffia";
+import { AnimazioneAnnaffia, BarraCrescita, ContaGocce, annaffiateTotali, scriviAnnaffiate } from "@/components/albero/annaffia";
 import { ApriRegalo, PreparaRegalo } from "@/components/albero/regalo";
 import { ADestinatario, NASCONDI_SCROLL, SceltaFirma } from "@/components/albero/scelte-regalo";
 import { Scatolone, regalabili, voceDaChiave, type Voce } from "@/components/albero/scatolone";
@@ -63,6 +63,8 @@ export default function AlberoPagina({ groupId, nomeGruppo, io, persone, rpc, on
   const [firmaL, setFirmaL] = useState(false);
   const [occupato, setOccupato] = useState(false);
   const [pioggia, setPioggia] = useState(0);
+  const [aspettaFine, setAspettaFine] = useState(false);
+  const [aumento, setAumento] = useState("+1"); // di quanto è cresciuto l'albero con l'ultima annaffiata (scritto sull'animazione)
   const comandi = useRef<Comandi | null>(null);
   const inCorsoRef = useRef(false); // una sola azione alla volta (lo stato `occupato` arriva troppo tardi per due tocchi ravvicinati)
   const { avviso, dai } = useAvviso();
@@ -205,8 +207,13 @@ export default function AlberoPagina({ groupId, nomeGruppo, io, persone, rpc, on
   const annaffia = async () => {
     const r = await esegui("annaffia", { p_group: groupId });
     if (r) {
-      const { finito: f } = r.data as { finito: boolean };
+      const { finito: f, crescita } = r.data as { finito: boolean; crescita: number };
+      if (dati) setAumento(`+${scriviAnnaffiate((crescita - dati.albero.crescita) * annaffiateTotali(dati.albero.persone))}`); // quello che ha fatto crescere davvero
       setPioggia((x) => x + 1);
+      if (f) {
+        setAspettaFine(true); // prima si vede l'acqua che cade e il numero che scorre, poi le congratulazioni
+        setTimeout(() => setAspettaFine(false), 3300);
+      }
       if (!f) dai("Glu glu! La piantina ringrazia."); // se è cresciuta ci pensa il pop-up di congratulazioni
       await carica();
     }
@@ -249,7 +256,7 @@ export default function AlberoPagina({ groupId, nomeGruppo, io, persone, rpc, on
           <AlberoGira adatta altezza="100%" piani={piani} decorazioni={finito ? decorazioni : undefined} notte={notte} posti={inVolo} mie={mie} evidenziaMie={mieEvidenti} lettere={finito ? vista.lettere : undefined} regali={finito ? vista.regali : undefined} evidenzia={mira} onTocca={tocca} riduciMovimento={fermo} registraComandi={(c) => (comandi.current = c)} />
           {!finito && (
             <div className="pointer-events-none absolute inset-x-0 bottom-0" style={{ height: `${((ALTEZZA - ALTO_ANNAFFIA) / ALTEZZA) * 100}%` }}>
-              <AnimazioneAnnaffia chiave={pioggia} valore="+1" alto={ALTO_ANNAFFIA} fermo={fermo} />
+              <AnimazioneAnnaffia chiave={pioggia} valore={aumento} alto={ALTO_ANNAFFIA} fermo={fermo} />
             </div>
           )}
         </div>
@@ -257,7 +264,7 @@ export default function AlberoPagina({ groupId, nomeGruppo, io, persone, rpc, on
 
       <header className="absolute inset-x-0 top-0 z-20 flex items-center justify-between px-5" style={{ paddingTop: "calc(env(safe-area-inset-top) + 24px)" }}>
         <Link href={tornaA} aria-label={`Torna a ${nomeGruppo}`} className="tasto-tondo cucitura cliccabile stoffa-chiara">{Icone.indietro}</Link>
-        {finito ? <PillolaPresenti nomi={nomiPresenti} look={lookDi} onClick={() => setPresentiAperto(true)} /> : <BarraCrescita crescita={albero.crescita} persone={albero.persone} />}
+        {finito ? <PillolaPresenti nomi={nomiPresenti} look={lookDi} onClick={() => setPresentiAperto(true)} /> : <BarraCrescita crescita={albero.crescita} persone={albero.persone} chiave={pioggia} fermo={fermo} />}
         <span className="size-14" aria-hidden="true" />
       </header>
 
@@ -316,10 +323,10 @@ export default function AlberoPagina({ groupId, nomeGruppo, io, persone, rpc, on
       )}
 
       {/* l'albero è arrivato in fondo: si ricarica la pagina e compare la versione con gli addobbi */}
-      <PopUp aperto={completato} etichetta="titolo-cresciuto">
+      <PopUp aperto={completato && !aspettaFine} etichetta="titolo-cresciuto">
         <h2 id="titolo-cresciuto" className="font-titolo text-2xl leading-tight text-abete">Congratulazioni!</h2>
         <p className="mt-3 text-[16px] leading-snug text-inchiostro">Insieme siete riusciti a far crescere l&apos;albero fino in cima. Ora è pronto per essere addobbato!</p>
-        <Tasto className="mt-6" onClick={() => (onAggiorna ? onAggiorna() : window.location.reload())}>Aggiorna la pagina</Tasto>
+        <Tasto className="mt-6" onClick={() => (onAggiorna ? onAggiorna() : window.location.reload())}>Vai a controllare</Tasto>
       </PopUp>
 
       {/* chi sta guardando l'albero, e il saluto (uno al minuto) */}

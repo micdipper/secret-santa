@@ -4,7 +4,7 @@ Aggiornato al 28/11/2026 (recupero dell'accesso, qui sotto). Prima, al 22/11/202
 **Aggiornarlo a fine blocco** riscrivendo le voci che cambiano, senza aggiungere diari giornalieri.
 
 ## 🔶 L'albero del gruppo (4-5/12) — tutto in `PIANO-ALBERO.md`
-- Fatto e applicato al database vero: albero, doni dei giochi, scorta di annaffiate bonus, canale Realtime privato, via le palline blu e viola (50 palline). Collaudi in `test-e2e/albero*.sql`. Pagina vera `/gruppo/[id]/albero`, sala prove `/prove/albero/innaffia`.
+- Fatto e applicato al database vero: albero, doni dei giochi, scorta di annaffiate bonus, canale Realtime privato, via le palline blu e viola (50 palline). Collaudi in `test-e2e/albero*.sql` (rifatto per intero il 5/12: tutto OK; canale privato provato dal vivo con 2 membri e 1 estraneo). `get_albero` restituisce anche `albero.persone` (migrazione `…200000`, serve a contatore e «+N»). Pagina vera `/gruppo/[id]/albero`, sala prove `/prove/albero/innaffia`.
 - Il pop-up «nuovi giochi» (`components/avviso-nuovi-giochi.tsx`) ora compare per i gruppi con lo scambio a meno di 25 giorni (data non bloccata), una volta per gruppo su ogni telefono. Testo da far confermare a Marzia.
 - Da fare: novità del sito per bonus/doni (testo da confermare), commit ordinato con il ramo notifiche (la migrazione `…150000_push_promemoria_calendario` dipende da `…120000_notifiche_push`).
 

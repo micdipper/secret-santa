@@ -6,7 +6,8 @@
 // L'annaffiatoio entra, si inclina, l'acqua scorre in un getto che cade sull'albero con schizzi e cerchi,
 // l'albero fa un balzo (lo fa la pagina) e spuntano stelline verdi e dorate con un «+1».
 // L'overlay usa le coordinate dell'albero (300 di larghezza, parte alta = `alto`), così va dove deve.
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, animate, motion, useMotionValue, useTransform } from "framer-motion";
+import { useEffect, useRef } from "react";
 import { ANNAFFIATE_AL_GIORNO, GIORNI_CRESCITA } from "@/lib/albero";
 import { ALTEZZA, LARGHEZZA } from "./albero-gira";
 
@@ -117,17 +118,38 @@ export function ContaGocce({ n, oro = false, etichetta }: { n: number; oro?: boo
 // Quante annaffiate (intere) servono per far crescere l'albero: 10 giorni × 2 al giorno × le persone del gruppo
 export const annaffiateTotali = (persone: number) => Math.max(1, persone) * ANNAFFIATE_AL_GIORNO * GIORNI_CRESCITA;
 
-// La barra di quanto è cresciuto l'albero, con le annaffiate fatte da tutti (una bonus conta mezza): sta in alto, al posto di chi guarda l'albero
-export function BarraCrescita({ crescita, persone }: { crescita: number; persone: number }) {
-  const fatte = Number((crescita * annaffiateTotali(persone)).toFixed(2));
-  const testo = fatte.toLocaleString("it-IT");
+// Un numero di annaffiate scritto all'italiana, senza zeri inutili: 1 · 0,5 · 12,25
+export const scriviAnnaffiate = (n: number) => Number(n.toFixed(2)).toLocaleString("it-IT");
+const conDueDecimali = (n: number) => n.toLocaleString("it-IT", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+// La barra di quanto è cresciuto l'albero, con le annaffiate fatte da tutti (una bonus conta mezza): sta in alto, al posto di chi guarda l'albero.
+// Quando il numero sale, scorre veloce da quello di prima a quello nuovo (come un cronometro), poco dopo che l'acqua è caduta sull'albero:
+// `chiave` cambia a ogni annaffiata fatta da me (da quel momento si aspetta l'animazione); `fermo` = «riduci movimento», niente scorrimento.
+export function BarraCrescita({ crescita, persone, chiave = 0, fermo = false }: { crescita: number; persone: number; chiave?: number; fermo?: boolean }) {
+  const totale = annaffiateTotali(persone);
+  const arrivo = crescita * totale;
+  const mostrato = useMotionValue(arrivo);
+  const ultimaChiave = useRef(chiave);
+  useEffect(() => {
+    const mia = ultimaChiave.current !== chiave; // l'ho appena annaffiata io: aspetto che l'acqua cada
+    ultimaChiave.current = chiave;
+    if (fermo) {
+      mostrato.set(arrivo);
+      return;
+    }
+    const salto = Math.abs(arrivo - mostrato.get());
+    const c = animate(mostrato, arrivo, { duration: Math.min(1.4, 0.5 + salto * 0.5), delay: mia ? 1.2 : 0, ease: "easeOut" });
+    return () => c.stop();
+  }, [arrivo, chiave, fermo, mostrato]);
+  const testo = useTransform(mostrato, (v) => conDueDecimali(v));
+  const larghezza = useTransform(mostrato, (v) => `${Math.max(4, Math.min(100, (v / totale) * 100))}%`);
   return (
-    <div className="cucitura stoffa-chiara relative mx-3 flex h-14 min-w-0 flex-1 items-center gap-3 rounded-full px-5" role="img" aria-label={`L'albero ha bevuto ${testo} annaffiate su ${annaffiateTotali(persone)}`}>
+    <div className="cucitura stoffa-chiara relative mx-3 flex h-14 min-w-0 flex-1 items-center gap-3 rounded-full px-5" role="img" aria-label={`L'albero ha bevuto ${scriviAnnaffiate(arrivo)} annaffiate su ${totale}`}>
       <span className="relative h-3 flex-1 overflow-hidden rounded-full bg-abete/20">
-        <motion.span className="absolute inset-y-0 left-0 rounded-full bg-abete" initial={false} animate={{ width: `${Math.max(4, Math.min(100, crescita * 100))}%` }} transition={{ type: "spring", stiffness: 120, damping: 20 }} />
+        <motion.span className="absolute inset-y-0 left-0 rounded-full bg-abete" style={{ width: larghezza }} />
       </span>
-      <span className="flex w-[72px] items-center justify-end gap-1 text-[18px] font-bold text-abete tabular-nums">
-        {testo}
+      <span className="flex w-[84px] items-center justify-end gap-1 text-[18px] font-bold text-abete tabular-nums">
+        <motion.span>{testo}</motion.span>
         <Goccia contorno dim={18} />
       </span>
     </div>

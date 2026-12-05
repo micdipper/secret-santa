@@ -96,7 +96,7 @@ Chi vince palline non vince luci o tinsel (sono doni diversi). Al 1° posto il 1
 - Tabelle: `albero_catalogo` (62 voci: 50 palline, 6 luci, 6 tinsel), `albero`, `albero_annaffiate`, `albero_oggetti` (scatolone + appesi, doppioni = righe uguali), `albero_doni`, `albero_regali` + `private.albero_regali_segreti`, `albero_lettere` + `private.albero_lettere_segreti`. Cancellazione a cascata col gruppo.
 - Funzioni del sito: `get_albero`, `annaffia`, `appendi_oggetto`, `togli_oggetto`, `riscuoti_doni`, `fai_regalo`, `apri_regalo`, `scrivi_lettera`, `leggi_lettera`, `tieni_lettera`. Private: sblocco, kit, estrazione (`estrai_premio`), quote.
 - Limiti fissati: 10 regali e 14 lettere contemporanei sotto l'albero (sono i posti disegnati).
-- I doni si riscuotono con `riscuoti_tutti_doni(gruppo)` (riscuote i nuovi e ridà l'elenco completo, il telefono filtra i già visti); la scorta bonus è `private.bonus_rimasti`. Migrazioni: `…170000_albero_bonus_scorta`, `…180000_doni_elenco_canale_privato`.
+- I doni si riscuotono con `riscuoti_tutti_doni(gruppo)` (riscuote i nuovi e ridà l'elenco completo, il telefono filtra i già visti); la scorta bonus è `private.bonus_rimasti`. Migrazioni: `…170000_albero_bonus_scorta`, `…180000_doni_elenco_canale_privato`, `…200000_albero_persone_nello_stato`.
 
 **C. Pagine e collegamenti** — FATTI nel codice, da provare sul telefono: pagina `/gruppo/[id]/albero` (`components/albero/albero-pagina.tsx`), scheda nel gruppo, annaffia (animazione dell'annaffiatoio inclusa), doni (pop-up nelle pagine dei giochi), lettere (scrivi/leggi/tieni, elenco «Le mie lettere»), regali, presenza e saluti Realtime (`lib/albero-presenza.ts`). Restano: lettere tenute nella cassettiera, notte automatica.
 Ancora da decidere:
