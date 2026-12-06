@@ -9,8 +9,7 @@ import { SceltaDestinatario } from "@/components/scelta-destinatario";
 import { Countdown, KnitBand, RubberStamp, Scribble, Segno } from "@/components/carta";
 import { FeedGruppo } from "@/components/feed-gruppo";
 import { AvvisoSblocchi } from "@/components/avviso-sblocchi";
-import { AvvisoNuoviGiochi } from "@/components/avviso-nuovi-giochi";
-import { giochiPersiDa, NUMERO_GIOCHI } from "@/lib/giochi/avvento";
+import { NUMERO_GIOCHI } from "@/lib/giochi/avvento";
 import type { Profilo } from "@/lib/totem";
 import { EtichettaStoffa, Feltro, FrecciaAvanti, Icone, TastoLink, TitoloRiquadro } from "@/components/ui";
 import { dataBreve, giornoPrima, giorniMancanti } from "@/lib/date";
@@ -28,7 +27,7 @@ export default async function PaginaGruppo({ params }: { params: Promise<{ id: s
 
   // Tutto in una volta sola: le regole del database mostrano solo i dati dei miei gruppi
   // (i personaggi di chi è entrato, i totem del sondaggio, la disponibilità e SOLO il mio abbinamento).
-  const [{ data: gruppo }, { data: membriDati }, { data: profili }, { data: risultati }, { data: nomiTotem }, { data: disp }, { data: abbinamento }, { data: dataBloccata }, { data: alb }] = await Promise.all([
+  const [{ data: gruppo }, { data: membriDati }, { data: profili }, { data: risultati }, { data: nomiTotem }, { data: disp }, { data: abbinamento }, { data: alb }] = await Promise.all([
     supabase.from("groups").select("id, name, budget_eur, exchange_date, theme, status, organizer_id, quiz_salvato_at, giochi_attivi, giorni_proposti, estrazione_fatta").eq("id", id).maybeSingle(),
     supabase.from("group_members").select("id, display_name, user_id, envelope_opened_at").eq("group_id", id).order("display_name"),
     supabase.from("profiles").select("user_id, look"),
@@ -36,7 +35,6 @@ export default async function PaginaGruppo({ params }: { params: Promise<{ id: s
     supabase.from("quiz_totems").select("profilo, nome, immagine").eq("group_id", id),
     supabase.from("disponibilita").select("member_id, giorni").eq("group_id", id),
     supabase.from("assignments").select("receiver_member_id").eq("group_id", id).maybeSingle(),
-    supabase.rpc("data_bloccata", { p_group: id }),
     supabase.rpc("stato_albero", { p_group: id }), // solo lettura: per la scheda dell'albero
   ]);
   if (!gruppo) return null; // non è un mio gruppo: ci pensa il layout
@@ -58,8 +56,6 @@ export default async function PaginaGruppo({ params }: { params: Promise<{ id: s
   // Santa Chat: si apre quando TUTTI hanno aperto la busta. Giochi: il calendario si apre 25 giorni prima, se il gruppo li ha.
   const chatAperta = gruppo.status !== "aperto" && membri.every((m) => m.envelope_opened_at);
   const giochiAperti = gruppo.giochi_attivi && giorni !== null && giorni <= NUMERO_GIOCHI; // il calendario si apre 25 giorni prima dello scambio
-  // data ancora modificabile (non è iniziato nessun gioco) e giochi persi con questa data: pop-up "nuovi giochi"
-  const giochiPersi = giorni !== null && dataBloccata !== true ? giochiPersiDa(giorni) : 0;
 
   // A che punto è il gruppo (riquadro dell'organizzatore, in alto)
   const mancanti = membri.filter((m) => !m.user_id);
@@ -284,7 +280,6 @@ export default async function PaginaGruppo({ params }: { params: Promise<{ id: s
           </section>
 
           <AvvisoSblocchi groupId={id} chatAperta={chatAperta} giochiAperti={giochiAperti} />
-          {gruppo.giochi_attivi && giochiPersi > 0 && <AvvisoNuoviGiochi groupId={id} organizzatore={organizzatore} persi={giochiPersi} />}
         </>
       )}
 

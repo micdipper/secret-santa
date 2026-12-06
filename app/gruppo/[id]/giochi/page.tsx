@@ -2,13 +2,15 @@
 
 import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { AvvisoNuoviGiochi } from "@/components/avviso-nuovi-giochi";
 import { AnnunciVincitori } from "@/components/giochi/annuncio";
 import { Benvenuto, type Finestra } from "@/components/giochi/calendario";
 import { CalendarioAvvento, type GiornoAvvento } from "@/components/giochi/calendario-avvento";
 import { infoGioco } from "@/lib/giochi/elenco";
 import { Feltro, TestataInterna, TitoloRiquadro } from "@/components/ui";
 import { caricaGiochi, caricaPersone, finestreDa, vittorieDa } from "@/lib/giochi/dati";
-import { aperturaCalendario, benvenutoVisto, giorniAlloScambio, GIORNI_MINIMI_GIOCHI, GIORNO, segnaBenvenuto } from "@/lib/giochi/avvento";
+import { giorniMancanti } from "@/lib/date";
+import { aperturaCalendario, giochiPersiDa, benvenutoVisto, giorniAlloScambio, GIORNI_MINIMI_GIOCHI, GIORNO, segnaBenvenuto } from "@/lib/giochi/avvento";
 import { durataBreve, scartoDa, statoDa, useOraServer } from "@/lib/giochi/ora";
 import { clientSoloBrowser } from "@/lib/supabase/client";
 
@@ -19,19 +21,24 @@ export default function PaginaCalendario() {
   const [nomeGruppo, setNomeGruppo] = useState("");
   const [conData, setConData] = useState(false);
   const [dati, setDati] = useState<{ attivi: boolean; finestre: Finestra[]; scarto: number } | null>(null);
+  // «nuovi giochi»: con la data di adesso (modificabile) alcuni giochi non farebbero in tempo
+  const [nuovi, setNuovi] = useState({ persi: 0, organizzatore: false });
 
   const carica = useCallback(async () => {
     const supabase = clientSoloBrowser();
     const { data: s } = await supabase.auth.getSession();
     if (!s.session) return router.replace("/");
-    const [g, giochi, persone] = await Promise.all([
-      supabase.from("groups").select("name, exchange_date").eq("id", id).maybeSingle(),
+    const [g, giochi, persone, bloccata] = await Promise.all([
+      supabase.from("groups").select("name, exchange_date, organizer_id").eq("id", id).maybeSingle(),
       caricaGiochi(supabase, id),
       caricaPersone(supabase, id),
+      supabase.rpc("data_bloccata", { p_group: id }),
     ]);
     if (!g.data || !giochi) return router.replace(`/gruppo/${id}`);
     setNomeGruppo(g.data.name);
     setConData(!!g.data.exchange_date);
+    const giorniAllo = giorniMancanti(g.data.exchange_date);
+    setNuovi({ persi: giorniAllo !== null && bloccata.data !== true ? giochiPersiDa(giorniAllo) : 0, organizzatore: g.data.organizer_id === s.session.user.id });
     setDati({ attivi: giochi.attivi, finestre: finestreDa(giochi, persone), scarto: scartoDa(giochi.ora_server) });
   }, [id, router]);
 
@@ -112,6 +119,7 @@ export default function PaginaCalendario() {
           </Feltro>
         )}
       </div>
+      {dati.attivi && !benvenuto && nuovi.persi > 0 && <AvvisoNuoviGiochi groupId={id} organizzatore={nuovi.organizzatore} persi={nuovi.persi} />}
       {/* chi ha vinto i giochi chiusi (dopo il benvenuto, se c'è) */}
       {!benvenuto && <AnnunciVincitori gruppo={id} vittorie={vittorieDa(dati.finestre)} />}
       {aperto && (

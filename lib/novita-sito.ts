@@ -7,17 +7,14 @@ export type NotaSito = { versione: string; voci: { titolo: string; testo: string
 
 export const NOVITA_SITO: NotaSito[] = [
   {
-    // ⚠ BOZZA: il testo va confermato da Marzia prima di portare tutto su main
+    // ⚠ BOZZA: il testo va confermato da Marzia prima di portare tutto su main. Volutamente poco esplicito: si scopre usandolo.
     versione: "2026-12-05",
     voci: [
-      { titolo: "Doni per la piantina", testo: "I minigiochi regalano annaffiate in più e addobbi per l'albero: le trovi quando chiudi un gioco." },
-      { titolo: "Lettere", testo: "Quelle che tieni ora stanno sul piano della cassettiera, nella tua bacheca." },
-      { titolo: "Buonanotte", testo: "Di sera l'albero si spegne da solo e restano le lucine." },
+      { titolo: "Una piantina", testo: "C'è una piantina da annaffiare: provaci ogni giorno, meglio se insieme agli altri." },
+      { titolo: "Nuovi giochi", testo: "Sono arrivati nuovi giochi da giocare." },
+      { titolo: "Notifiche", testo: "Ora il sito ti può avvisare quando succede qualcosa." },
+      { titolo: "E non solo", testo: "Qualche altra cosa da esplorare." },
     ],
-  },
-  {
-    versione: "2026-12-04",
-    voci: [{ titolo: "Una piantina", testo: "Oh, tra lettere e doni è comparsa una piantina. Prova a innaffiarla e dillo ai tuoi amici: chissà cosa sarà." }],
   },
   {
     versione: "2026-11-28",

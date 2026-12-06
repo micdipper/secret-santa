@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CATALOGO, toppaPersonalizzata, trovaToppa, type ContenutoPersonalizzato, type RigaPersonalizzata, type TipoToppa, type Toppa } from "@/components/toppe";
+import { NASCONDI_SCROLL } from "@/components/albero/scelte-regalo";
 import { PopUp } from "@/components/pop-up";
 import { Cassettiera, PillolaNome, mescola, oggettoDaToppa, type ContenutoCassetto } from "@/components/cassettiera";
 import { EditorParola, EditorSimbolo } from "@/components/editor-toppe";
@@ -137,9 +138,25 @@ export function Bacheca({
 
   // le lettere dell'albero che ho tenuto: stanno sul piano della cassettiera, tocco = scelgo quale leggere
   const [lettere, setLettere] = useState<{ id: string; testo: string; da: string | null }[]>(
-    prova ? [{ id: "p1", testo: "Buon Natale, che sia dolce!", da: "Giulia" }, { id: "p2", testo: "Ti aspetto sotto l'albero.", da: null }, { id: "p3", testo: "Un abbraccio gigante.", da: "Marco" }] : [],
+    prova
+      ? Array.from({ length: 14 }, (_, i) => ({ id: `p${i}`, testo: "Buon Natale, che sia dolce!", da: i % 4 === 3 ? null : ["Giulia", "Marco", "Chiara"][i % 3] }))
+      : [],
   );
   const [lettereAperte, setLettereAperte] = useState(false);
+  // quante lettere ha già «aperto» l'utente (ricordato nel telefono): il lampeggio oro c'è solo per quelle nuove
+  const chiaveViste = `lettere-viste:${groupId}`;
+  const [lettereViste, setLettereViste] = useState(0);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- memoria del telefono (solo nel browser)
+    setLettereViste(Number(localStorage.getItem(chiaveViste)) || 0);
+  }, [chiaveViste]);
+  function apriLettere() {
+    try {
+      localStorage.setItem(chiaveViste, String(lettere.length));
+    } catch {}
+    setLettereViste(lettere.length);
+    setLettereAperte(true);
+  }
   const [lettera, setLettera] = useState<{ id: string; testo: string; da: string | null } | null>(null);
   useEffect(() => {
     if (prova || !modificabile) return;
@@ -646,7 +663,8 @@ export function Bacheca({
                 azioni={{ simbolo: azioneMia("simbolo"), parola: azioneMia("parola") }}
                 onScopri={scopri}
                 lettere={lettere.length}
-                onLettere={() => setLettereAperte(true)}
+                lettereNuove={lettere.length > lettereViste}
+                onLettere={apriLettere}
                 onPrendi={(o) => {
                   suoni.toppa();
                   const t = toppaDi(o.id);
@@ -788,7 +806,7 @@ export function Bacheca({
           <>
             <h2 id="titolo-lettere-bacheca" className="font-titolo text-2xl leading-tight text-abete">Le tue lettere</h2>
             <p className="mt-2 text-[16px] text-inchiostro/80">Tocca quella che vuoi leggere.</p>
-            <ul className="mt-3 flex max-h-[50dvh] flex-col gap-3 overflow-y-auto pb-1">
+            <ul className={`sfuma-v -mx-6 mt-2 flex max-h-[50dvh] flex-col gap-3 overflow-y-auto px-6 pt-5 pb-9 ${NASCONDI_SCROLL}`}>
               {lettere.map((l, i) => (
                 <li key={l.id}>
                   <button type="button" onClick={() => setLettera(l)} className="cliccabile stoffa-chiara flex min-h-14 w-full items-center gap-3 rounded-full px-5 text-left font-titolo text-[18px]">

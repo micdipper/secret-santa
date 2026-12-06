@@ -46,18 +46,32 @@ export default function AlberoPagina({ groupId, nomeGruppo, io, persone, rpc, on
   const fermo = useRiduciMovimento() ?? false;
   const [dati, setDati] = useState<Dati | null>(null);
   const [errore, setErrore] = useState<string | null>(null);
-  // notte: di base segue l'ora del telefono (dalle 18 alle 7); se la cambio io col tasto, resta come l'ho scelta
+  // notte: segue l'ora del telefono (dalle 18 alle 7), da sola. Cambia allo scoccare dell'ora, anche con la pagina aperta
+  // (lo sfondo e l'albero fanno la trasformazione); niente tasto.
   const [notte, setNotte] = useState(false);
-  const notteScelta = useRef(false);
   useEffect(() => {
-    const segui = () => {
-      if (notteScelta.current) return;
+    let t: ReturnType<typeof setTimeout>;
+    const calcola = () => {
       const h = new Date().getHours();
-      setNotte(h >= 18 || h < 7);
+      return h >= 18 || h < 7;
     };
-    segui();
-    const t = setInterval(segui, 60_000);
-    return () => clearInterval(t);
+    const programma = () => {
+      const ora = new Date();
+      const prossima = [7, 18, 31].map((h) => new Date(ora.getFullYear(), ora.getMonth(), ora.getDate(), h, 0, 0, 0)).find((d) => d.getTime() > ora.getTime())!;
+      t = setTimeout(() => {
+        setNotte(calcola());
+        programma();
+      }, prossima.getTime() - ora.getTime() + 50);
+    };
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- ora del telefono (solo nel browser)
+    setNotte(calcola());
+    programma();
+    const torna = () => document.visibilityState === "visible" && setNotte(calcola()); // telefono tornato attivo dopo ore
+    document.addEventListener("visibilitychange", torna);
+    return () => {
+      clearTimeout(t);
+      document.removeEventListener("visibilitychange", torna);
+    };
   }, []);
   const [mieEvidenti, setMieEvidenti] = useState(false);
   const [aperto, setAperto] = useState(false); // lo scotch dello scatolone è stato tagliato
@@ -298,9 +312,6 @@ export default function AlberoPagina({ groupId, nomeGruppo, io, persone, rpc, on
         <div className="absolute top-[96px] right-5 z-20 flex flex-col items-end gap-3">
           <button onClick={() => setMieEvidenti(!mieEvidenti)} aria-pressed={mieEvidenti} aria-label={mieEvidenti ? "Smetti di evidenziare le mie cose" : "Evidenzia le mie cose"} className={`tasto-tondo cucitura cliccabile ${mieEvidenti ? "stoffa-vermiglio" : "stoffa-chiara"}`}>
             <svg viewBox="0 0 24 24"><path d="M4 20l1.2-4.2L15.6 5.4a2 2 0 0 1 2.8 0l.2.2a2 2 0 0 1 0 2.8L8.2 18.8z" /><path d="M13.5 7.5l3 3" /><path d="M4 21h6" /></svg>
-          </button>
-          <button onClick={() => { notteScelta.current = true; setNotte(!notte); }} aria-pressed={notte} aria-label={notte ? "Accendi la luce" : "Spegni la luce: solo le luci dell'albero"} className="tasto-tondo cucitura cliccabile stoffa-chiara">
-            {notte ? <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1" /></svg> : <svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z" /></svg>}
           </button>
         </div>
       )}
