@@ -160,21 +160,14 @@ export function TastoNotifiche({ groupId }: { groupId: string }) {
         aria-pressed={attive}
         className={`tasto cucitura cliccabile ${attive ? "stoffa-vermiglio" : "stoffa-chiara"} !px-4`}
       >
-        <span>
-          <span className="inline-flex items-center gap-2">
-            <svg
-              viewBox="0 0 24 24"
-              aria-hidden
-              className="size-6 flex-none fill-none stroke-current stroke-[2.2] [stroke-linecap:round] [stroke-linejoin:round]"
-            >
-              <path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15z" />
-              <path d="M10 20.5a2 2 0 0 0 4 0" />
-            </svg>
-            {occupato
-              ? "Un attimo…"
-              : attive
-                ? "Notifiche attive"
-                : "Attiva notifiche"}
+        {/* icona e testo in fila, centrati insieme: l'icona è alta 24, larga quanto il suo disegno (così la distanza dal testo è davvero 8 px) e con il disegno centrato in altezza, il testo ha le altezze delle lettere tagliate (come tutti i tasti) */}
+        <span className="!flex items-center justify-center gap-2">
+          <svg viewBox="3 0 18 24" aria-hidden className="h-6 w-[18px] flex-none fill-none stroke-current stroke-[2.2] [stroke-linecap:round] [stroke-linejoin:round]">
+            <path d="M6 14v-4.5a6 6 0 0 1 12 0V14l1.5 2h-15z" />
+            <path d="M10 18.5a2 2 0 0 0 4 0" />
+          </svg>
+          <span className="block pt-[0.14em] [@supports(text-box:trim-both_cap_alphabetic)]:pt-0 [text-box:trim-both_cap_alphabetic]">
+            {occupato ? "Un attimo…" : attive ? "Notifiche attive" : "Attiva notifiche"}
           </span>
         </span>
       </button>
