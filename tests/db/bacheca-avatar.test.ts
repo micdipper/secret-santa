@@ -66,7 +66,7 @@ describe("save_avatar e premi sbloccati", () => {
     const g = gruppoConMembri(3);
     const u = g.utenti[1];
     const prima = admin(`select look::text from public.profiles where user_id='${u}'`);
-    for (const acc of ["stellina", "fiocco", "sciarpa", "occhiali"]) {
+    for (const acc of ["sciarpa", "occhiali"]) {
       const r = salvaLook(u, { capelli: 1, accessori: [acc] });
       expect(r.ok).toBe(false);
       expect(r.err).toContain("non è ancora sbloccato");
@@ -74,13 +74,13 @@ describe("save_avatar e premi sbloccati", () => {
     expect(salvaLook(u, { capelli: 1, accessori: ["inventato"] }).ok).toBe(false);
     expect(admin(`select look::text from public.profiles where user_id='${u}'`)).toBe(prima);
   });
-  it("completare il sondaggio sblocca la stellina", () => {
+  it("completare il sondaggio non regala più la stellina (tolta con i 25 giochi)", () => {
     const g = gruppoConMembri(3);
     const u = g.utenti[1];
     expect(sbloccati(u)).toBe("");
     admin(`insert into public.quiz_results (group_id, user_id, punteggio_impegno, punteggio_esigenza, profilo) values ('${g.gruppo}','${u}',3,3,'IMPEGNO_ALTO_ESIGENTE')`);
-    expect(sbloccati(u)).toBe("stellina");
-    expect(salvaLook(u, { capelli: 1, accessori: ["stellina"] }).ok).toBe(true);
+    expect(sbloccati(u)).toBe("");
+    expect(salvaLook(u, { capelli: 1, accessori: ["stellina"] }).ok).toBe(false);
   });
   it("aprire la busta sblocca gli occhiali", () => {
     const g = gruppoConMembri(3);
@@ -88,7 +88,7 @@ describe("save_avatar e premi sbloccati", () => {
     admin(`update public.group_members set envelope_opened_at = now() where user_id='${u}' and group_id='${g.gruppo}'`);
     expect(sbloccati(u)).toBe("occhiali");
   });
-  it("il fiocco richiede 10 cose in bacheca con foto, ricamo e una toppa per ognuno dei 3 tipi", () => {
+  it("il fiocco non esiste più (tolto con i 25 giochi): 10 cose in bacheca non sbloccano nulla", () => {
     const g = gruppoConMembri(3);
     const u = g.utenti[1];
     const m = idMembroDi(g.gruppo, u);
@@ -100,9 +100,9 @@ describe("save_avatar e premi sbloccati", () => {
     for (const t of ["luna", "stella", "cuore", "regalo"]) inBacheca(m, "toppa", { tipo: "simbolo", toppa: t });
     expect(sbloccati(u)).toBe(""); // 9 cose: non basta
     inBacheca(m, "toppa", { tipo: "simbolo", toppa: "neve" });
-    expect(sbloccati(u)).toBe("fiocco");
+    expect(sbloccati(u)).toBe("");
   });
-  it("con 10 cose ma senza una foto il fiocco resta bloccato", () => {
+  it("anche con 10 cose e senza una foto non si sblocca nulla", () => {
     const g = gruppoConMembri(3);
     const u = g.utenti[1];
     const m = idMembroDi(g.gruppo, u);

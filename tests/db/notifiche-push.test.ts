@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { randomUUID } from "node:crypto";
 import { admin, come, comeServizio, destinatarioDi, giorno, gruppoConMembri, gruppoEstratto, orario, utenteDelMembro } from "./aiuti";
 
@@ -175,11 +175,16 @@ describe("ore di silenzio (22-8, ora italiana)", () => {
 });
 
 describe("promemoria dei giochi", () => {
+  // il promemoria tace con i giochi in manutenzione: per queste prove sono aperti, poi si rimette com'era
+  const manutenzione = (v: number) => admin(`update private.impostazioni set valore = ${v} where chiave = 'giochi_manutenzione'`);
+  beforeAll(() => manutenzione(0));
+  afterAll(() => manutenzione(1));
   const gruppoGiochi = () => {
     const g = gruppoConMembri(3);
     const scambio = giorno(30);
     admin(`update public.groups set exchange_date = '${scambio}' where id='${g.gruppo}'`);
     for (const u of g.utenti) iscrivi(u);
+    // i 5 giochi già sul sito sono il 21-25 del calendario: il k-esimo cade (scambio − (5 − k))
     const giornoDi = (k: number) => admin(`select ('${scambio}'::date - ${5 - k})::text`);
     return { ...g, giornoDi };
   };
@@ -206,17 +211,17 @@ describe("promemoria dei giochi", () => {
     const membroC = admin(`select id from public.group_members where user_id='${c}'`);
     for (let t = 1; t <= 3; t++) {
       admin(`insert into public.game_runs (group_id, member_id, game, tentativo, seme, started_at, finished_at, score)
-             values ('${g.gruppo}', '${membroB}', 1, ${t}, 1, now(), now(), 5)`);
+             values ('${g.gruppo}', '${membroB}', 21, ${t}, 1, now(), now(), 5)`);
     }
     admin(`insert into public.game_runs (group_id, member_id, game, tentativo, seme, started_at, finished_at, score)
-           values ('${g.gruppo}', '${membroC}', 1, 1, 1, now(), now(), 5)`);
+           values ('${g.gruppo}', '${membroC}', 21, 1, 1, now(), now(), 5)`);
     admin(`set giochi.ora_finta = '${orario(g.giornoDi(1), "18:10:00")}'; select private.push_promemoria(); select private.push_promemoria()`);
     expect(corpi(a)).toBe("Ultime ore: il gioco chiude a mezzanotte e ti restano 3 tentativi");
     expect(corpi(b)).toBe("");
     expect(corpi(c)).toBe("Ultime ore: il gioco chiude a mezzanotte e ti restano 2 tentativi");
     // con un solo tentativo rimasto si dice al singolare
     admin(`insert into public.game_runs (group_id, member_id, game, tentativo, seme, started_at, finished_at, score)
-           values ('${g.gruppo}', '${membroC}', 1, 2, 1, now(), now(), 5)`);
+           values ('${g.gruppo}', '${membroC}', 21, 2, 1, now(), now(), 5)`);
     admin(`delete from private.push_coda where user_id='${c}'`);
     admin(`set giochi.ora_finta = '${orario(g.giornoDi(1), "18:20:00")}'; select private.push_promemoria()`);
     expect(corpi(c)).toBe("Ultime ore: il gioco chiude a mezzanotte e ti resta 1 tentativo");
