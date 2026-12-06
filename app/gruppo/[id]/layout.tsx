@@ -2,7 +2,7 @@ import { CambiaAccesso, RegistraAccesso } from "@/components/accesso-gruppo";
 import { AvvisoCodice } from "@/components/avviso-codice";
 import { FineSanta, type FineGruppo } from "@/components/fine-santa";
 import { FotoInPiu } from "@/components/foto-in-piu";
-import { BannerNotifiche, RiregistraPush } from "@/components/notifiche";
+import { RiregistraPush } from "@/components/notifiche";
 import { MAX_FOTO_BACHECA } from "@/lib/foto";
 import { utenteCollegato } from "@/lib/supabase/server";
 
@@ -35,7 +35,6 @@ export default async function LayoutGruppo({ children, params }: LayoutProps<"/g
   return (
     <>
       <RegistraAccesso groupId={id} nome={gruppo.name} invito={gruppo.invite_code} />
-      <BannerNotifiche />
       {children}
       {mieFoto > MAX_FOTO_BACHECA && <FotoInPiu memberId={io.id} />}
       {fine && <FineSanta groupId={id} memberId={io.id} fine={fine as FineGruppo} />}

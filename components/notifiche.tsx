@@ -4,41 +4,89 @@
 // questo gruppo se il telefono è già iscritto (un telefono ha una sola iscrizione ma un accesso per gruppo).
 // `ImpostazioniNotifiche` è la pagina /gruppo/[id]/notifiche: attiva, spegne, sceglie cosa ricevere.
 import { useCallback, useEffect, useState } from "react";
-import { Errore, Feltro, Tasto, TitoloRiquadro } from "@/components/ui";
-import { chiaveVapid, statoPush, TIPI_PUSH, type PreferenzePush, type StatoPush } from "@/lib/push";
+import {
+  Errore,
+  Feltro,
+  Tasto,
+  TastoLink,
+  TitoloRiquadro,
+} from "@/components/ui";
+import {
+  chiaveVapid,
+  statoPush,
+  TIPI_PUSH,
+  type PreferenzePush,
+  type StatoPush,
+} from "@/lib/push";
 import { clientSoloBrowser } from "@/lib/supabase/client";
 
 const CHIAVE_PUBBLICA = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? "";
 
 function haPush() {
-  return typeof window !== "undefined" && "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+  return (
+    typeof window !== "undefined" &&
+    "serviceWorker" in navigator &&
+    "PushManager" in window &&
+    "Notification" in window
+  );
 }
 function inIos() {
-  return /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  return (
+    /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)
+  );
 }
 function installata() {
-  return window.matchMedia("(display-mode: standalone)").matches || (navigator as unknown as { standalone?: boolean }).standalone === true;
+  return (
+    window.matchMedia("(display-mode: standalone)").matches ||
+    (navigator as unknown as { standalone?: boolean }).standalone === true
+  );
 }
 
 async function iscrizioneDi(sub: PushSubscription) {
   const j = sub.toJSON();
-  return clientSoloBrowser().rpc("registra_push", { p_endpoint: sub.endpoint, p_p256dh: j.keys?.p256dh ?? "", p_auth: j.keys?.auth ?? "" });
+  return clientSoloBrowser().rpc("registra_push", {
+    p_endpoint: sub.endpoint,
+    p_p256dh: j.keys?.p256dh ?? "",
+    p_auth: j.keys?.auth ?? "",
+  });
 }
 
 // Chiede il permesso, iscrive il telefono e salva l'iscrizione. Dà il messaggio d'errore, o null se è andata bene.
 async function attivaPush(): Promise<string | null> {
   try {
-    if (!CHIAVE_PUBBLICA) throw new Error("Le notifiche non sono ancora pronte sul sito.");
+    if (!CHIAVE_PUBBLICA)
+      throw new Error("Le notifiche non sono ancora pronte sul sito.");
     const permesso = await Notification.requestPermission();
-    if (permesso !== "granted") throw new Error("Non hai dato il permesso: lo puoi cambiare dalle impostazioni del telefono.");
+    if (permesso !== "granted")
+      throw new Error(
+        "Non hai dato il permesso: lo puoi cambiare dalle impostazioni del telefono.",
+      );
     const reg = await navigator.serviceWorker.register("/sw.js");
     await navigator.serviceWorker.ready;
-    const sub = (await reg.pushManager.getSubscription()) ?? (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: chiaveVapid(CHIAVE_PUBBLICA) }));
+    const sub =
+      (await reg.pushManager.getSubscription()) ??
+      (await reg.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: chiaveVapid(CHIAVE_PUBBLICA),
+      }));
     const { error } = await iscrizioneDi(sub);
     if (error) throw new Error(error.message);
     return null;
   } catch (e) {
-    return e instanceof Error ? e.message : "Non sono riuscito ad attivarle. Riprova.";
+    return e instanceof Error
+      ? e.message
+      : "Non sono riuscito ad attivarle. Riprova.";
+  }
+}
+
+// Toglie l'iscrizione di questo telefono (dal database e dal telefono).
+async function spegniPush() {
+  const reg = await navigator.serviceWorker.getRegistration("/sw.js");
+  const sub = await reg?.pushManager.getSubscription();
+  if (sub) {
+    await clientSoloBrowser().rpc("togli_push", { p_endpoint: sub.endpoint });
+    await sub.unsubscribe().catch(() => {});
   }
 }
 
@@ -54,54 +102,90 @@ export function RiregistraPush() {
   return null;
 }
 
-// Tasto fisso in alto, accanto a quello dell'audio (non scende con la pagina), per chi non ha ancora attivato le
-// notifiche: al tocco chiede subito il permesso, poi il testo cambia ("Notifiche attive ✓") e non è più un tasto.
-// Non compare con permesso negato, telefono già iscritto o iPhone fuori dalla Home (lì le notifiche non funzionano).
-export function BannerNotifiche() {
-  const [vedi, setVedi] = useState(false);
+// Tasto nella pagina principale del gruppo, in alto, da sinistra fino al tasto dell'audio (non scende con la pagina).
+// Sempre visibile. Al tocco: se si può, chiede il permesso e diventa vermiglio ("Notifiche attive"); un altro tocco le
+// spegne e torna com'era. Se non si può (iPhone fuori dalla Home, browser senza notifiche, permesso bloccato) dice
+// qual è il problema e offre il tasto che porta alla spiegazione (pagina Notifiche).
+export function TastoNotifiche({ groupId }: { groupId: string }) {
+  const [attive, setAttive] = useState(false);
   const [occupato, setOccupato] = useState(false);
-  const [fatto, setFatto] = useState(false);
-  const [errore, setErrore] = useState("");
+  const [problema, setProblema] = useState("");
 
   useEffect(() => {
-    if (!haPush() || statoPush({ haPush: true, ios: inIos(), installata: installata(), permesso: Notification.permission }) !== "ok") return;
-    if (Notification.permission !== "default") return;
+    if (!haPush() || Notification.permission !== "granted") return;
     navigator.serviceWorker
       .getRegistration("/sw.js")
       .then((r) => r?.pushManager.getSubscription())
-      .then((sub) => {
-        if (!sub) setVedi(true);
-      })
-      .catch(() => setVedi(true));
+      .then((sub) => setAttive(!!sub))
+      .catch(() => {});
   }, []);
 
-  if (!vedi) return null;
-  async function attiva() {
-    setErrore("");
+  async function tocca() {
+    setProblema("");
+    const stato = statoPush({
+      haPush: haPush(),
+      ios: inIos(),
+      installata: installata(),
+      permesso: haPush() ? Notification.permission : "default",
+    });
+    if (stato === "serve-home")
+      return setProblema(
+        "Su iPhone le notifiche funzionano solo se il sito è sulla schermata Home.",
+      );
+    if (stato === "non-supportato")
+      return setProblema("Questo browser non supporta le notifiche.");
+    if (stato === "negato")
+      return setProblema(
+        "Hai bloccato le notifiche per il sito: vanno riattivate dalle impostazioni del telefono.",
+      );
     setOccupato(true);
-    const e = await attivaPush();
+    if (attive) {
+      await spegniPush();
+      setAttive(false);
+    } else {
+      const errore = await attivaPush();
+      if (errore) setProblema(errore);
+      else setAttive(true);
+    }
     setOccupato(false);
-    if (e) setErrore(e);
-    else setFatto(true);
   }
 
   return (
-    <div className="pointer-events-none fixed inset-x-0 top-0 z-[60] mx-auto w-full max-w-md px-5 pt-[calc(env(safe-area-inset-top)+24px)]">
-      {/* a sinistra del tasto dell'audio (56 px + 12 px di distanza) */}
-      <div className="mr-[68px] flex flex-col items-end gap-2" role="region" aria-label="Notifiche">
-        {fatto ? (
-          <span className="etichetta-stoffa pointer-events-auto flex min-h-14 items-center bg-abete text-crema">Notifiche attive ✓</span>
-        ) : (
-          <button type="button" onClick={attiva} disabled={occupato} className="tasto cucitura cliccabile stoffa-chiara pointer-events-auto !w-auto">
-            <span>{occupato ? "Un attimo…" : "Attiva le notifiche"}</span>
-          </button>
-        )}
-        {errore && (
-          <p role="alert" className="pointer-events-auto max-w-64 rounded-2xl bg-crema px-3 py-2 text-sm text-inchiostro">
-            {errore}
-          </p>
-        )}
-      </div>
+    // alla stessa altezza del tasto dell'audio; a destra si ferma a 56 px + 12 px di distanza dal bordo
+    <div className="absolute top-[calc(env(safe-area-inset-top)+24px)] right-[88px] left-5 z-30">
+      <button
+        type="button"
+        onClick={tocca}
+        disabled={occupato}
+        aria-pressed={attive}
+        className={`tasto cucitura cliccabile ${attive ? "stoffa-vermiglio" : "stoffa-chiara"} !px-4`}
+      >
+        <span>
+          <span className="inline-flex items-center gap-2">
+            <svg
+              viewBox="0 0 24 24"
+              aria-hidden
+              className="size-6 flex-none fill-none stroke-current stroke-[2.2] [stroke-linecap:round] [stroke-linejoin:round]"
+            >
+              <path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15z" />
+              <path d="M10 20.5a2 2 0 0 0 4 0" />
+            </svg>
+            {occupato
+              ? "Un attimo…"
+              : attive
+                ? "Notifiche attive"
+                : "Attiva notifiche"}
+          </span>
+        </span>
+      </button>
+      {problema && (
+        <div role="alert" className="feltro mt-2 flex flex-col gap-3 p-4">
+          <p className="text-inchiostro">{problema}</p>
+          <TastoLink href={`/gruppo/${groupId}/notifiche`} tipo="secondario">
+            Come si risolve
+          </TastoLink>
+        </div>
+      )}
     </div>
   );
 }
@@ -115,7 +199,12 @@ export function ImpostazioniNotifiche() {
   const [errore, setErrore] = useState("");
 
   const carica = useCallback(async () => {
-    const s = statoPush({ haPush: haPush(), ios: inIos(), installata: installata(), permesso: haPush() ? Notification.permission : "default" });
+    const s = statoPush({
+      haPush: haPush(),
+      ios: inIos(),
+      installata: installata(),
+      permesso: haPush() ? Notification.permission : "default",
+    });
     setStato(s);
     let ep: string | null = null;
     if (haPush()) {
@@ -123,7 +212,9 @@ export function ImpostazioniNotifiche() {
       ep = (await reg?.pushManager.getSubscription())?.endpoint ?? null;
     }
     setEndpoint(ep);
-    const { data } = await supabase.rpc("mie_preferenze_push", { p_endpoint: ep });
+    const { data } = await supabase.rpc("mie_preferenze_push", {
+      p_endpoint: ep,
+    });
     if (data) setPref(data as PreferenzePush);
   }, [supabase]);
   useEffect(() => {
@@ -142,12 +233,7 @@ export function ImpostazioniNotifiche() {
   async function spegni() {
     setErrore("");
     setOccupato(true);
-    const reg = await navigator.serviceWorker.getRegistration("/sw.js");
-    const sub = await reg?.pushManager.getSubscription();
-    if (sub) {
-      await supabase.rpc("togli_push", { p_endpoint: sub.endpoint });
-      await sub.unsubscribe().catch(() => {});
-    }
+    await spegniPush();
     setOccupato(false);
     await carica();
   }
@@ -156,7 +242,12 @@ export function ImpostazioniNotifiche() {
     if (!pref) return;
     const nuove = { ...pref, [chiave]: !pref[chiave] };
     setPref(nuove);
-    const { error } = await supabase.rpc("salva_preferenze_push", { p_chat: nuove.chat, p_novita: nuove.novita, p_giochi: nuove.giochi, p_albero: nuove.albero });
+    const { error } = await supabase.rpc("salva_preferenze_push", {
+      p_chat: nuove.chat,
+      p_novita: nuove.novita,
+      p_giochi: nuove.giochi,
+      p_albero: nuove.albero,
+    });
     if (error) {
       setPref(pref);
       setErrore("Non sono riuscito a salvare. Riprova.");
@@ -172,23 +263,39 @@ export function ImpostazioniNotifiche() {
         <TitoloRiquadro>Notifiche sul telefono</TitoloRiquadro>
         {stato === "serve-home" && (
           <p className="mt-3 text-inchiostro">
-            Su iPhone le notifiche arrivano solo se il sito è sulla schermata Home: in Safari tocca il tasto di condivisione, poi
-            «Aggiungi alla schermata Home», apri il sito da lì e torna qui.
+            Su iPhone le notifiche arrivano solo se il sito è sulla schermata
+            Home: in Safari tocca il tasto di condivisione, poi «Aggiungi alla
+            schermata Home», apri il sito da lì e torna qui.
           </p>
         )}
-        {stato === "non-supportato" && <p className="mt-3 text-inchiostro">Questo telefono o questo browser non supporta le notifiche.</p>}
+        {stato === "non-supportato" && (
+          <p className="mt-3 text-inchiostro">
+            Questo telefono o questo browser non supporta le notifiche.
+          </p>
+        )}
         {stato === "negato" && (
-          <p className="mt-3 text-inchiostro">Hai bloccato le notifiche per il sito: per riattivarle vai nelle impostazioni del telefono.</p>
+          <p className="mt-3 text-inchiostro">
+            Hai bloccato le notifiche per il sito: per riattivarle vai nelle
+            impostazioni del telefono.
+          </p>
         )}
         {stato === "ok" && !attive && (
           <>
-            <p className="mt-3 text-inchiostro">Ti avvisiamo quando succede qualcosa. Di notte (dalle 22 alle 8) non suona niente: arrivano al mattino.</p>
+            <p className="mt-3 text-inchiostro">
+              Ti avvisiamo quando succede qualcosa. Di notte (dalle 22 alle 8)
+              non suona niente: arrivano al mattino.
+            </p>
             <Tasto className="mt-4 w-full" onClick={attiva} disabled={occupato}>
               {occupato ? "Un attimo…" : "Attiva le notifiche"}
             </Tasto>
           </>
         )}
-        {stato === "ok" && attive && <p className="mt-3 text-inchiostro">Sono attive su questo telefono. Scegli cosa ricevere in questo gruppo:</p>}
+        {stato === "ok" && attive && (
+          <p className="mt-3 text-inchiostro">
+            Sono attive su questo telefono. Scegli cosa ricevere in questo
+            gruppo:
+          </p>
+        )}
         <div className="mt-3">
           <Errore>{errore}</Errore>
         </div>
@@ -207,15 +314,28 @@ export function ImpostazioniNotifiche() {
                   className="flex min-h-14 w-full items-center justify-between gap-3 text-left"
                 >
                   <span>
-                    <span className="block font-medium text-inchiostro">{t.titolo}</span>
-                    <span className="block text-sm text-inchiostro/70">{t.nota}</span>
+                    <span className="block font-medium text-inchiostro">
+                      {t.titolo}
+                    </span>
+                    <span className="block text-sm text-inchiostro/70">
+                      {t.nota}
+                    </span>
                   </span>
-                  <span className={`etichetta-stoffa text-sm ${pref[t.chiave] ? "bg-abete text-crema" : "bg-feltro text-abete"}`}>{pref[t.chiave] ? "Sì" : "No"}</span>
+                  <span
+                    className={`etichetta-stoffa text-sm ${pref[t.chiave] ? "bg-abete text-crema" : "bg-feltro text-abete"}`}
+                  >
+                    {pref[t.chiave] ? "Sì" : "No"}
+                  </span>
                 </button>
               </li>
             ))}
           </ul>
-          <Tasto tipo="secondario" className="mt-4 w-full" onClick={spegni} disabled={occupato}>
+          <Tasto
+            tipo="secondario"
+            className="mt-4 w-full"
+            onClick={spegni}
+            disabled={occupato}
+          >
             Spegni su questo telefono
           </Tasto>
         </Feltro>

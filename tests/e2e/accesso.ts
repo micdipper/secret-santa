@@ -26,15 +26,8 @@ export function nuovoGettone(utente: string) {
 export async function entraComeUtente(
   page: Page,
   context: BrowserContext,
-  opzioni: { utente: string; gruppo: GruppoFinto; mioMembro?: string; fine?: unknown; tabelle?: Record<string, Righe>; rpc?: Record<string, unknown>; banner?: boolean },
+  opzioni: { utente: string; gruppo: GruppoFinto; mioMembro?: string; fine?: unknown; tabelle?: Record<string, Righe>; rpc?: Record<string, unknown> },
 ) {
-  // il tasto "Attiva le notifiche" in alto non serve alle altre prove: senza PushManager non compare
-  // (le prove delle notifiche mettono un telefono finto e dicono `banner: true`)
-  if (!opzioni.banner) {
-    await page.addInitScript(() => {
-      if (!(window as unknown as Record<string, unknown>).__pushFinto) delete (window as unknown as Record<string, unknown>).PushManager;
-    });
-  }
   const gettone = nuovoGettone(opzioni.utente);
   const sessione = {
     access_token: gettone,

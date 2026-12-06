@@ -1,7 +1,8 @@
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 import { dataBreve, giornoPrima } from "../../lib/date";
 import { entraComeUtente } from "./accesso";
-import { simulaSupabase, type Risposta } from "./supabase-finto";
+import { chiamateA, simulaSupabase, type Risposta } from "./supabase-finto";
+import { telefono } from "./telefono-finto";
 
 // Pagina principale del gruppo (il punto di partenza): è disegnata dal SERVER di Next, quindi i dati arrivano dal finto Supabase locale.
 const ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
@@ -57,6 +58,7 @@ async function apri(
   await page.goto(`/gruppo/${ID}`);
   return chiamate;
 }
+const tastoNotifiche = (page: Page) => page.getByRole("button", { name: /^(Attiva notifiche|Notifiche attive)$/ });
 const collegamento = (page: Page, nome: string | RegExp) => page.getByRole("link", { name: nome });
 
 test.describe("intestazione", () => {
@@ -325,5 +327,69 @@ test.describe("pop-up del codice di recupero", () => {
     await apri(page, context, { codice: true });
     await expect(page.getByRole("heading", { name: "Amici di prova", level: 1 })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Crea il tuo codice di recupero" })).toHaveCount(0);
+  });
+});
+
+test.describe("tasto notifiche in alto", () => {
+  test("c'è sempre, da sinistra fino al tasto dell'audio, e non resta fisso scorrendo", async ({ page, context }) => {
+    await apri(page, context);
+    const t = tastoNotifiche(page);
+    await expect(t).toBeVisible();
+    const prima = (await t.boundingBox())!;
+    const audio = (await page.getByRole("button", { name: /musica e suoni/ }).boundingBox())!;
+    expect(prima.x).toBeGreaterThanOrEqual(20 - 1); // margine del sito
+    expect(prima.x + prima.width).toBeLessThanOrEqual(audio.x - 8);
+    expect(prima.y).toBeCloseTo(audio.y, 0); // alla stessa altezza dell'audio
+    await page.evaluate(() => window.scrollTo(0, 600));
+    expect((await t.boundingBox())!.y).toBeLessThan(prima.y - 100); // scorre via con la pagina
+  });
+  test("tocco: chiede il permesso, diventa vermiglio 'Notifiche attive'; un altro tocco lo spegne", async ({ page, context }) => {
+    await telefono(page, {});
+    const chiamate = await apri(page, context);
+    await tastoNotifiche(page).click();
+    await expect(page.getByRole("button", { name: "Notifiche attive" })).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByRole("button", { name: "Notifiche attive" })).toHaveClass(/stoffa-vermiglio/);
+    await expect.poll(() => chiamateA(chiamate, "registra_push").length).toBe(1);
+    await page.getByRole("button", { name: "Notifiche attive" }).click();
+    await expect(page.getByRole("button", { name: "Attiva notifiche" })).toHaveClass(/stoffa-chiara/);
+    await expect.poll(() => chiamateA(chiamate, "togli_push").length).toBe(1);
+  });
+  test("già iscritto: si presenta vermiglio", async ({ page, context }) => {
+    await telefono(page, { iscritto: true, permesso: "granted" });
+    await apri(page, context);
+    await expect(page.getByRole("button", { name: "Notifiche attive" })).toHaveClass(/stoffa-vermiglio/);
+  });
+  test("iPhone fuori dalla Home: dice il problema e il tasto porta alla spiegazione", async ({ page, context }) => {
+    await telefono(page, { ios: true, home: false });
+    await apri(page, context);
+    await tastoNotifiche(page).click();
+    await expect(page.getByRole("alert").getByText("Su iPhone le notifiche funzionano solo se il sito è sulla schermata Home.")).toBeVisible();
+    await expect(collegamento(page, "Come si risolve")).toHaveAttribute("href", `/gruppo/${ID}/notifiche`);
+  });
+  test("browser senza notifiche: dice il problema", async ({ page, context }) => {
+    await telefono(page, { push: false });
+    await apri(page, context);
+    await tastoNotifiche(page).click();
+    await expect(page.getByRole("alert").getByText("Questo browser non supporta le notifiche.")).toBeVisible();
+    await expect(collegamento(page, "Come si risolve")).toBeVisible();
+  });
+  test("permesso bloccato: dice il problema", async ({ page, context }) => {
+    await telefono(page, { permesso: "denied" });
+    await apri(page, context);
+    await tastoNotifiche(page).click();
+    await expect(page.getByRole("alert").getByText("Hai bloccato le notifiche per il sito", { exact: false })).toBeVisible();
+    await expect(collegamento(page, "Come si risolve")).toBeVisible();
+  });
+  test("se rifiuti il permesso resta com'era e lo dice", async ({ page, context }) => {
+    await telefono(page, { rifiuta: true });
+    const chiamate = await apri(page, context);
+    await tastoNotifiche(page).click();
+    await expect(page.getByRole("alert").getByText("Non hai dato il permesso", { exact: false })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Attiva notifiche" })).toHaveClass(/stoffa-chiara/);
+    expect(chiamateA(chiamate, "registra_push")).toHaveLength(0);
+  });
+  test("in fondo resta il tasto 'Notifiche' delle impostazioni", async ({ page, context }) => {
+    await apri(page, context);
+    await expect(collegamento(page, "Notifiche")).toHaveAttribute("href", `/gruppo/${ID}/notifiche`);
   });
 });
