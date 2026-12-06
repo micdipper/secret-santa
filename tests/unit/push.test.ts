@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { chiaveVapid, statoPush, TIPI_PUSH, urlInterno } from "../../lib/push";
+import { chiaveVapid, OPZIONI_INVIO, statoPush, TIPI_PUSH, urlInterno } from "../../lib/push";
 
 describe("chiaveVapid", () => {
   it("converte la base64 url-safe in byte (con o senza riempimento)", () => {
@@ -37,5 +37,11 @@ describe("urlInterno", () => {
 describe("TIPI_PUSH", () => {
   it("ha i quattro tipi, uguali alle colonne del database", () => {
     expect(TIPI_PUSH.map((t) => t.chiave)).toEqual(["chat", "novita", "giochi", "albero"]);
+  });
+});
+
+describe("OPZIONI_INVIO", () => {
+  it("urgenza alta (arriva anche a telefono fermo) e validità di 12 ore", () => {
+    expect(OPZIONI_INVIO).toEqual({ TTL: 43200, urgency: "high" });
   });
 });

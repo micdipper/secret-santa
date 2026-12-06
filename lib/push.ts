@@ -31,3 +31,7 @@ export function statoPush(o: { haPush: boolean; ios: boolean; installata: boolea
 export function urlInterno(url: string): string {
   return /^\/(?!\/)/.test(url) ? url : "/";
 }
+
+/** Come si manda una notifica: valida 12 ore e con urgenza ALTA. Con l'urgenza normale Android (risparmio batteria, Doze)
+ *  la trattiene finché non si riapre il browser; con quella alta arriva subito anche a telefono fermo. */
+export const OPZIONI_INVIO = { TTL: 60 * 60 * 12, urgency: "high" } as const;

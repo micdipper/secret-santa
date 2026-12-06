@@ -4,7 +4,7 @@
 // le manda con Web Push (chiavi VAPID solo nelle impostazioni di Vercel) e toglie i telefoni spenti.
 import { createClient } from "@supabase/supabase-js";
 import webpush from "web-push";
-import { urlInterno } from "@/lib/push";
+import { OPZIONI_INVIO, urlInterno } from "@/lib/push";
 import { SUPABASE_URL } from "@/lib/supabase/config";
 
 export const dynamic = "force-dynamic";
@@ -36,7 +36,7 @@ export async function POST(richiesta: Request) {
     righe.map(async (r) => {
       const payload = JSON.stringify({ titolo: r.titolo, corpo: r.corpo, url: urlInterno(r.url), tag: r.tag });
       try {
-        await webpush.sendNotification({ endpoint: r.endpoint, keys: { p256dh: r.p256dh, auth: r.auth } }, payload, { TTL: 60 * 60 * 12 });
+        await webpush.sendNotification({ endpoint: r.endpoint, keys: { p256dh: r.p256dh, auth: r.auth } }, payload, OPZIONI_INVIO);
         inviate++;
       } catch (e) {
         const stato = (e as { statusCode?: number }).statusCode;
