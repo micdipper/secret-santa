@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { normalizzaLook } from "@/components/avatar";
 import { ComponiPost, ElencoFeed, VoceFeed, type Persona, type Reazione, type Risposta, type Voce } from "@/components/feed";
 import { TestataInterna } from "@/components/ui";
@@ -37,6 +37,14 @@ const RISPOSTE: Risposta[] = [
 const TOTEM = Object.fromEntries(Object.entries(TOTEM_PREDEFINITI).map(([k, v]) => [k, { nome: v.nome }]));
 
 export default function ProvaNovita() {
+  // Le voci inventate dicono "4 min fa", "ieri", una data…: testi che dipendono dall'ora in cui si guardano.
+  // Il server li scriverebbe con l'ora della costruzione del sito, il telefono con l'ora di adesso: non coincidono mai
+  // (errore di React #418). Quindi l'elenco compare solo sul telefono, dopo il caricamento.
+  const [sulTelefono, setSulTelefono] = useState(false);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- si sa solo nel browser
+    setSulTelefono(true);
+  }, []);
   const [voci, setVoci] = useState(VOCI);
   const [reazioni, setReazioni] = useState(REAZIONI);
   const [foto, setFoto] = useState<Record<string, string>>({});
@@ -74,6 +82,7 @@ export default function ProvaNovita() {
       />
       <div className="mt-6 flex flex-col gap-4">
         <ComponiPost onPubblica={pubblica} />
+        {sulTelefono && (
         <ElencoFeed
           voci={voci}
           render={(v) => (
@@ -93,6 +102,7 @@ export default function ProvaNovita() {
             />
           )}
         />
+        )}
       </div>
     </main>
   );

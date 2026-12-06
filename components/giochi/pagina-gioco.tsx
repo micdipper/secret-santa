@@ -6,12 +6,16 @@ import { ToppaAvatar } from "@/components/avatar";
 import { AnnunciVincitori } from "@/components/giochi/annuncio";
 import { Classifica, Pallini, posizioni, type Riga } from "@/components/giochi/classifica";
 import { Partita, type Esito } from "@/components/giochi/partita";
+import { PopUp } from "@/components/pop-up";
 import { Errore, Feltro, Tasto, TestataInterna, TitoloRiquadro } from "@/components/ui";
 import { TENTATIVI, testoPunti, type InfoGioco } from "@/lib/giochi/elenco";
 import { durataBreve, giornoGioco, statoDa } from "@/lib/giochi/ora";
 import { suoni } from "@/lib/suoni";
 
-export type Avvio = { seme: number; fine: (punteggio: number, stats: Record<string, number> | null) => Promise<Esito> } | { errore: string };
+export type Avvio =
+  | { seme: number; fine: (punteggio: number, stats: Record<string, number> | null) => Promise<Esito> }
+  | { errore: string }
+  | { manutenzione: true }; // interruttore del database: i giochi sono fermi
 
 /*
   Pagina di un gioco (vera o sala prove): regole, tentativi, "Gioca", partita a tutto schermo,
@@ -54,6 +58,7 @@ export function PaginaGioco({
   const stato = statoDa(apre, chiude, ora);
   const [partita, setPartita] = useState<{ seme: number; fine: Extract<Avvio, { seme: number }>["fine"]; n: number } | null>(null);
   const [errore, setErrore] = useState("");
+  const [manutenzione, setManutenzione] = useState(false);
   const avviando = useRef(false);
   const rimasti = TENTATIVI - mieiTentativi;
 
@@ -63,6 +68,11 @@ export function PaginaGioco({
     setErrore("");
     const r = await avvia().catch(() => ({ errore: "Non riesco a iniziare la partita: controlla la connessione." }));
     avviando.current = false;
+    if ("manutenzione" in r) {
+      setPartita(null);
+      setManutenzione(true);
+      return;
+    }
     if ("errore" in r) {
       setPartita(null);
       setErrore(r.errore);
@@ -161,6 +171,16 @@ export function PaginaGioco({
       </section>
 
       {vincitore && <AnnunciVincitori gruppo={gruppo} vittorie={[{ n: info.n, nome: vincitore.nome, look: vincitore.look, mio: vincitore.memberId === io }]} />}
+
+      <PopUp aperto={manutenzione} etichetta="manutenzione-titolo" tipo="alertdialog">
+        <TitoloRiquadro>
+          <span id="manutenzione-titolo">Giochi in manutenzione</span>
+        </TitoloRiquadro>
+        <p className="mt-3">I mini giochi sono in manutenzione: stiamo sistemando alcune cose. Arriveranno presto, promesso!</p>
+        <Tasto className="mt-6" onClick={() => setManutenzione(false)}>
+          Ok, aspetto
+        </Tasto>
+      </PopUp>
 
       {partita && (
         <Partita

@@ -93,6 +93,7 @@ export default function PaginaGiocoVera() {
   async function avvia(): Promise<Avvio> {
     const supabase = clientSoloBrowser();
     const { data, error } = await supabase.rpc("start_game_run", { p_group_id: id, p_game: n });
+    if (error?.message.includes("GIOCHI_MANUTENZIONE")) return { manutenzione: true };
     if (error || !data) {
       caricaTutto();
       return { errore: !error || error.message.includes("fetch") ? "Non riesco a iniziare la partita: controlla la connessione." : error.message };
