@@ -83,9 +83,11 @@ export default async function PaginaGruppo({ params }: { params: Promise<{ id: s
       ? "Niente giochi: lo scambio è troppo vicino"
       : giorni! > NUMERO_GIOCHI
         ? `Il calendario si apre ${dataBreve(giornoPrima(gruppo.exchange_date, NUMERO_GIOCHI))}`
-        : giorni === NUMERO_GIOCHI
-          ? "Il calendario è aperto!"
-          : "Un regalo da scartare ogni giorno";
+        : giorni! < 0
+          ? "Finiti: guarda chi ha vinto"
+          : giorni === NUMERO_GIOCHI
+            ? "Il calendario è aperto!"
+            : "Un regalo da scartare ogni giorno";
 
   const riquadroOrganizzatore = (
     <Feltro className="mt-6">
