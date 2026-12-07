@@ -132,6 +132,7 @@ export default function StellaScena({ stella, io, vincitore, persone, presenti, 
   const sono = !!stella && stella.member_id === io;
   const nome = vincitore?.nome ?? "";
   const grande = () => Math.min(window.innerWidth * 0.36, 140);
+  const riposo = () => ({ x: window.innerWidth / 2, y: window.innerHeight * 0.8 }); // dove aspetta, in basso, di essere portata in cima
   const centro = () => ({ x: window.innerWidth / 2, y: window.innerHeight * 0.46 });
 
   useEffect(() => {
@@ -203,7 +204,10 @@ export default function StellaScena({ stella, io, vincitore, persone, presenti, 
       if (!vivo) return;
       intensita.current = 1.6;
       setVelo(false);
-      await attendi(fermo ? 300 : 1500);
+      // mentre il verde svanisce la stella, sempre accesa e scintillante, scende in basso
+      const r = riposo();
+      void Promise.all([animate(x, r.x, { duration: fermo ? 0.01 : 1.8, ease: [0.45, 0, 0.2, 1] }), animate(y, r.y, { duration: fermo ? 0.01 : 1.8, ease: [0.45, 0, 0.2, 1] })]);
+      await attendi(fermo ? 300 : 2000);
       if (!vivo) return;
       setAnnuncio(true);
       intensita.current = 1;
@@ -223,7 +227,7 @@ export default function StellaScena({ stella, io, vincitore, persone, presenti, 
     setAnnuncio(true);
     if (tocco.current) return;
     if (fase === "annuncio" && size.get() < 1) {
-      const c = centro();
+      const c = riposo();
       x.set(c.x);
       y.set(c.y);
       size.set(grande());
@@ -270,7 +274,7 @@ export default function StellaScena({ stella, io, vincitore, persone, presenti, 
     if (!vicino) {
       tocco.current = null;
       setInMano(false);
-      const c = centro();
+      const c = riposo();
       void Promise.all([animate(x, c.x, { type: "spring", stiffness: 180, damping: 18 }), animate(y, c.y, { type: "spring", stiffness: 180, damping: 18 }), animate(size, grande(), { type: "spring", stiffness: 180, damping: 18 })]);
       return;
     }
@@ -284,7 +288,7 @@ export default function StellaScena({ stella, io, vincitore, persone, presenti, 
       setErrore("Non sono riuscito ad appendere la stella. Riprova.");
       tocco.current = null;
       setInMano(false);
-      const c = centro();
+      const c = riposo();
       void Promise.all([animate(x, c.x, { type: "spring", stiffness: 180, damping: 18 }), animate(y, c.y, { type: "spring", stiffness: 180, damping: 18 }), animate(size, grande(), { type: "spring", stiffness: 180, damping: 18 })]);
     }
   };
@@ -350,7 +354,7 @@ export default function StellaScena({ stella, io, vincitore, persone, presenti, 
 
       <AnimatePresence>
         {annuncio && fase === "annuncio" && nome && (
-          <motion.p key="annuncio" className="pointer-events-none fixed left-1/2 z-[36] w-max max-w-[260px] -translate-x-1/2 rounded-[16px] bg-crema/95 px-4 py-2 text-center text-[14px] leading-snug text-abete shadow-[0_2px_8px_rgba(0,0,0,.25)]" style={{ top: `calc(46% + ${Math.min(window.innerWidth * 0.36, 140) / 2 + 28}px)` }} initial={{ opacity: 0, y: -6 }} animate={{ opacity: inMano ? 0 : 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.9 }}>
+          <motion.p key="annuncio" className="pointer-events-none fixed left-1/2 z-[36] w-max max-w-[260px] -translate-x-1/2 rounded-[16px] bg-crema/95 px-4 py-2 text-center text-[14px] leading-snug text-abete shadow-[0_2px_8px_rgba(0,0,0,.25)]" style={{ bottom: `calc(20% + ${Math.min(window.innerWidth * 0.36, 140) / 2 + 20}px)` }} initial={{ opacity: 0, y: -6 }} animate={{ opacity: inMano ? 0 : 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.9 }}>
             {annuncioStella(nome)}
           </motion.p>
         )}

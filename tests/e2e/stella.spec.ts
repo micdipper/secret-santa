@@ -15,7 +15,8 @@ test("la scena nasconde l'interfaccia, poi la persona porta la stella in cima e 
   await expect(page.getByText("Marzia deve portare la stella fino in cima")).toBeVisible();
   await expect(page.locator("[data-audio]")).toHaveCSS("opacity", "0");
   const prima = (await stella.boundingBox())!;
-  expect(prima.width).toBeGreaterThan(100); // grande, al centro
+  expect(prima.width).toBeGreaterThan(100); // grande
+  expect(prima.y + prima.height / 2).toBeGreaterThan(page.viewportSize()!.height * 0.7); // e in basso, ad aspettare
   // la trascino sull'albero (il dito sta 56 px sotto la stella)
   const cima = (await page.locator("[data-cima]").boundingBox())!;
   const casa = { x: cima.x + cima.width * 0.5, y: cima.y + cima.height * 0.03 };
@@ -34,13 +35,13 @@ test("la scena nasconde l'interfaccia, poi la persona porta la stella in cima e 
   await expect.poll(async () => (await fine.boundingBox())!.width).toBeLessThan(80);
 });
 
-test("lasciata lontano dall'albero, la stella torna al centro", async ({ page }) => {
+test("lasciata lontano dall'albero, la stella torna dov'era in basso", async ({ page }) => {
   const stella = await dopoLIntro(page);
   await expect(stella).toBeVisible({ timeout: 45_000 });
   const prima = (await stella.boundingBox())!;
   await page.mouse.move(prima.x + prima.width / 2, prima.y + prima.height / 2);
   await page.mouse.down();
-  await page.mouse.move(prima.x + prima.width / 2, prima.y + prima.height + 150, { steps: 6 });
+  await page.mouse.move(40, prima.y + prima.height / 2, { steps: 6 });
   await page.mouse.up();
   await expect(stella).toBeVisible();
   await expect.poll(async () => Math.abs((await stella.boundingBox())!.y - prima.y)).toBeLessThan(4);
