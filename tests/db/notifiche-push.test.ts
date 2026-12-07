@@ -147,6 +147,44 @@ describe("Novità: i post", () => {
   });
 });
 
+describe("avviso «il sito è stato aggiornato»", () => {
+  const TESTO = "novita|Secret Santa|Il sito è stato aggiornato: ci sono novità da esplorare!|/";
+  const lancia = (chiave: string) => admin(`select private.push_aggiornamento_sito('${chiave}')`);
+  it("arriva a chi ha un telefono iscritto, non a chi non ne ha né a chi ha spento le Novità", () => {
+    const g = gruppoConMembri(4);
+    const [, u1, u2, u3] = g.utenti;
+    iscrivi(u1);
+    iscrivi(u2);
+    come(u2, `select public.salva_preferenze_push(true, false, true, true)`); // Novità spente
+    lancia(`t${sale()}`);
+    expect(coda(u1)).toBe(TESTO);
+    expect(coda(u2)).toBe("");
+    expect(coda(u3)).toBe(""); // nessun telefono iscritto
+  });
+  it("la stessa chiave non crea doppioni; una chiave nuova sì", () => {
+    const g = gruppoConMembri(2);
+    const u = g.utenti[1];
+    iscrivi(u);
+    const k = `t${sale()}`;
+    lancia(k);
+    lancia(k);
+    expect(nCoda(u)).toBe(1);
+    lancia(`${k}-sera`);
+    expect(nCoda(u)).toBe(2);
+  });
+  it("si può lanciare solo da chi gestisce il sito, non dal browser", () => {
+    const g = gruppoConMembri(2);
+    expect(come(g.utenti[1], `select private.push_aggiornamento_sito('x${sale()}')`).ok).toBe(false);
+  });
+  it("sostituisce la precedente sul telefono (stesso tag) e porta alla pagina iniziale", () => {
+    const g = gruppoConMembri(2);
+    const u = g.utenti[1];
+    iscrivi(u);
+    lancia(`t${sale()}`);
+    expect(admin(`select tag||'|'||url from private.push_coda where user_id='${u}'`)).toBe("aggiornamento-sito|/");
+  });
+});
+
 describe("ore di silenzio (22-8, ora italiana)", () => {
   const consegna = (ora: string) => {
     const g = gruppoConMembri(2);

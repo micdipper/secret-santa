@@ -13,7 +13,7 @@ export function chiaveVapid(base64: string): Uint8Array<ArrayBuffer> {
 export type PreferenzePush = { chat: boolean; novita: boolean; giochi: boolean; albero: boolean };
 export const TIPI_PUSH: { chiave: keyof PreferenzePush; titolo: string; nota: string }[] = [
   { chiave: "chat", titolo: "Santa Chat", nota: "Quando ti scrive il tuo Babbo o chi hai pescato." },
-  { chiave: "novita", titolo: "Novità", nota: "Quando qualcuno del gruppo scrive un post." },
+  { chiave: "novita", titolo: "Novità", nota: "Quando qualcuno del gruppo scrive un post e quando il sito si aggiorna." },
   { chiave: "giochi", titolo: "Mini giochi", nota: "Quando ne inizia uno e nelle ultime ore." },
   { chiave: "albero", titolo: "Albero", nota: "Il promemoria per innaffiarlo." },
 ];
