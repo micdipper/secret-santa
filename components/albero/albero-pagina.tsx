@@ -381,7 +381,7 @@ export default function AlberoPagina({ groupId, nomeGruppo, io, persone, rpc, on
       <PopUp aperto={completato && !aspettaFine} etichetta="titolo-cresciuto">
         <h2 id="titolo-cresciuto" className="font-titolo text-2xl leading-tight text-abete">Congratulazioni!</h2>
         <p className="mt-3 text-[16px] leading-snug text-inchiostro">Insieme siete riusciti a far crescere l&apos;albero fino in cima. Ora è pronto per essere addobbato!</p>
-        <Tasto className="mt-6" onClick={() => (onAggiorna ? onAggiorna() : window.location.reload())}>Vai a controllare</Tasto>
+        <Tasto className="mt-6" onClick={() => (onAggiorna ? onAggiorna() : window.location.reload())}>Vediamo</Tasto>
       </PopUp>
 
       {/* chi sta guardando l'albero, e il saluto (uno al minuto) */}

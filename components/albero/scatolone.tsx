@@ -10,7 +10,7 @@
 // appunti attaccati sul fondo e le cose li possono coprire. Una cosa si trascina fuori e si lascia sull'albero.
 import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion, useTransform, type MotionValue } from "framer-motion";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { COLORI_LUCI, FINITURE, NOMI_MOTIVO, TUTTE_LE_PALLINE, chiavePallina, pallinaDiProva, type ColoreLuce, type ColoreTinsel, type Pallina } from "@/lib/albero";
+import { coloreLampadina, FINITURE, NOMI_MOTIVO, TUTTE_LE_PALLINE, chiavePallina, pallinaDiProva, type ColoreLuce, type ColoreTinsel, type Pallina } from "@/lib/albero";
 import type { Tipo } from "./albero-gira";
 import { PallinaCanvas } from "./pallina";
 import { TinselSvg } from "./tinsel";
@@ -69,8 +69,8 @@ function Luci({ c, className, style }: { c: ColoreLuce; className?: string; styl
         const y = [16, 19, 16, 11, 17][i];
         return (
           <g key={x}>
-            <circle cx={x} cy={y} r="6" fill={COLORI_LUCI[c]} opacity=".28" />
-            <ellipse cx={x} cy={y} rx="2.6" ry="3.4" fill={COLORI_LUCI[c]} stroke="#1c241d" strokeOpacity=".5" strokeWidth=".6" />
+            <circle cx={x} cy={y} r="6" fill={coloreLampadina(c, i)} opacity=".28" />
+            <ellipse cx={x} cy={y} rx="2.6" ry="3.4" fill={coloreLampadina(c, i)} stroke="#1c241d" strokeOpacity=".5" strokeWidth=".6" />
           </g>
         );
       })}
@@ -81,7 +81,7 @@ function Luci({ c, className, style }: { c: ColoreLuce; className?: string; styl
 // Voci di prova: quante palline, luci e tinsel ci sono nello scatolone si decide dalla sala prove.
 // Le palline sono assortite (forma, finitura e motivo diversi); le prime due, la prima luce e il primo tinsel sono «doppioni»
 // (si possono regalare: così si prova il regalo con ognuno dei tre tipi).
-const COLORI_LUCE_PROVA: ColoreLuce[] = ["rosso", "rosso", "rosso", "viola", "blu", "verde"];
+const COLORI_LUCE_PROVA: ColoreLuce[] = ["rosso", "rosso", "rosso", "arcobaleno", "oro", "verde"];
 const COLORI_TINSEL_PROVA: ColoreTinsel[] = ["verde", "verde", "verde", "blu", "viola", "argento"];
 export function vociProva(palline = 16, luci = 2, tinsel = 2): Voce[] {
   const out: Voce[] = [];

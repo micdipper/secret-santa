@@ -8,11 +8,11 @@ import AlberoGira, { type Comandi } from "@/components/albero/albero-gira";
 import { AnimazioneAnnaffia } from "@/components/albero/annaffia";
 import { PallinaCanvas } from "@/components/albero/pallina";
 import { TinselSvg } from "@/components/albero/tinsel";
-import { COLORI_LUCI, FINITURE, COPPIE, LISCE, FORME, LUCI, MOTIVI, NOMI_MOTIVO, SPECIALI, pallinaDiProva, PIANI, POSTI, TINSEL, luciPerPersona, tinselPerPersona, pallinePerPersona, valoreAnnaffiata, type ColoreLuce, type ColoreTinsel, type Pallina } from "@/lib/albero";
+import { coloreLampadina, COLORI_LUCI, FINITURE, COPPIE, LISCE, FORME, LUCI, MOTIVI, NOMI_MOTIVO, SPECIALI, pallinaDiProva, PIANI, POSTI, TINSEL, luciPerPersona, tinselPerPersona, pallinePerPersona, valoreAnnaffiata, type ColoreLuce, type ColoreTinsel, type Pallina } from "@/lib/albero";
 import { EtichettaStoffa, Feltro, Icone, Tasto, TastoLink, TastoTondo, TestataInterna, TitoloRiquadro } from "@/components/ui";
 import { useRiduciMovimento } from "@/lib/movimento";
 
-const LUCI_PROVA: ColoreLuce[] = ["oro", "rosso", "verde", "bianco", "blu", "viola"];
+const LUCI_PROVA: ColoreLuce[] = ["oro", "rosso", "verde", "bianco", "arcobaleno", "rosso"];
 const TINSEL_PROVA: ColoreTinsel[] = ["rosso", "argento", "oro", "verde", "blu", "viola"];
 
 function pallineDiProva(riempite: number): (Pallina | null)[] {
@@ -213,9 +213,9 @@ export default function ProvaAlbero() {
           <div className="mt-2 grid grid-cols-3 gap-2">
             {(Object.keys(COLORI_LUCI) as ColoreLuce[]).map((c) => (
               <div key={c} className="flex flex-col items-center">
-                <svg viewBox="0 0 60 60" className="w-full max-w-14"><rect width="60" height="60" fill="#1c3a26" rx="8" /><path d="M6 22q24 20 48 0" fill="none" stroke="#000" strokeOpacity=".5" />{[0, 1, 2, 3].map((k) => <g key={k}><circle cx={12 + k * 12} cy={30 + Math.sin((k / 3) * Math.PI) * 6} r="8" fill={COLORI_LUCI[c]} opacity=".3" /><ellipse cx={12 + k * 12} cy={30 + Math.sin((k / 3) * Math.PI) * 6} rx="3.2" ry="4" fill={COLORI_LUCI[c]} /></g>)}</svg>
+                <svg viewBox="0 0 60 60" className="w-full max-w-14"><rect width="60" height="60" fill="#1c3a26" rx="8" /><path d="M6 22q24 20 48 0" fill="none" stroke="#000" strokeOpacity=".5" />{[0, 1, 2, 3].map((k) => <g key={k}><circle cx={12 + k * 12} cy={30 + Math.sin((k / 3) * Math.PI) * 6} r="8" fill={coloreLampadina(c, k)} opacity=".3" /><ellipse cx={12 + k * 12} cy={30 + Math.sin((k / 3) * Math.PI) * 6} rx="3.2" ry="4" fill={coloreLampadina(c, k)} /></g>)}</svg>
                 <span className="text-[12px] text-inchiostro">{c}</span>
-                <span className="text-[11px] text-inchiostro/60">{c === "blu" || c === "viola" ? "rara" : c === "oro" || c === "bianco" ? "media" : "comune"}</span>
+                <span className="text-[11px] text-inchiostro/60">{c === "arcobaleno" ? "speciale" : c === "oro" || c === "bianco" ? "media" : "comune"}</span>
               </div>
             ))}
           </div>

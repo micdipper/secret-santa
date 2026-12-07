@@ -16,6 +16,7 @@ import { PopUp } from "@/components/pop-up";
 import { Tasto, Icone } from "@/components/ui";
 import { Avviso, AvvisoSaluto, BustaSporgente, FrecceGira, Mini, PillolaPresenti, PopUpPresenti, useAvviso, useSaluti } from "@/components/albero/elementi-pagina";
 import { SfondoBaita } from "@/components/albero/sfondo-baita";
+import StellaFinale from "@/components/albero/stella-finale";
 import { ADestinatario, NASCONDI_SCROLL, SceltaFirma } from "@/components/albero/scelte-regalo";
 import { POSTI, pallinaDiProva, luciPerPersona, tinselPerPersona, pallinePerPersona, type ColoreLuce, type ColoreTinsel, type Lettera, type Pallina, type Regalo } from "@/lib/albero";
 import { useBloccaScorrimento } from "@/lib/blocca-scorrimento";
@@ -35,7 +36,7 @@ const SCARTI: Record<Tipo, Voce> = {
 function iniziale() {
   const palline: Messa<Pallina>[] = Array.from({ length: POSTI }, (_, i) => (i % 3 === 0 || i % 7 === 2 ? { cosa: pallinaDiProva(i * 5 + 2), mia: false } : null));
   [1, 4, 8].forEach((i, k) => (palline[i] = { cosa: pallinaDiProva(k * 9 + 3), mia: true, voce: `gia${k}` }));
-  const luci: Messa<ColoreLuce>[] = [{ cosa: "oro", mia: false }, null, { cosa: "bianco", mia: false }, null, null, null];
+  const luci: Messa<ColoreLuce>[] = [{ cosa: "oro", mia: false }, { cosa: "arcobaleno", mia: false }, { cosa: "bianco", mia: false }, null, null, null];
   const tinsel: Messa<ColoreTinsel>[] = [null, { cosa: "argento", mia: false }, null, null, null, null];
   return { palline, luci, tinsel };
 }
@@ -73,6 +74,8 @@ export default function ProvaDecora() {
   const [nPresenti, setNPresenti] = useState(5);
   const [scartoTipo, setScartoTipo] = useState<Tipo>("pallina");
   const [prove, setProve] = useState(false);
+  const [stellaAccesa, setStellaAccesa] = useState(false); // prova: la stella luminosa
+  const [scenaStella, setScenaStella] = useState(false);
   const [primaVolta, setPrimaVolta] = useState(false); // avviso alla prima apertura dello scatolone
   const [ricevuto, setRicevuto] = useState<{ chi: string; n: number } | null>(null);
   const [mira, setMira] = useState<Mira | null>(null);
@@ -178,7 +181,7 @@ export default function ProvaDecora() {
       {/* l'albero: una via di mezzo tra la prima versione e quella enorme. Sopra resta il posto per la stella (sotto la testata), sotto
           quello per la scritta dello scatolone; sul suolo stanno anche i regali */}
       <div className="absolute inset-x-0 top-0 bottom-[104px] flex items-end justify-center" onClick={() => sheet && !inVolo && setSheet(false)}>
-        <AlberoGira adatta altezza="min(calc((100dvh - 230px) * 1.2), calc((100% - var(--testata) - 8px) / 0.955), calc(100vw * 1.32))" decorazioni={decorazioni} notte={notte} posti={inVolo} mie={mie} evidenziaMie={mieEvidenti} lettere={lettere} regali={regali} evidenzia={mira} onTocca={tocca} riduciMovimento={fermo} registraComandi={(c) => (comandi.current = c)} />
+        <AlberoGira adatta altezza="min(calc((100dvh - 230px) * 1.2), calc((100% - var(--testata) - 8px) / 0.955), calc(100vw * 1.32))" decorazioni={decorazioni} notte={notte} posti={inVolo} mie={mie} evidenziaMie={mieEvidenti} lettere={lettere} regali={regali} stella={stellaAccesa} evidenzia={mira} onTocca={tocca} riduciMovimento={fermo} registraComandi={(c) => (comandi.current = c)} />
       </div>
 
       {/* in alto, come nello schizzo: indietro, la toppa con chi guarda l'albero (e quanti sono), il suono (è quello del sito, a destra) */}
@@ -266,10 +269,12 @@ export default function ProvaDecora() {
             <div className="mt-1 flex flex-wrap gap-2">{[1, 3, 5, 6, 8, 12, 25].map((q) => <Chip key={q} attivo={nPresenti === q} onClick={() => setNPresenti(q)}>{q}</Chip>)}</div>
           </section>
           <Tasto tipo="secondario" onClick={() => { const r = regali.find((x) => x.perMe); setProve(false); if (r) setTimeout(() => setApriR(r), 300); }}>Scarta il regalo per me</Tasto>
+          <Tasto tipo="secondario" onClick={() => { setProve(false); setStellaAccesa(true); setTimeout(() => setScenaStella(true), 300); }}>Stella luminosa: scena finale</Tasto>
           <Tasto tipo="secondario" onClick={() => { setProve(false); setTimeout(() => setRicevuto((r) => ({ chi: TUTTI[1 + ((r?.n ?? 0) % 6)], n: (r?.n ?? 0) + 1 })), 300); }}>Simula un saluto ricevuto</Tasto>
         </div>
         <Tasto onClick={() => setProve(false)}>Ho finito</Tasto>
       </PopUp>
+      <StellaFinale aperto={scenaStella} chi={{ id: "anna", nome: "Anna", look: lookIniziale("Anna") }} guardano={TUTTI.slice(1, nPresenti).map((n) => ({ id: n, nome: n, look: lookIniziale(n) }))} nomeGruppo="Sala prove" comandi={comandi} fermo={fermo} onChiudi={() => setScenaStella(false)} />
 
       {/* una lettera sull'albero */}
       <PopUp aperto={scrivi} etichetta="titolo-lettera">

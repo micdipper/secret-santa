@@ -85,7 +85,7 @@ begin
   r := r || E'\n5e posto fuori misura no: ' || (msg like '%Posto non valido%');
   begin perform public.togli_oggetto(o1); msg := 'nessun errore'; exception when others then msg := sqlerrm; end;
   r := r || E'\n5f non tolgo la pallina di un altro: ' || (msg like '%solo le cose che hai appeso tu%');
-  insert into public.albero_oggetti (group_id, member_id, chiave, origine) values (g, m2, 'l|rosso', 'gioco'), (g, m2, 'l|blu', 'gioco'), (g, m2, 'l|viola', 'gioco'), (g, m2, 't|oro', 'gioco');
+  insert into public.albero_oggetti (group_id, member_id, chiave, origine) values (g, m2, 'l|rosso', 'gioco'), (g, m2, 'l|bianco', 'gioco'), (g, m2, 'l|oro', 'gioco'), (g, m2, 't|oro', 'gioco');
   n := 0;
   for o3 in select id from public.albero_oggetti where member_id = m2 and tipo = 'l' order by chiave loop
     begin perform public.appendi_oggetto(g, o3, n); n := n + 1; exception when others then msg := sqlerrm; end;
@@ -153,13 +153,13 @@ begin
   for i in 1..tot loop ch := private.estrai_premio(1);
     if array_length(ch, 1) = 2 then c1 := c1 + 1; if ch[1] = ch[2] then c6 := c6 + 1; end if; if exists (select 1 from public.albero_catalogo c where c.chiave = any (ch) and c.speciale) then c5 := c5 + 1; end if;
     elsif left(ch[1], 1) = 'l' then c2 := c2 + 1; else c3 := c3 + 1; end if;
-    if array_length(ch, 1) = 1 and ch[1] in ('l|blu', 'l|viola', 't|blu', 't|viola') then c4 := c4 + 1; end if;
+    if array_length(ch, 1) = 1 and ch[1] in ('t|blu', 't|viola') then c4 := c4 + 1; end if;
   end loop;
   r := r || E'\n8a 1° posto: 40% 2 palline (' || round(100.0 * c1 / tot, 1) || '%), 30% luce (' || round(100.0 * c2 / tot, 1) || '%), 30% tinsel (' || round(100.0 * c3 / tot, 1) || '%): '
     || (abs(c1 * 1.0 / tot - 0.40) < 0.025 and abs(c2 * 1.0 / tot - 0.30) < 0.025 and abs(c3 * 1.0 / tot - 0.30) < 0.025);
   r := r || E'\n8b 1°: le due palline mai uguali: ' || (c6 = 0);
   r := r || E'\n8c 1°: speciali nel 15% delle coppie (' || round(100.0 * c5 / greatest(c1, 1), 1) || '%): ' || (abs(c5 * 1.0 / greatest(c1, 1) - 0.15) < 0.02);
-  r := r || E'\n8d 1°: colore raro (blu/viola) nel 25% di luci e tinsel (' || round(100.0 * c4 / greatest(c2 + c3, 1), 1) || '%): ' || (abs(c4 * 1.0 / greatest(c2 + c3, 1) - 0.25) < 0.02);
+  r := r || E'\n8d 1°: blu/viola (solo tinsel: le luci rare sono diventate medie) nel 12,5% di luci e tinsel (' || round(100.0 * c4 / greatest(c2 + c3, 1), 1) || '%): ' || (abs(c4 * 1.0 / greatest(c2 + c3, 1) - 0.125) < 0.02);
   for p in 2..3 loop
     c1 := 0; c2 := 0; c3 := 0; c4 := 0; c5 := 0; c6 := 0; d := 0;
     for i in 1..tot loop ch := private.estrai_premio(p);
@@ -168,9 +168,9 @@ begin
       elsif ch[1] in ('l|oro', 'l|bianco', 't|oro', 't|argento') then c3 := c3 + 1;
       else c4 := c4 + 1; end if;
     end loop;
-    r := r || E'\n8' || (case p when 2 then 'e' else 'f' end) || ' ' || p || '°: palline ' || round(100.0 * c1 / tot, 1) || '% (atteso ' || (case p when 2 then 65 else 80 end) || '), verde/rosso ' || round(100.0 * c2 / tot, 1) || '% (' || (case p when 2 then 22 else 14 end) || '), oro/argento ' || round(100.0 * c3 / tot, 1) || '% (' || (case p when 2 then 8 else 4 end) || '), blu/viola ' || round(100.0 * c4 / tot, 1) || '% (' || (case p when 2 then 5 else 2 end) || '), doppie ' || round(100.0 * c6 / greatest(c1, 1), 1) || '%, decorate ' || round(100.0 * d / greatest(c1 * 2, 1), 1) || '%: '
+    r := r || E'\n8' || (case p when 2 then 'e' else 'f' end) || ' ' || p || '°: palline ' || round(100.0 * c1 / tot, 1) || '% (atteso ' || (case p when 2 then 65 else 80 end) || '), verde/rosso ' || round(100.0 * c2 / tot, 1) || '% (' || (case p when 2 then 22 else 14 end) || '), oro/argento ' || round(100.0 * c3 / tot, 1) || '% (' || (case p when 2 then 10.5 else 5 end) || '), blu/viola ' || round(100.0 * c4 / tot, 1) || '% (' || (case p when 2 then 2.5 else 1 end) || '), doppie ' || round(100.0 * c6 / greatest(c1, 1), 1) || '%, decorate ' || round(100.0 * d / greatest(c1 * 2, 1), 1) || '%: '
       || (abs(c1 * 1.0 / tot - case p when 2 then 0.65 else 0.80 end) < 0.02 and abs(c2 * 1.0 / tot - case p when 2 then 0.22 else 0.14 end) < 0.02
-          and abs(c3 * 1.0 / tot - case p when 2 then 0.08 else 0.04 end) < 0.015 and abs(c4 * 1.0 / tot - case p when 2 then 0.05 else 0.02 end) < 0.015
+          and abs(c3 * 1.0 / tot - case p when 2 then 0.105 else 0.05 end) < 0.015 and abs(c4 * 1.0 / tot - case p when 2 then 0.025 else 0.01 end) < 0.012
           and abs(c6 * 1.0 / greatest(c1, 1) - case p when 2 then 0.05 else 0.15 end) < 0.04);
   end loop;
   c1 := 0; d := 0;

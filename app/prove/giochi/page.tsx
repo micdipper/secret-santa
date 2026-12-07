@@ -41,10 +41,12 @@ function giorniFinti(): GiornoAvvento[] {
   });
 }
 
-// doni di prova: il 1° posto del gioco 8 (3 cose + 3 annaffiate bonus) e il 5° del gioco 9 (una pallina)
+// doni di prova: il 1° posto del gioco 8 (3 cose + 3 annaffiate bonus) il 5° del gioco 9 (una pallina) e il 1° del gioco 10 (decima vittoria: luci arcobaleno)
 const DONI_PROVA: DonoAlbero[] = [
   { gioco: 8, posizione: 1, oggetti: ["p|fiocco|brina|", "l|oro", "t|argento"], bonus: 3 },
   { gioco: 9, posizione: 5, oggetti: ["p|goccia|verde-oro|stelline"], bonus: 0 },
+  // la decima vittoria: oltre ai soliti doni, le luci arcobaleno (pop-up a parte)
+  { gioco: 10, posizione: 1, oggetti: ["p|goccia|verde-oro|stelline", "l|arcobaleno"], bonus: 3 },
 ];
 const STATI_PROVA: { stato: StatoAlbero; testo: string }[] = [
   { stato: "bloccato", testo: "Doni: albero non ancora sbloccato" },

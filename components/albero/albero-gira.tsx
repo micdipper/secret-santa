@@ -8,7 +8,7 @@
 // (è il dito a muoverlo) e coi tasti a scatti. Un solo canvas, disegnato solo quando qualcosa si muove.
 import { useEffect, useRef } from "react";
 import { impagina, STOFFE, type Stoffa } from "@/lib/parole";
-import { CARTE, COLORI_LUCI, COLORI_TINSEL, FIOCCHI, PIANI, bandeTartan, inchiostroCarta, type ColoreLuce, type ColoreTinsel, type Lettera, type Pallina, type Regalo } from "@/lib/albero";
+import { CARTE, COLORI_TINSEL, coloreLampadina, luminosita, FIOCCHI, PIANI, bandeTartan, inchiostroCarta, type ColoreLuce, type ColoreTinsel, type Lettera, type Pallina, type Regalo } from "@/lib/albero";
 import { alone, cimaDi, disegnaPallina } from "./pallina";
 import { casuale } from "@/lib/giochi/base";
 
@@ -427,7 +427,7 @@ export default function AlberoGira({ piani = PIANI, decorazioni, notte = false, 
       tratto(s, P, dietro);
       ctx.setLineDash([]);
     };
-    const disegnaLuci = (s: Sentiero, P: { x: number; y: number; z: number }[], colore: ColoreLuce | null | undefined, vediPosti: boolean, dietro: boolean, buio: boolean, crema: string, forte: boolean, evid = false) => {
+    const disegnaLuci = (s: Sentiero, P: { x: number; y: number; z: number }[], colore: ColoreLuce | null | undefined, vediPosti: boolean, dietro: boolean, buio: boolean, crema: string, forte: boolean, evid = false, indiceFilo = 0) => {
       if (!colore) {
         if (vediPosti || forte) posto(s, P, dietro, crema, forte, false);
         return;
@@ -436,24 +436,30 @@ export default function AlberoGira({ piani = PIANI, decorazioni, notte = false, 
       ctx.strokeStyle = evid ? "#000" : buio ? "#0b130d" : "#1c241d";
       ctx.lineWidth = evid ? 1.9 : 1.3;
       tratto(s, P, dietro);
-      const hex = COLORI_LUCI[colore];
-      for (const i of s.lampade) {
+      const fermoLuci = prop.current.riduciMovimento;
+      const ms = performance.now();
+      for (const [k, i] of s.lampade.entries()) {
+        const hex = coloreLampadina(colore, k);
+        const lum = luminosita(ms, k, indiceFilo, fermoLuci);
         const z = P[i].z;
         if (dietro ? z >= 0 : z < 0) continue;
         const sc = 0.85 + 0.15 * z;
         ctx.save();
         ctx.globalCompositeOperation = "lighter";
-        ctx.globalAlpha = buio ? 0.6 : 0.26;
+        ctx.globalAlpha = (buio ? 0.6 : 0.26) * (0.25 + 0.75 * lum);
         const sz = (buio ? 24 : 11) * sc;
         ctx.drawImage(alone(hex), P[i].x - sz / 2, P[i].y + 3 - sz / 2, sz, sz);
         ctx.restore();
         ctx.fillStyle = hex;
         ctx.strokeStyle = evid ? "#000" : "rgba(28,36,29,.6)";
         ctx.lineWidth = evid ? 1.1 : 0.6;
+        ctx.save();
+        ctx.globalAlpha = 0.55 + 0.45 * lum;
         ctx.beginPath();
         ctx.ellipse(P[i].x, P[i].y + 3, 2.7 * sc, 3.4 * sc, 0, 0, 7);
         ctx.fill();
         ctx.stroke();
+        ctx.restore();
       }
       ctx.restore();
     };
@@ -635,7 +641,7 @@ export default function AlberoGira({ piani = PIANI, decorazioni, notte = false, 
           const idx = i >> 1;
           const forte = !!mira && mira.tipo === (luce ? "luce" : "tinsel") && mira.indice === idx;
           const mia = !!(luce ? mie?.luci[idx] : mie?.tinsel[idx]);
-          if (luce) disegnaLuci(s, Pf[i], luci[idx], vL, dietro, buio, crema, forte, soloMie && mia);
+          if (luce) disegnaLuci(s, Pf[i], luci[idx], vL, dietro, buio, crema, forte, soloMie && mia, idx);
           else disegnaTinsel(s, Pf[i], tins[idx], vT, dietro, buio, crema, forte, soloMie && mia);
         });
       };
@@ -804,7 +810,7 @@ export default function AlberoGira({ piani = PIANI, decorazioni, notte = false, 
       const { giraDaSolo: auto, decorazioni: d, riduciMovimento: fermo } = prop.current;
       if (stato.giu || stato.vel !== 0 || stato.mira !== null || (!fermo && auto && stato.auto)) return true;
       if (!fermo && ang.some((a, i) => Math.abs(a) > 0.003 || Math.abs(vang[i]) > 0.01)) return true;
-      return !fermo && !!d?.palline.some((p) => p?.colore === "olo"); // solo l'olografica cambia colore: la brina è ferma
+      return !fermo && (!!d?.palline.some((p) => p?.colore === "olo") || !!d?.luci.some(Boolean)); // l'olografica cambia colore e le luci lampeggiano: la brina è ferma
     };
     const ciclo = (ora: number) => {
       raf = 0;

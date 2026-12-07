@@ -29,3 +29,14 @@ test("senza la stella (giochi non finiti) non c'è né scena né tasto", async (
   await expect(page.getByRole("button", { name: "Rivedi il finale della stella luminosa" })).toHaveCount(0);
   await expect(page.getByRole("heading", { name: /La stella luminosa/ })).toHaveCount(0);
 });
+
+// La stella nella sala prove degli addobbi: il tasto in «Prove» la accende e fa partire la scena.
+test("sala prove addobbi: «Stella luminosa: scena finale» apre la scena", async ({ page }) => {
+  await page.goto("/prove/albero/decora");
+  await page.getByRole("button", { name: "Prove", exact: true }).click();
+  await page.getByRole("button", { name: "Stella luminosa: scena finale" }).click();
+  const scena = page.getByRole("dialog", { name: "La stella luminosa va a Anna!" });
+  await expect(scena).toBeVisible();
+  await scena.getByRole("button", { name: "Ho finito" }).click();
+  await expect(scena).toBeHidden();
+});

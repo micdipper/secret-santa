@@ -55,7 +55,7 @@ export default function StellaFinale({ aperto, chi, guardano, nomeGruppo, comand
   return createPortal(
     <AnimatePresence>
       {aperto && (
-        <motion.div className="fixed inset-0 z-[400] flex flex-col justify-end bg-gradient-to-t from-[#0d1a11]/90 via-[#0d1a11]/30 to-transparent px-5" style={{ paddingBottom: "calc(env(safe-area-inset-bottom) + 16px)" }} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} role="dialog" aria-modal="true" aria-labelledby="stella-titolo">
+        <motion.div className="fixed inset-0 z-[400] flex flex-col justify-end bg-gradient-to-t from-[#0d1a11]/95 via-[#0d1a11]/70 to-transparent px-5" style={{ paddingBottom: "calc(env(safe-area-inset-bottom) + 16px)" }} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} role="dialog" aria-modal="true" aria-labelledby="stella-titolo">
           <motion.div className="mx-auto flex w-full max-w-sm flex-col items-center gap-3 text-center" initial={{ y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: fermo ? 0 : 3.2, type: "spring", stiffness: 200, damping: 20 }}>
             {chi && <span className="rounded-full ring-4 ring-[#ffd45a]"><ToppaAvatar look={chi.look} dimensione={88} nome={chi.nome} /></span>}
             <h2 id="stella-titolo" className="font-titolo text-[32px] leading-tight text-crema">{titoloStella(nome)}</h2>
