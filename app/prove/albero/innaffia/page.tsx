@@ -3,7 +3,7 @@
 // Sala prove: la pagina VERA dell'albero con un database finto in memoria (niente viene salvato).
 // Parte con l'albero quasi cresciuto: annaffia (prima le due di oggi, poi i bonus) fino al 100%, compare il pop-up
 // di congratulazioni e «Aggiorna la pagina» la trasforma nella versione con gli addobbi.
-// ?v=cresciuto parte direttamente con l'albero cresciuto. Per ricominciare ricarica la pagina del browser.
+// ?v=cresciuto parte direttamente con l'albero cresciuto; ?v=stella anche con la stella luminosa accesa (va ad Anna). Per ricominciare ricarica la pagina del browser.
 import { Suspense, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import AlberoPagina, { type Persona } from "@/components/albero/albero-pagina";
@@ -14,8 +14,10 @@ const NOMI = ["Marzia", "Anna", "Bruno", "Carla"];
 const PERSONE: Persona[] = NOMI.map((nome, i) => ({ id: `m${i}`, nome, look: lookIniziale(nome) }));
 
 function Prova() {
-  const cresciuto = useSearchParams().get("v") === "cresciuto";
-  const rpc = useMemo(() => creaRpcProva({ persone: PERSONE.length, crescita: cresciuto ? 1 : 0.95, bonus: 5 }), [cresciuto]);
+  const v = useSearchParams().get("v");
+  const stella = v === "stella";
+  const cresciuto = v === "cresciuto" || stella;
+  const rpc = useMemo(() => creaRpcProva({ persone: PERSONE.length, crescita: cresciuto ? 1 : 0.95, bonus: 5, stella: stella ? "m1" : undefined }), [cresciuto, stella]);
   const [versione, setVersione] = useState(0); // «Aggiorna la pagina»: si rimonta la pagina e riparte dallo stato attuale
   return <AlberoPagina key={versione} groupId="prova" nomeGruppo="Sala prove" io="m0" persone={PERSONE} rpc={rpc} indietro="/prove" onAggiorna={() => setVersione((v) => v + 1)} />;
 }

@@ -13,6 +13,8 @@ import { ApriRegalo, PreparaRegalo } from "@/components/albero/regalo";
 import { ADestinatario, SceltaFirma } from "@/components/albero/scelte-regalo";
 import { Scatolone, regalabili, voceDaChiave, type Voce } from "@/components/albero/scatolone";
 import { SfondoBaita } from "@/components/albero/sfondo-baita";
+import StellaFinale from "@/components/albero/stella-finale";
+import type { Stella } from "@/lib/stella";
 import type { Look } from "@/components/avatar";
 import { PopUp } from "@/components/pop-up";
 import { Tasto, Icone } from "@/components/ui";
@@ -131,6 +133,32 @@ export default function AlberoPagina({ groupId, nomeGruppo, io, persone, rpc, on
   }, [groupId, carica, chiama]);
 
   const saluti = useSaluti(presentiAperto, manda);
+
+  // stella luminosa: si accende quando tutti i giochi sono decisi; la scena parte da sola la prima volta (il telefono se lo ricorda)
+  const [stella, setStella] = useState<Stella | null>(null);
+  const [scenaStella, setScenaStella] = useState(false);
+  useEffect(() => {
+    if (!finito) return;
+    let vivo = true;
+    (async () => {
+      const { data } = await chiama("stella_luminosa", { p_group: groupId });
+      if (!vivo || !data) return;
+      const st = data as Stella;
+      setStella(st);
+      if (!st.pronta) return;
+      try {
+        if (!localStorage.getItem(`stella-vista:${groupId}`)) {
+          localStorage.setItem(`stella-vista:${groupId}`, "1");
+          setScenaStella(true);
+        }
+      } catch {}
+    })();
+    return () => {
+      vivo = false;
+    };
+  }, [finito, groupId, chiama]);
+  const stellaPronta = !!stella?.pronta;
+  const chiHaLaStella = stella?.member_id ? persona(stella.member_id) ?? null : null;
 
   // dal database a quello che sa disegnare l'albero
   const vista = useMemo(() => {
@@ -278,7 +306,7 @@ export default function AlberoPagina({ groupId, nomeGruppo, io, persone, rpc, on
 
       <div className={`absolute inset-x-0 top-0 flex items-end justify-center bottom-[104px]`} onClick={() => sheet && !inVolo && setSheet(false)}>
         <div className="relative" style={{ height: "min(calc((100dvh - 230px) * 1.2), calc((100% - var(--testata) - 8px) / 0.955), calc(100vw * 1.32))" }}>
-          <AlberoGira adatta altezza="100%" piani={piani} decorazioni={finito ? decorazioni : undefined} notte={notte} posti={inVolo} mie={mie} evidenziaMie={mieEvidenti} lettere={finito ? vista.lettere : undefined} regali={finito ? vista.regali : undefined} evidenzia={mira} onTocca={tocca} riduciMovimento={fermo} registraComandi={(c) => (comandi.current = c)} />
+          <AlberoGira adatta altezza="100%" piani={piani} decorazioni={finito ? decorazioni : undefined} notte={notte} posti={inVolo} mie={mie} evidenziaMie={mieEvidenti} lettere={finito ? vista.lettere : undefined} regali={finito ? vista.regali : undefined} stella={stellaPronta} evidenzia={mira} onTocca={tocca} riduciMovimento={fermo} registraComandi={(c) => (comandi.current = c)} />
           {!finito && (
             <div className="pointer-events-none absolute inset-x-0 bottom-0" style={{ height: `${((ALTEZZA - ALTO_ANNAFFIA) / ALTEZZA) * 100}%` }}>
               <AnimazioneAnnaffia chiave={pioggia} valore={aumento} alto={ALTO_ANNAFFIA} fermo={fermo} />
@@ -313,9 +341,15 @@ export default function AlberoPagina({ groupId, nomeGruppo, io, persone, rpc, on
           <button onClick={() => setMieEvidenti(!mieEvidenti)} aria-pressed={mieEvidenti} aria-label={mieEvidenti ? "Smetti di evidenziare le mie cose" : "Evidenzia le mie cose"} className={`tasto-tondo cucitura cliccabile ${mieEvidenti ? "stoffa-vermiglio" : "stoffa-chiara"}`}>
             <svg viewBox="0 0 24 24"><path d="M4 20l1.2-4.2L15.6 5.4a2 2 0 0 1 2.8 0l.2.2a2 2 0 0 1 0 2.8L8.2 18.8z" /><path d="M13.5 7.5l3 3" /><path d="M4 21h6" /></svg>
           </button>
+          {stellaPronta && (
+          <button onClick={() => setScenaStella(true)} className="tasto-tondo cucitura cliccabile stoffa-chiara" aria-label="Rivedi il finale della stella luminosa">
+          <svg viewBox="0 0 24 24"><path d="M12 3l2.2 5.6 6 .5-4.6 3.9 1.4 5.9L12 15.8 7 18.9l1.4-5.9L3.8 9.1l6-.5z" /></svg>
+          </button>
+          )}
         </div>
       )}
       {finito && <BustaSporgente onClick={() => setScrivi(true)} />}
+      <StellaFinale aperto={scenaStella} chi={chiHaLaStella} guardano={tuttiPresenti.filter((p) => p.id !== io)} nomeGruppo={nomeGruppo} comandi={comandi} fermo={fermo} onChiudi={() => setScenaStella(false)} />
 
       <FrecceGira comandi={comandi} className={colore} />
 

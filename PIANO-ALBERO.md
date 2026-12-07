@@ -103,7 +103,7 @@ Ancora da decidere:
 4. Notte: fatta (segue l'ora del telefono finché non si usa il tasto).
 
 **D. Dopo**
-1. Stella luminosa e scena finale, «Rivedi il finale», foto condivisibile.
+1. ~~Stella luminosa~~ FATTA (7/12): `public.stella_luminosa(gruppo)` (applicata sul Supabase vero; `tests/db/stella-luminosa.test.ts`), scena `components/albero/stella-finale.tsx` (giro finale, coriandoli, chi la riceve, chi guarda, «Condividi la foto» da `lib/stella.ts`), tasto tondo «Rivedi il finale»; sala prove `/prove/albero/innaffia?v=stella`. Parte da sola una volta per telefono (`stella-vista:<gruppo>`).
 2. Carte collezionabili (48).
 3. Suoni (tasti, sottofondo) come da CLAUDE.md.
 4. Aggiornare `STATO.md` e `CLAUDE.md`.

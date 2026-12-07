@@ -5,7 +5,7 @@ import { ANNAFFIATE_AL_GIORNO, pallinePerPersona } from "@/lib/albero";
 
 type Oggetto = { id: string; chiave: string; posto: number | null };
 
-export function creaRpcProva({ persone, crescita, bonus }: { persone: number; crescita: number; bonus: number }): Rpc {
+export function creaRpcProva({ persone, crescita, bonus, stella }: { persone: number; crescita: number; bonus: number; stella?: string }): Rpc {
   const valore = 1 / (persone * ANNAFFIATE_AL_GIORNO * 10);
   let c = crescita;
   let oggi = 0;
@@ -27,6 +27,7 @@ export function creaRpcProva({ persone, crescita, bonus }: { persone: number; cr
   return async (funzione, args) => {
     if (funzione === "get_albero") return { data: stato(), error: null };
     if (funzione === "riscuoti_tutti_doni") return { data: [], error: null };
+    if (funzione === "stella_luminosa") return { data: { pronta: !!stella, member_id: stella ?? null, somma: stella ? 74 : null }, error: null };
     if (funzione === "annaffia") {
       if (finito()) return no("L'albero è già cresciuto");
       if (oggi < ANNAFFIATE_AL_GIORNO) {
