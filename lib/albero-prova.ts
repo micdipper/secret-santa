@@ -13,6 +13,8 @@ export function creaRpcProva({ persone, crescita, bonus, stella }: { persone: nu
   const miei: Oggetto[] = [
     ...["p|tonda|vermiglio|tinta", "p|goccia|verde|tinta", "p|tonda|oro|tinta", "p|pigna|crema|tinta", "p|goccia|verde-oro|stelline", "p|fiocco|brina|", "l|oro", "l|bianco", "t|argento"].map((chiave, i) => ({ id: `o${i}`, chiave, posto: null })),
   ];
+  let scena: number | null = null;
+  let messa = false;
   const finito = () => c >= 0.999999;
   const stato = () => ({
     albero: { sbloccato: true, crescita: c, finito: finito(), annaffiate_oggi: oggi, bonus_annaffiate: scorta, persone, quota: { palline: pallinePerPersona(persone), luci: 2, tinsel: 2 } },
@@ -27,7 +29,15 @@ export function creaRpcProva({ persone, crescita, bonus, stella }: { persone: nu
   return async (funzione, args) => {
     if (funzione === "get_albero") return { data: stato(), error: null };
     if (funzione === "riscuoti_tutti_doni") return { data: [], error: null };
-    if (funzione === "stella_luminosa") return { data: { pronta: !!stella, member_id: stella ?? null, somma: stella ? 74 : null }, error: null };
+    if (funzione === "stella_luminosa") return { data: { pronta: !!stella, member_id: stella ?? null, somma: stella ? 74 : null, scena_secondi: scena, messa }, error: null };
+    if (funzione === "avvia_stella_scena") {
+      scena ??= 0;
+      return { data: null, error: null };
+    }
+    if (funzione === "appendi_stella") {
+      messa = true;
+      return { data: null, error: null };
+    }
     if (funzione === "annaffia") {
       if (finito()) return no("L'albero è già cresciuto");
       if (oggi < ANNAFFIATE_AL_GIORNO) {

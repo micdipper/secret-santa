@@ -625,3 +625,13 @@ textarea {
   -webkit-mask-image: linear-gradient(to right, transparent 0, #000 16px, #000 calc(100% - 24px), transparent 100%);
   mask-image: linear-gradient(to right, transparent 0, #000 16px, #000 calc(100% - 24px), transparent 100%);
 }
+
+/* La scena della stella luminosa: tutta l'interfaccia della pagina dell'albero sparisce (restano sfondo e albero) */
+main[data-scena="true"] > :not([data-resta]) {
+  opacity: 0 !important;
+  pointer-events: none !important;
+  transition: opacity 0.6s ease;
+}
+
+/* durante la scena della stella sparisce anche il tasto dell'audio */
+body:has(main[data-scena="true"]) [data-audio] { opacity: 0; pointer-events: none; transition: opacity 0.6s ease; }

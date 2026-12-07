@@ -4,10 +4,10 @@
 // L'albero occupa tutta la schermata; in alto, centrati, chi c'è e i conti; a destra i comandi; in basso sbuca
 // lo scatolone (si tocca e si alza); dal bordo destro sbuca una busta per scrivere una lettera.
 // Lettere incastrate tra i rami, regali sotto l'albero: tutti con la toppa col nome di chi li riceve.
-import { AnimatePresence, motion } from "framer-motion";
+import { animate, AnimatePresence, motion } from "framer-motion";
 import Link from "next/link";
 import { createPortal } from "react-dom";
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import AlberoGira, { type Comandi, type Mira, type Toccato, type Tipo } from "@/components/albero/albero-gira";
 import { ApriRegalo, PERSONE_PROVA, PreparaRegalo } from "@/components/albero/regalo";
 import { Scatolone, regalabili, vociProva, type Voce } from "@/components/albero/scatolone";
@@ -16,7 +16,9 @@ import { PopUp } from "@/components/pop-up";
 import { Tasto, Icone } from "@/components/ui";
 import { Avviso, AvvisoSaluto, BustaSporgente, FrecceGira, Mini, PillolaPresenti, PopUpPresenti, useAvviso, useSaluti } from "@/components/albero/elementi-pagina";
 import { SfondoBaita } from "@/components/albero/sfondo-baita";
-import StellaFinale from "@/components/albero/stella-finale";
+import StellaScena, { type PosStella } from "@/components/albero/stella";
+import { STELLA } from "@/components/albero/albero-gira";
+import type { Stella } from "@/lib/stella";
 import { ADestinatario, NASCONDI_SCROLL, SceltaFirma } from "@/components/albero/scelte-regalo";
 import { POSTI, pallinaDiProva, luciPerPersona, tinselPerPersona, pallinePerPersona, type ColoreLuce, type ColoreTinsel, type Lettera, type Pallina, type Regalo } from "@/lib/albero";
 import { useBloccaScorrimento } from "@/lib/blocca-scorrimento";
@@ -74,8 +76,26 @@ export default function ProvaDecora() {
   const [nPresenti, setNPresenti] = useState(5);
   const [scartoTipo, setScartoTipo] = useState<Tipo>("pallina");
   const [prove, setProve] = useState(false);
-  const [stellaAccesa, setStellaAccesa] = useState(false); // prova: la stella luminosa
-  const [scenaStella, setScenaStella] = useState(false);
+  // prova della stella luminosa: la persona che la riceve sei tu (Marzia); si ricomincia dal tasto in «Prove»
+  const [stellaProva, setStellaProva] = useState<Stella | null>(null);
+  const [home, setHome] = useState<PosStella | null>(null);
+  const cima = useRef<HTMLDivElement>(null);
+  const [inScena, setInScena] = useState(false); // durante la scena della stella l'interfaccia sparisce
+  const alFase = useCallback((f: string) => setInScena(f === "sala" || f === "intro" || f === "annuncio" || f === "volo"), []);
+  useEffect(() => {
+    const misura = () => {
+      const r = cima.current?.getBoundingClientRect();
+      if (r && r.width > 0) setHome({ x: r.left + r.width * STELLA.x, y: r.top + r.height * STELLA.y, size: r.width * STELLA.larghezza });
+    };
+    misura();
+    const ro = new ResizeObserver(misura);
+    if (cima.current) ro.observe(cima.current);
+    window.addEventListener("resize", misura);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", misura);
+    };
+  }, []);
   const [primaVolta, setPrimaVolta] = useState(false); // avviso alla prima apertura dello scatolone
   const [ricevuto, setRicevuto] = useState<{ chi: string; n: number } | null>(null);
   const [mira, setMira] = useState<Mira | null>(null);
@@ -175,13 +195,15 @@ export default function ProvaDecora() {
   const colore = notte ? "text-crema" : "text-abete";
 
   return (
-    <main className={`relative mx-auto h-[100dvh] w-full max-w-md overflow-clip transition-colors duration-500 ${notte ? "bg-[#0d1a11]" : "bg-feltro"}`} style={{ "--testata": "calc(env(safe-area-inset-top) + 80px)" } as React.CSSProperties}>
+    <main data-scena={inScena} className={`relative mx-auto h-[100dvh] w-full max-w-md overflow-clip transition-colors duration-500 ${notte ? "bg-[#0d1a11]" : "bg-feltro"}`} style={{ "--testata": "calc(env(safe-area-inset-top) + 80px)" } as React.CSSProperties}>
       <SfondoBaita notte={notte} />
 
       {/* l'albero: una via di mezzo tra la prima versione e quella enorme. Sopra resta il posto per la stella (sotto la testata), sotto
           quello per la scritta dello scatolone; sul suolo stanno anche i regali */}
-      <div className="absolute inset-x-0 top-0 bottom-[104px] flex items-end justify-center" onClick={() => sheet && !inVolo && setSheet(false)}>
-        <AlberoGira adatta altezza="min(calc((100dvh - 230px) * 1.2), calc((100% - var(--testata) - 8px) / 0.955), calc(100vw * 1.32))" decorazioni={decorazioni} notte={notte} posti={inVolo} mie={mie} evidenziaMie={mieEvidenti} lettere={lettere} regali={regali} stella={stellaAccesa} evidenzia={mira} onTocca={tocca} riduciMovimento={fermo} registraComandi={(c) => (comandi.current = c)} />
+      <div data-resta className="absolute inset-x-0 top-0 bottom-[104px] flex items-end justify-center" onClick={() => sheet && !inVolo && setSheet(false)}>
+       <div ref={cima} className="relative">
+        <AlberoGira adatta altezza="min(calc((100dvh - 230px) * 1.2), calc((100% - var(--testata) - 8px) / 0.955), calc(100vw * 1.32))" decorazioni={decorazioni} notte={notte} posti={inVolo} mie={mie} evidenziaMie={mieEvidenti} lettere={lettere} regali={regali} evidenzia={mira} onTocca={tocca} riduciMovimento={fermo} registraComandi={(c) => (comandi.current = c)} />
+       </div>
       </div>
 
       {/* in alto, come nello schizzo: indietro, la toppa con chi guarda l'albero (e quanti sono), il suono (è quello del sito, a destra) */}
@@ -269,12 +291,12 @@ export default function ProvaDecora() {
             <div className="mt-1 flex flex-wrap gap-2">{[1, 3, 5, 6, 8, 12, 25].map((q) => <Chip key={q} attivo={nPresenti === q} onClick={() => setNPresenti(q)}>{q}</Chip>)}</div>
           </section>
           <Tasto tipo="secondario" onClick={() => { const r = regali.find((x) => x.perMe); setProve(false); if (r) setTimeout(() => setApriR(r), 300); }}>Scarta il regalo per me</Tasto>
-          <Tasto tipo="secondario" onClick={() => { setProve(false); setStellaAccesa(true); setTimeout(() => setScenaStella(true), 300); }}>Stella luminosa: scena finale</Tasto>
+          <Tasto tipo="secondario" onClick={() => { setProve(false); setStellaProva(null); setTimeout(() => setStellaProva({ pronta: true, member_id: IO, somma: 1, scena_secondi: null, messa: false }), 300); }}>Stella luminosa: scena finale (la ricevi tu)</Tasto>
           <Tasto tipo="secondario" onClick={() => { setProve(false); setTimeout(() => setRicevuto((r) => ({ chi: TUTTI[1 + ((r?.n ?? 0) % 6)], n: (r?.n ?? 0) + 1 })), 300); }}>Simula un saluto ricevuto</Tasto>
         </div>
         <Tasto onClick={() => setProve(false)}>Ho finito</Tasto>
       </PopUp>
-      <StellaFinale aperto={scenaStella} chi={{ id: "anna", nome: "Anna", look: lookIniziale("Anna") }} guardano={TUTTI.slice(1, nPresenti).map((n) => ({ id: n, nome: n, look: lookIniziale(n) }))} nomeGruppo="Sala prove" comandi={comandi} fermo={fermo} onChiudi={() => setScenaStella(false)} />
+      <StellaScena stella={stellaProva} io={IO} vincitore={{ id: IO, nome: IO, look: lookIniziale(IO) }} persone={TUTTI.slice(0, nPresenti).map((n) => ({ id: n, nome: n, look: lookIniziale(n) }))} presenti={TUTTI.slice(0, nPresenti)} tuttiQui home={home} fermo={fermo} tornaA="/prove/albero" onAvvia={async () => setStellaProva((x) => (x ? { ...x, scena_secondi: 0 } : x))} onAppendi={async () => { setStellaProva((x) => (x ? { ...x, messa: true } : x)); return true; }} onFase={alFase} onPosata={() => { const c = comandi.current; if (!c || fermo) return; const da = c.rot(); animate(0, 1, { type: "spring", stiffness: 40, damping: 5, mass: 1.1, onUpdate: (v) => c.gira(da + v * Math.PI * 4) }); }} />
 
       {/* una lettera sull'albero */}
       <PopUp aperto={scrivi} etichetta="titolo-lettera">

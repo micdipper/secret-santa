@@ -52,7 +52,6 @@ export default function ProvaAlbero() {
   // l'albero che ruota
   const [riempimento, setRiempimento] = useState(70);
   const [notte, setNotte] = useState(false);
-  const [stella, setStella] = useState(false);
   const [posti, setPosti] = useState(true);
   const [giraDaSolo, setGiraDaSolo] = useState(false);
   const fermo = useRiduciMovimento() ?? false;
@@ -148,7 +147,7 @@ export default function ProvaAlbero() {
         {/* 5. L'albero che ruota */}
         <Sezione numero="5" titolo="L'albero che gira" nota="Trascina a destra e a sinistra: palline, luci e tinsel girano attorno all'albero, i posti (cerchietti) sono su tutti i lati. Girando, o scuotendo il telefono, le palline dondolano. Luci e tinsel fanno spirali in versi opposti e si incrociano.">
           <Pannello notte={notte}>
-            <AlberoGira piani={PIANI} decorazioni={decorazioni} notte={notte} stella={stella} posti={posti ? "tutti" : null} giraDaSolo={giraDaSolo} riduciMovimento={fermo} registraComandi={(c) => (comandi.current = c)} />
+            <AlberoGira piani={PIANI} decorazioni={decorazioni} notte={notte} posti={posti ? "tutti" : null} giraDaSolo={giraDaSolo} riduciMovimento={fermo} registraComandi={(c) => (comandi.current = c)} />
           </Pannello>
           <div className="mt-3 flex justify-center gap-4">
             <TastoTondo etichetta="Gira a sinistra" onClick={() => comandi.current?.ruota(-Math.PI / 4)} icona={<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" /></svg>} />
@@ -165,7 +164,6 @@ export default function ProvaAlbero() {
           </label>
           <div className="mt-2 flex flex-wrap gap-2">
             <Chip attivo={notte} onClick={() => setNotte(!notte)}>Notte: solo le luci</Chip>
-            <Chip attivo={stella} onClick={() => setStella(!stella)}>Stella in cima</Chip>
             <Chip attivo={posti} onClick={() => setPosti(!posti)}>Mostra i posti</Chip>
             <Chip attivo={giraDaSolo} onClick={() => setGiraDaSolo(!giraDaSolo)}>Gira da solo</Chip>
           </div>

@@ -16,6 +16,8 @@ export const LARGHEZZA = 300;
 export const ALTEZZA = 386; // 20 in più di prima: i regali davanti stanno a terra, più in basso della fine del vaso
 export const SOPRA = 36; // spazio sopra la cima per la stella
 export const REGALO_S = 37; // larghezza di un regalo sotto l'albero (una via di mezzo: 30 era troppo poco, 45 troppo)
+// Dove sta la stella luminosa (disegnata nella pagina, non nella tela, così il suo bagliore non viene tagliato): in frazioni della tela
+export const STELLA = { x: 0.5, y: (4 + SOPRA) / (ALTEZZA + SOPRA), larghezza: 48 / LARGHEZZA };
 const CX = 150;
 const BASE_Y = 304;
 const POT_Y = 318;
@@ -34,6 +36,7 @@ export type Comandi = {
   gira: (rad: number) => void;
   ruota: (delta: number) => void; // un passo di rotazione (coi tasti), morbido o a scatto con riduci movimento
   trova: (tipo: Tipo, clientX: number, clientY: number) => number | null; // il posto libero più vicino al dito
+  rot: () => number; // rotazione attuale (rad)
 };
 export type Decorazioni = { palline: (Pallina | null)[]; luci: (ColoreLuce | null)[]; tinsel: (ColoreTinsel | null)[] };
 
@@ -46,7 +49,6 @@ export type Props = {
   evidenziaMie?: boolean; // le mie cose risaltano, le altre si spengono un po'
   lettere?: Lettera[];
   regali?: Regalo[];
-  stella?: boolean;
   giraDaSolo?: boolean;
   interattivo?: boolean;
   riduciMovimento?: boolean;
@@ -340,14 +342,14 @@ function sentiero(ps: Piano[], s: Spec, extra: number, setole: boolean, seme: nu
 }
 
 // ---------------------------------------------------------------- il componente
-export default function AlberoGira({ piani = PIANI, decorazioni, notte = false, posti: mostraPosti = null, mie, evidenziaMie = false, lettere, regali, stella = false, giraDaSolo = false, interattivo = true, riduciMovimento = false, adatta = false, altezza, ritaglia, evidenzia = null, onTocca, registraComandi, className }: Props) {
+export default function AlberoGira({ piani = PIANI, decorazioni, notte = false, posti: mostraPosti = null, mie, evidenziaMie = false, lettere, regali, giraDaSolo = false, interattivo = true, riduciMovimento = false, adatta = false, altezza, ritaglia, evidenzia = null, onTocca, registraComandi, className }: Props) {
   const ref = useRef<HTMLCanvasElement>(null);
-  const prop = useRef({ piani, decorazioni, notte, mostraPosti, mie, evidenziaMie, lettere, regali, stella, giraDaSolo, riduciMovimento, evidenzia, onTocca });
+  const prop = useRef({ piani, decorazioni, notte, mostraPosti, mie, evidenziaMie, lettere, regali, giraDaSolo, riduciMovimento, evidenzia, onTocca });
   const richiedi = useRef<() => void>(() => {});
   useEffect(() => {
-    prop.current = { piani, decorazioni, notte, mostraPosti, mie, evidenziaMie, lettere, regali, stella, giraDaSolo, riduciMovimento, evidenzia, onTocca };
+    prop.current = { piani, decorazioni, notte, mostraPosti, mie, evidenziaMie, lettere, regali, giraDaSolo, riduciMovimento, evidenzia, onTocca };
     richiedi.current();
-  }, [piani, decorazioni, notte, mostraPosti, mie, evidenziaMie, lettere, regali, stella, giraDaSolo, riduciMovimento, evidenzia, onTocca]);
+  }, [piani, decorazioni, notte, mostraPosti, mie, evidenziaMie, lettere, regali, giraDaSolo, riduciMovimento, evidenzia, onTocca]);
 
   const alto = ritaglia !== undefined ? Math.max(-SOPRA, BASE_Y - Math.max(0, ritaglia - 1) * PASSO - H - 30) : -SOPRA;
 
@@ -498,7 +500,7 @@ export default function AlberoGira({ piani = PIANI, decorazioni, notte = false, 
     };
 
     const disegna = (ora: number) => {
-      const { piani: n, decorazioni: d, notte: buio, mostraPosti: posti, mie, evidenziaMie: soloMie, lettere, regali, stella: conStella, riduciMovimento: fermo, evidenzia: mira } = prop.current;
+      const { piani: n, decorazioni: d, notte: buio, mostraPosti: posti, mie, evidenziaMie: soloMie, lettere, regali, riduciMovimento: fermo, evidenzia: mira } = prop.current;
       const vP = posti === "tutti" || posti === "pallina";
       const vL = posti === "tutti" || posti === "luce";
       const vT = posti === "tutti" || posti === "tinsel";
@@ -744,24 +746,7 @@ export default function AlberoGira({ piani = PIANI, decorazioni, notte = false, 
           pa.closePath();
           return pa;
         };
-        if (conStella) {
-          ctx.save();
-          ctx.globalCompositeOperation = "lighter";
-          ctx.globalAlpha = buio ? 1 : 0.55;
-          const s = buio ? 150 : 80;
-          ctx.drawImage(alone("#ffd45a"), CX - s / 2, cy - s / 2, s, s);
-          ctx.restore();
-          ctx.fillStyle = "#ffd45a";
-          ctx.strokeStyle = "#e9a81c";
-          ctx.lineWidth = 1.6;
-          const pa = forma(22, 9);
-          ctx.fill(pa);
-          ctx.stroke(pa);
-          ctx.fillStyle = "#fff7c8";
-          ctx.beginPath();
-          ctx.arc(CX, cy, 5.5, 0, 7);
-          ctx.fill();
-        } else if (vS && d) {
+        if (vS && d) {
           ctx.strokeStyle = buio ? "#8fb299" : "#2a5a34";
           ctx.lineWidth = 1.6;
           ctx.setLineDash([3, 3]);
@@ -983,6 +968,7 @@ export default function AlberoGira({ piani = PIANI, decorazioni, notte = false, 
       },
       ruota,
       trova,
+      rot: () => stato.rot,
     });
 
     richiedi.current();

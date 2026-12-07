@@ -1,13 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { admin, come, gruppoConMembri, idMembroDi, nuovoUtente } from "./aiuti";
 
-// Gruppo con i 25 giochi già finiti (tutti nel passato). `punteggi[m][k]` = punteggio del membro m al gioco k+1 (null = non ha giocato).
+// Gruppo con i 25 giochi già finiti. `punteggi[m][k]` = punteggio del membro m al gioco k+1 (null = non ha giocato).
 function gruppoFinito(punteggi: (number | null)[][], giochiDecisi = 25) {
   const g = gruppoConMembri(punteggi.length);
   admin(`update public.groups set exchange_date = current_date + 60 where id='${g.gruppo}'`);
   admin(`update public.group_games set day = current_date - 40 + game where group_id='${g.gruppo}' and game <= ${giochiDecisi}`);
   if (giochiDecisi < 25) admin(`update public.group_games set day = current_date + 10 + game where group_id='${g.gruppo}' and game > ${giochiDecisi}`);
   const membri = g.utenti.map((u) => idMembroDi(g.gruppo, u));
+  admin(`insert into public.albero (group_id) values ('${g.gruppo}') on conflict do nothing`);
   punteggi.forEach((riga, m) =>
     riga.forEach((s, k) => {
       if (s === null) return;
@@ -18,42 +19,78 @@ function gruppoFinito(punteggi: (number | null)[][], giochiDecisi = 25) {
   return { ...g, membri };
 }
 const stella = (utente: string | null, gruppo: string) => come(utente, `select public.stella_luminosa('${gruppo}')`);
+const leggi = (utente: string, gruppo: string) => JSON.parse(stella(utente, gruppo).out);
 const tutti = (f: (k: number) => number | null) => Array.from({ length: 25 }, (_, k) => f(k));
 
-describe("stella luminosa", () => {
-  it("va a chi ha giocato tutti i giochi con la somma delle posizioni più alta", () => {
-    // Uno sempre 1°, Due sempre 2°, Tre sempre 3° → il peggiore è Tre (somma 75)
-    const g = gruppoFinito([tutti(() => 300), tutti(() => 200), tutti(() => 100)]);
-    const r = JSON.parse(stella(g.utenti[0], g.gruppo).out);
+describe("stella luminosa: a chi va", () => {
+  it("va a chi ha la somma dei punteggi più alta, anche senza aver mai vinto un gioco", () => {
+    // Uno vince 12 giochi con 300 ma ne perde 13 con 10 → 3730; Due arriva sempre secondo con 200 → 5000
+    const g = gruppoFinito([tutti((k) => (k < 12 ? 300 : 10)), tutti((k) => (k < 12 ? 200 : 250))]);
+    const r = leggi(g.utenti[0], g.gruppo);
     expect(r.pronta).toBe(true);
-    expect(r.member_id).toBe(g.membri[2]);
-    expect(r.somma).toBe(75);
+    expect(r.member_id).toBe(g.membri[1]);
+    expect(Number(r.somma)).toBe(12 * 200 + 13 * 250);
   });
-  it("chi non ha giocato tutti i giochi non può averla, anche se è sempre ultimo", () => {
-    const g = gruppoFinito([tutti(() => 300), tutti((k) => (k === 0 ? null : 200)), tutti(() => 100)]);
-    const r = JSON.parse(stella(g.utenti[0], g.gruppo).out);
-    expect(r.member_id).toBe(g.membri[2]); // Due ha saltato il gioco 1
-    expect(r.somma).toBe(74); // Tre: 2° al gioco 1 (Due non c'è), 3° negli altri 24
+  it("chi non ha giocato a tutti i giochi passa dopo chi li ha giocati tutti, anche con più punti", () => {
+    const g = gruppoFinito([tutti((k) => (k === 0 ? null : 900)), tutti(() => 100)]);
+    expect(leggi(g.utenti[0], g.gruppo).member_id).toBe(g.membri[1]);
   });
-  it("nessuno ha giocato tutto: la stella è accesa ma senza proprietario", () => {
-    const g = gruppoFinito([tutti((k) => (k === 0 ? null : 300)), tutti((k) => (k === 1 ? null : 200))]);
-    const r = JSON.parse(stella(g.utenti[0], g.gruppo).out);
-    expect(r).toEqual({ pronta: true, member_id: null, somma: null });
+  it("conta il migliore dei tentativi di ogni gioco", () => {
+    const g = gruppoFinito([tutti(() => 100), tutti(() => 90)]);
+    admin(`insert into public.game_runs (group_id, member_id, game, tentativo, seme, started_at, finished_at, score)
+           values ('${g.gruppo}', '${g.membri[1]}', 1, 2, 1, now() - interval '29 days', now() - interval '29 days' + interval '1 minute', 500)`);
+    const r = leggi(g.utenti[0], g.gruppo);
+    expect(r.member_id).toBe(g.membri[1]); // 500 + 24×90 = 2660 contro 2500
+    expect(Number(r.somma)).toBe(500 + 24 * 90);
   });
-  it("con due sole persone la somma più alta è di chi è stato più spesso ultimo", () => {
-    // Uno è 1° ai giochi dispari e 2° ai pari (13 pari… i giochi sono 1-25: 13 dispari, 12 pari)
-    const g = gruppoFinito([tutti((k) => (k % 2 === 0 ? 300 : 200)), tutti((k) => (k % 2 === 0 ? 200 : 290))]);
-    const r = JSON.parse(stella(g.utenti[0], g.gruppo).out);
-    expect(r.member_id).toBe(g.membri[1]); // Due: 13×2 + 12×1 = 38; Uno: 13×1 + 12×2 = 37
-    expect(r.somma).toBe(38);
+  it("nessuno ha giocato niente: nessuna proprietaria e la stella è già a posto", () => {
+    const g = gruppoFinito([[], []]);
+    expect(leggi(g.utenti[0], g.gruppo)).toMatchObject({ pronta: true, member_id: null, messa: true });
   });
   it("finché manca anche un solo gioco non è pronta", () => {
     const g = gruppoFinito([tutti(() => 300), tutti(() => 200), tutti(() => 100)], 24);
-    expect(JSON.parse(stella(g.utenti[0], g.gruppo).out)).toEqual({ pronta: false, member_id: null, somma: null });
+    expect(leggi(g.utenti[0], g.gruppo)).toMatchObject({ pronta: false, member_id: null, messa: false });
   });
   it("la vedono solo i membri del gruppo", () => {
-    const g = gruppoFinito([tutti(() => 300), tutti(() => 200), tutti(() => 100)]);
+    const g = gruppoFinito([tutti(() => 300), tutti(() => 200)]);
     expect(stella(nuovoUtente(), g.gruppo).err).toContain("Non fai parte");
     expect(stella(null, g.gruppo).ok).toBe(false);
+  });
+});
+
+describe("stella luminosa: la scena e la stella appesa", () => {
+  const prepara = () => gruppoFinito([tutti(() => 300), tutti(() => 200), tutti(() => 100)]); // la stella è di Uno
+  it("la scena parte una volta sola per tutto il gruppo, da chiunque", () => {
+    const g = prepara();
+    expect(leggi(g.utenti[1], g.gruppo).scena_secondi).toBeNull();
+    expect(come(g.utenti[2], `select public.avvia_stella_scena('${g.gruppo}')`).ok).toBe(true);
+    const primo = admin(`select stella_scena_il from public.albero where group_id='${g.gruppo}'`);
+    expect(come(g.utenti[1], `select public.avvia_stella_scena('${g.gruppo}')`).ok).toBe(true);
+    expect(admin(`select stella_scena_il from public.albero where group_id='${g.gruppo}'`)).toBe(primo);
+    expect(leggi(g.utenti[1], g.gruppo).scena_secondi).not.toBeNull();
+  });
+  it("la scena non parte se la stella non è pronta e non parte per un estraneo", () => {
+    const g = gruppoFinito([tutti(() => 300), tutti(() => 200)], 24);
+    expect(come(g.utenti[0], `select public.avvia_stella_scena('${g.gruppo}')`).err).toContain("non è pronta");
+    const p = prepara();
+    expect(come(nuovoUtente(), `select public.avvia_stella_scena('${p.gruppo}')`).ok).toBe(false);
+  });
+  it("la appende solo chi la riceve, dopo l'inizio della scena, una volta sola", () => {
+    const g = prepara();
+    expect(come(g.utenti[0], `select public.appendi_stella('${g.gruppo}')`).err).toContain("scena non è ancora partita");
+    come(g.utenti[1], `select public.avvia_stella_scena('${g.gruppo}')`);
+    expect(come(g.utenti[1], `select public.appendi_stella('${g.gruppo}')`).err).toContain("solo chi la riceve");
+    expect(come(g.utenti[2], `select public.appendi_stella('${g.gruppo}')`).err).toContain("solo chi la riceve");
+    expect(come(nuovoUtente(), `select public.appendi_stella('${g.gruppo}')`).ok).toBe(false);
+    expect(leggi(g.utenti[1], g.gruppo).messa).toBe(false);
+    expect(come(g.utenti[0], `select public.appendi_stella('${g.gruppo}')`).ok).toBe(true);
+    expect(leggi(g.utenti[2], g.gruppo).messa).toBe(true);
+    expect(come(g.utenti[0], `select public.appendi_stella('${g.gruppo}')`).err).toContain("già sull'albero");
+  });
+  it("dopo che la stella è sull'albero la scena non riparte", () => {
+    const g = prepara();
+    come(g.utenti[1], `select public.avvia_stella_scena('${g.gruppo}')`);
+    come(g.utenti[0], `select public.appendi_stella('${g.gruppo}')`);
+    expect(come(g.utenti[1], `select public.avvia_stella_scena('${g.gruppo}')`).err).toContain("non è pronta");
   });
 });

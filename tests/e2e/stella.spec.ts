@@ -1,42 +1,62 @@
 import { expect, test } from "@playwright/test";
 
-// La stella luminosa nella sala prove (pagina vera dell'albero con database finto): ?v=stella la accende e la dà ad Anna.
+// La stella luminosa nella sala prove (pagina vera dell'albero con database finto): ?v=stella la accende e la dà a Marzia (chi guarda).
 
-test("la scena parte da sola la prima volta, si chiude con «Ho finito» e si rivede col tasto", async ({ page }) => {
+async function dopoLIntro(page: import("@playwright/test").Page) {
   await page.goto("/prove/albero/innaffia?v=stella");
-  await expect(page.getByRole("heading", { name: "La stella luminosa va a Anna!" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Condividi la foto" })).toBeVisible();
-  await page.getByRole("button", { name: "Ho finito" }).click();
-  await expect(page.getByRole("heading", { name: "La stella luminosa va a Anna!" })).toBeHidden();
-  const rivedi = page.getByRole("button", { name: "Rivedi il finale della stella luminosa" });
-  await expect(rivedi).toBeVisible();
-  expect((await rivedi.boundingBox())!.height).toBeGreaterThanOrEqual(44);
-  await rivedi.click();
-  await expect(page.getByRole("heading", { name: "La stella luminosa va a Anna!" })).toBeVisible();
+  return page.getByRole("button", { name: "Trascina la stella fino in cima all'albero" });
+}
+
+test("la scena nasconde l'interfaccia, poi la persona porta la stella in cima e resta quella", async ({ page }) => {
+  const stella = await dopoLIntro(page);
+  // durante la scena l'interfaccia sparisce (compresi i tasti)
+  await expect(page.locator("main[data-scena='true']")).toBeVisible();
+  await expect(stella).toBeVisible({ timeout: 25_000 });
+  await expect(page.getByText("Marzia deve portare la stella fino in cima")).toBeVisible();
+  await expect(page.locator("[data-audio]")).toHaveCSS("opacity", "0");
+  const prima = (await stella.boundingBox())!;
+  expect(prima.width).toBeGreaterThan(100); // grande, al centro
+  // la trascino sull'albero (il dito sta 56 px sotto la stella)
+  const cima = (await page.locator("[data-cima]").boundingBox())!;
+  const casa = { x: cima.x + cima.width * 0.5, y: cima.y + cima.height * 0.03 };
+  await page.mouse.move(prima.x + prima.width / 2, prima.y + prima.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(casa.x, casa.y + 200, { steps: 8 });
+  const incammino = (await stella.boundingBox())!;
+  expect(incammino.width).toBeLessThan(prima.width); // si rimpicciolisce strada facendo
+  await page.mouse.move(casa.x, casa.y + 56, { steps: 8 });
+  await page.mouse.up();
+  // finita: è la stessa stella, ormai piccola sull'albero, e l'interfaccia torna
+  const fine = page.getByRole("img", { name: "La stella luminosa" });
+  await expect(fine).toBeVisible();
+  await expect(stella).toHaveCount(0);
+  await expect(page.locator("main[data-scena='true']")).toHaveCount(0, { timeout: 10_000 });
+  await expect.poll(async () => (await fine.boundingBox())!.width).toBeLessThan(80);
 });
 
-test("la seconda volta (stesso telefono) la scena non riparte da sola", async ({ page }) => {
-  await page.goto("/prove/albero/innaffia?v=stella");
-  await expect(page.getByRole("heading", { name: "La stella luminosa va a Anna!" })).toBeVisible();
-  await page.reload();
-  await expect(page.getByRole("button", { name: "Rivedi il finale della stella luminosa" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "La stella luminosa va a Anna!" })).toBeHidden();
+test("lasciata lontano dall'albero, la stella torna al centro", async ({ page }) => {
+  const stella = await dopoLIntro(page);
+  await expect(stella).toBeVisible({ timeout: 25_000 });
+  const prima = (await stella.boundingBox())!;
+  await page.mouse.move(prima.x + prima.width / 2, prima.y + prima.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(prima.x + prima.width / 2, prima.y + prima.height + 150, { steps: 6 });
+  await page.mouse.up();
+  await expect(stella).toBeVisible();
+  await expect.poll(async () => Math.abs((await stella.boundingBox())!.y - prima.y)).toBeLessThan(4);
 });
 
-test("senza la stella (giochi non finiti) non c'è né scena né tasto", async ({ page }) => {
+test("senza la stella (giochi non finiti) non c'è nessuna scena", async ({ page }) => {
   await page.goto("/prove/albero/innaffia?v=cresciuto");
   await expect(page.getByText("Palline 0/")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Rivedi il finale della stella luminosa" })).toHaveCount(0);
-  await expect(page.getByRole("heading", { name: /La stella luminosa/ })).toHaveCount(0);
+  await expect(page.locator("main[data-scena='true']")).toHaveCount(0);
+  await expect(page.getByRole("img", { name: "La stella luminosa" })).toHaveCount(0);
 });
 
-// La stella nella sala prove degli addobbi: il tasto in «Prove» la accende e fa partire la scena.
-test("sala prove addobbi: «Stella luminosa: scena finale» apre la scena", async ({ page }) => {
+test("sala prove addobbi: «Stella luminosa: scena finale» fa partire la scena", async ({ page }) => {
   await page.goto("/prove/albero/decora");
   await page.getByRole("button", { name: "Prove", exact: true }).click();
   await page.getByRole("button", { name: "Stella luminosa: scena finale" }).click();
-  const scena = page.getByRole("dialog", { name: "La stella luminosa va a Anna!" });
-  await expect(scena).toBeVisible();
-  await scena.getByRole("button", { name: "Ho finito" }).click();
-  await expect(scena).toBeHidden();
+  await expect(page.locator("main[data-scena='true']")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Trascina la stella fino in cima all'albero" })).toBeVisible({ timeout: 25_000 });
 });

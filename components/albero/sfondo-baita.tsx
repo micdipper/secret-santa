@@ -105,7 +105,7 @@ function Scena({ notte }: { notte: boolean }) {
 
 export function SfondoBaita({ notte }: { notte: boolean }) {
   return (
-    <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+    <div data-resta className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
       <Scena notte={false} />
       <div className="absolute inset-0 transition-opacity duration-700" style={{ opacity: notte ? 1 : 0 }}><Scena notte /></div>
     </div>

@@ -2,6 +2,7 @@
 
 import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { AvvisoStella } from "@/components/avviso-stella";
 import { AvvisoNuoviGiochi } from "@/components/avviso-nuovi-giochi";
 import { AnnunciVincitori } from "@/components/giochi/annuncio";
 import { Benvenuto, type Finestra } from "@/components/giochi/calendario";
@@ -23,18 +24,21 @@ export default function PaginaCalendario() {
   const [dati, setDati] = useState<{ attivi: boolean; finestre: Finestra[]; scarto: number } | null>(null);
   // «nuovi giochi»: con la data di adesso (modificabile) alcuni giochi non farebbero in tempo
   const [nuovi, setNuovi] = useState({ persi: 0, organizzatore: false });
+  const [stellaPronta, setStellaPronta] = useState(false);
 
   const carica = useCallback(async () => {
     const supabase = clientSoloBrowser();
     const { data: s } = await supabase.auth.getSession();
     if (!s.session) return router.replace("/");
-    const [g, giochi, persone, bloccata] = await Promise.all([
+    const [g, giochi, persone, bloccata, stella] = await Promise.all([
       supabase.from("groups").select("name, exchange_date, organizer_id").eq("id", id).maybeSingle(),
       caricaGiochi(supabase, id),
       caricaPersone(supabase, id),
       supabase.rpc("data_bloccata", { p_group: id }),
+      supabase.rpc("stella_luminosa", { p_group: id }),
     ]);
     if (!g.data || !giochi) return router.replace(`/gruppo/${id}`);
+    setStellaPronta(!!stella.data?.pronta && !stella.data?.messa);
     setNomeGruppo(g.data.name);
     setConData(!!g.data.exchange_date);
     const giorniAllo = giorniMancanti(g.data.exchange_date);
@@ -119,6 +123,7 @@ export default function PaginaCalendario() {
           </Feltro>
         )}
       </div>
+      <AvvisoStella groupId={id} pronta={stellaPronta && !benvenuto} />
       {dati.attivi && !benvenuto && nuovi.persi > 0 && <AvvisoNuoviGiochi groupId={id} organizzatore={nuovi.organizzatore} persi={nuovi.persi} />}
       {/* chi ha vinto i giochi chiusi (dopo il benvenuto, se c'è) */}
       {!benvenuto && <AnnunciVincitori gruppo={id} vittorie={vittorieDa(dati.finestre)} />}
