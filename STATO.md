@@ -3,9 +3,12 @@
 Aggiornato al 28/11/2026 (recupero dell'accesso, qui sotto). Prima, al 22/11/2026 (blocchi 1-5 dei giochi fatti = tutti e 5 i giochi + annuncio del vincitore; prossimo il blocco 6 = collaudo completo; in più le richieste di Marzia del 15/11 sera, qui sotto). Da leggere insieme a `CLAUDE.md` (brief e regole). Qui c'è solo **come stanno le cose oggi**: la cronologia completa delle giornate è nella storia di git (la versione lunga di questo file è nel commit `8fd57b6`).
 **Aggiornarlo a fine blocco** riscrivendo le voci che cambiano, senza aggiungere diari giornalieri.
 
-## 🔶 Notifiche sul telefono (richiesta di Marzia del 3/12) — codice pronto, migrazione NON applicata
-- Piano e decisioni in `PIANO-NOTIFICHE.md` (Santa Chat, post, inizio/fine giochi, albero da agganciare; silenzio 22-8; `web-push` installato; invio da pg_cron ogni minuto → `app/api/push`). Da fare per pubblicare: migrazione, chiavi VAPID + `PUSH_SECRET` su Vercel, `supabase/push-cron.sql`, prova dal telefono, voce nelle novità (testo da confermare a Marzia).
-- Provato: `tests/db/notifiche-push.test.ts` (31), `tests/unit/push.test.ts`, `tests/e2e/notifiche.spec.ts`. Non coperto: invio vero, service worker.
+## 🔶 Notifiche sul telefono (richiesta di Marzia del 3/12) — pubblicate su `main` il 7/12, da accendere dopo il deploy
+- Piano e decisioni in `PIANO-NOTIFICHE.md` (Santa Chat, post, inizio/fine giochi, albero; silenzio 22-8; `web-push`; invio da pg_cron ogni minuto → `app/api/push`, con urgenza alta). Migrazioni `20261204120000_notifiche_push.sql` e `20261207120000_push_aggiornamento_sito.sql` APPLICATE al database vero (le giochi/calendario della prima sono superate da `20261204150000`, che arriva con il ramo dei giochi).
+- **Tasto nella pagina principale** (`TastoNotifiche`, in alto fino al tasto dell'audio, sempre visibile; vermiglio quando attive; se non si può dice il problema e «Come si risolve» porta alla pagina Notifiche); il tasto «Notifiche» in fondo resta per le impostazioni.
+- **Avviso «il sito è stato aggiornato»**: `select private.push_aggiornamento_sito();` lanciato da chi gestisce il sito SOLO se Marzia dice sì a fine pubblicazione (regola in `CLAUDE.md`).
+- **Da fare dopo il merge**: variabili (VAPID, `PUSH_SECRET`) abilitate anche su Production in Vercel; cron `push-ogni-minuto` ripuntato a `secretfanta.vercel.app` SENZA bypass; chi ha provato l'anteprima riattiva le notifiche sul sito vero.
+- Provato: `tests/db/notifiche-push.test.ts`, `tests/unit/push.test.ts`, `tests/e2e/notifiche.spec.ts` e «tasto notifiche in alto» in `tests/e2e/gruppo.spec.ts` (telefono finto in `tests/e2e/telefono-finto.ts`). Provata la consegna vera a telefono bloccato (Android, 6/12). Non coperto: invio vero ad Apple (iPhone), service worker.
 
 ## 🔶 Recupero dell'accesso (richiesta di Marzia del 28/11) — migrazione APPLICATA il 28/11, PR micdipper/secret-santa#14
 - **Cosa**: codice di recupero + cambia password da collegati; **tolto** il link "Reimposta password" dell'organizzatore (chiude anche il punto 2 dei "da decidere" del 16/11). Regole complete in `CLAUDE.md` (sezione Accesso).

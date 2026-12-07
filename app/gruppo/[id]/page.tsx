@@ -1,3 +1,4 @@
+import { TastoNotifiche } from "@/components/notifiche";
 import { CardRegalo } from "@/components/card-regalo";
 import Link from "next/link";
 import { PallinaCheDondola } from "@/components/pallina-che-dondola";
@@ -124,7 +125,8 @@ export default async function PaginaGruppo({ params }: { params: Promise<{ id: s
   }
 
   return (
-    <main className="mx-auto flex w-full max-w-md flex-1 flex-col px-5 pb-16">
+    <main className="relative mx-auto flex w-full max-w-md flex-1 flex-col px-5 pb-16">
+      <TastoNotifiche groupId={id} />
       <KnitBand className="relative z-20 mt-[calc(env(safe-area-inset-top)+96px)]" />
       <header className="relative pt-8">
         {/* (in alto a destra c'è il tasto dell'audio, uguale in ogni schermata) */}
