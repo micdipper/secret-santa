@@ -11,7 +11,7 @@ import { createPortal } from "react-dom";
 import type { Persona } from "@/components/albero/albero-pagina";
 import { ToppaAvatar } from "@/components/avatar";
 import { Icone } from "@/components/ui";
-import { abbastanzaVicino, annuncioStella, avanzamento, faseIniziale, misuraStella, TESTO_STELLA, type FaseStella, type Stella } from "@/lib/stella";
+import { abbastanzaVicino, annuncioStella, avanzamento, faseIniziale, misuraStella, TESTO_STELLA, TESTO_SUSPANCE, type FaseStella, type Stella } from "@/lib/stella";
 
 export type PosStella = { x: number; y: number; size: number };
 const VELO = "linear-gradient(to bottom, #0d1a11, #24402c)";
@@ -113,7 +113,10 @@ export default function StellaScena({ stella, io, vincitore, persone, presenti, 
 }) {
   const [fase, setFase] = useState<FaseStella>("nascosta");
   const [velo, setVelo] = useState(true);
-  const [testi, setTesti] = useState(false);
+  const [testi, setTesti] = useState(false); // frase sulla stella
+  const [suspance, setSuspance] = useState(false); // «E questa persona è…»
+  const [svelato, setSvelato] = useState(false); // il nome
+  const [inMano, setInMano] = useState(false);
   const [annuncio, setAnnuncio] = useState(false);
   const [errore, setErrore] = useState<string | null>(null);
   const x = useMotionValue(-999);
@@ -189,10 +192,15 @@ export default function StellaScena({ stella, io, vincitore, persone, presenti, 
       await Promise.all([animate(size, g, { duration: 3.4 * f, ease: [0.2, 0.7, 0.25, 1] }), animate(rot, 2880, { duration: 3.8 * f, ease: [0.1, 0.55, 0.2, 1] })]);
       if (!vivo) return;
       setTesti(true);
-      confetti({ particleCount: 140, spread: 90, origin: { y: 0.3 }, colors: ["#ffd45a", "#e5481e", "#f1e4c8", "#5fd16a"], zIndex: 450, disableForReducedMotion: true });
-      await attendi(fermo ? 1500 : 2600);
+      await attendi(fermo ? 800 : 3200);
       if (!vivo) return;
-      setTesti(false);
+      setSuspance(true);
+      await attendi(fermo ? 800 : 2200);
+      if (!vivo) return;
+      setSvelato(true);
+      confetti({ particleCount: 140, spread: 90, origin: { y: 0.3 }, colors: ["#ffd45a", "#e5481e", "#f1e4c8", "#5fd16a"], zIndex: 450, disableForReducedMotion: true });
+      await attendi(fermo ? 1000 : 3000);
+      if (!vivo) return;
       intensita.current = 1.6;
       setVelo(false);
       await attendi(fermo ? 300 : 1500);
@@ -242,6 +250,7 @@ export default function StellaScena({ stella, io, vincitore, persone, presenti, 
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
     tocco.current = { d0: Math.max(1, dist(x.get(), y.get())), id: e.pointerId };
     intensita.current = 2.2;
+    setInMano(true);
     setErrore(null);
   };
   const muovi = (e: React.PointerEvent) => {
@@ -260,6 +269,7 @@ export default function StellaScena({ stella, io, vincitore, persone, presenti, 
     intensita.current = 1;
     if (!vicino) {
       tocco.current = null;
+      setInMano(false);
       const c = centro();
       void Promise.all([animate(x, c.x, { type: "spring", stiffness: 180, damping: 18 }), animate(y, c.y, { type: "spring", stiffness: 180, damping: 18 }), animate(size, grande(), { type: "spring", stiffness: 180, damping: 18 })]);
       return;
@@ -272,6 +282,8 @@ export default function StellaScena({ stella, io, vincitore, persone, presenti, 
       onPosata();
     } else {
       setErrore("Non sono riuscito ad appendere la stella. Riprova.");
+      tocco.current = null;
+      setInMano(false);
       const c = centro();
       void Promise.all([animate(x, c.x, { type: "spring", stiffness: 180, damping: 18 }), animate(y, c.y, { type: "spring", stiffness: 180, damping: 18 }), animate(size, grande(), { type: "spring", stiffness: 180, damping: 18 })]);
     }
@@ -287,7 +299,7 @@ export default function StellaScena({ stella, io, vincitore, persone, presenti, 
     <>
       <AnimatePresence>
         {(inSala || (velo && fase === "intro")) && (
-          <motion.div key="velo" className="fixed inset-0 z-[400] flex flex-col items-center px-6 text-center" style={{ background: VELO, paddingTop: "calc(env(safe-area-inset-top) + 24px)", paddingBottom: "calc(env(safe-area-inset-bottom) + 24px)" }} initial={{ opacity: inSala ? 1 : 1 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: fermo ? 0.01 : 1.4, ease: "easeInOut" } }}>
+          <motion.div key="velo" className="fixed inset-x-0 top-0 z-[400] h-[max(100dvh,100lvh)] flex flex-col items-center px-6 text-center" style={{ background: VELO, paddingTop: "calc(env(safe-area-inset-top) + 24px)", paddingBottom: "calc(env(safe-area-inset-bottom) + 24px)" }} initial={{ opacity: 1 }} animate={{ opacity: 1, x: svelato && !fermo ? [0, -5, 5, -4, 4, -2, 2, 0] : 0 }} exit={{ opacity: 0, transition: { duration: fermo ? 0.01 : 1.4, ease: "easeInOut" } }}>
             {inSala && (
               <>
                 <Link href={tornaA} aria-label="Torna indietro" className="tasto-tondo cucitura cliccabile stoffa-chiara self-start">{Icone.indietro}</Link>
@@ -304,11 +316,12 @@ export default function StellaScena({ stella, io, vincitore, persone, presenti, 
             {fase === "intro" && (
               <>
                 <AnimatePresence>
-                  {testi && <motion.h2 key="nome" className="font-titolo text-[56px] leading-none text-crema" initial={{ opacity: 0, y: -12, scale: 0.9 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0 }} transition={{ type: "spring", stiffness: 200, damping: 16 }}>{nome}</motion.h2>}
+                  {svelato && <motion.h2 key="nome" className="font-titolo text-[56px] leading-none text-crema" initial={{ opacity: 0, scale: 0.6 }} animate={{ opacity: 1, scale: 1, x: fermo ? 0 : [0, -7, 7, -6, 6, -3, 3, 0], y: fermo ? 0 : [0, 4, -4, 3, -3, 0] }} transition={{ opacity: { duration: 0.2 }, scale: { type: "spring", stiffness: 260, damping: 12 }, x: { duration: 0.7 }, y: { duration: 0.7 } }}>{nome}</motion.h2>}
                 </AnimatePresence>
-                <AnimatePresence>
-                  {testi && <motion.p key="testo" className="mt-auto max-w-sm text-[18px] leading-snug text-crema" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, transition: { duration: 0.8 } }}>{TESTO_STELLA}</motion.p>}
-                </AnimatePresence>
+                <div className="absolute inset-x-6 flex flex-col items-center gap-4" style={{ top: "62%" }}>
+                  {testi && <motion.p key="testo" className="max-w-[300px] text-[16px] leading-snug text-crema" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8 }}>{TESTO_STELLA}</motion.p>}
+                  {suspance && <motion.p key="suspance" className="font-titolo text-[24px] leading-tight text-[#ffd45a]" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8 }}>{TESTO_SUSPANCE}</motion.p>}
+                </div>
               </>
             )}
           </motion.div>
@@ -327,7 +340,7 @@ export default function StellaScena({ stella, io, vincitore, persone, presenti, 
         aria-label={sono && fase === "annuncio" ? "Trascina la stella fino in cima all'albero" : "La stella luminosa"}
       >
         <motion.span className="pointer-events-none absolute -inset-[90%]" style={{ background: "radial-gradient(closest-side, rgba(255,212,90,.6) 0%, rgba(255,212,90,.22) 40%, rgba(255,212,90,0) 100%)" }} animate={{ opacity: fase === "posata" ? [0.7, 1, 0.7] : fase === "intro" && velo ? 0.8 : [0.7, 1, 0.7] }} transition={{ duration: 2.6, repeat: Infinity, ease: "easeInOut" }} />
-        <motion.svg viewBox="-24 -24 48 48" className="relative block size-full" style={{ rotate: rot }} aria-hidden="true">
+        <motion.svg viewBox="-24 -24 48 48" className="relative block size-full" style={{ rotate: rot, filter: "drop-shadow(0 3px 3px rgba(40,20,0,.55))" }} aria-hidden="true">
           <path d={FORMA} fill="#ffd45a" stroke="#e9a81c" strokeWidth="1.6" strokeLinejoin="round" />
           <circle r="5.5" fill="#fff7c8" />
         </motion.svg>
@@ -337,7 +350,7 @@ export default function StellaScena({ stella, io, vincitore, persone, presenti, 
 
       <AnimatePresence>
         {annuncio && fase === "annuncio" && nome && (
-          <motion.p key="annuncio" className="pointer-events-none fixed inset-x-0 z-[36] mx-auto max-w-xs px-5 text-center font-titolo text-[24px] leading-tight text-abete [text-shadow:0_0_8px_#f1e4c8,0_0_4px_#f1e4c8]" style={{ top: "calc(env(safe-area-inset-top) + 40px)" }} initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.9 }}>
+          <motion.p key="annuncio" className="pointer-events-none fixed left-1/2 z-[36] w-max max-w-[260px] -translate-x-1/2 rounded-[16px] bg-crema/95 px-4 py-2 text-center text-[14px] leading-snug text-abete shadow-[0_2px_8px_rgba(0,0,0,.25)]" style={{ top: `calc(46% + ${Math.min(window.innerWidth * 0.36, 140) / 2 + 28}px)` }} initial={{ opacity: 0, y: -6 }} animate={{ opacity: inMano ? 0 : 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.9 }}>
             {annuncioStella(nome)}
           </motion.p>
         )}

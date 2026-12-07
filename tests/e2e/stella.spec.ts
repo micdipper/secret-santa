@@ -11,7 +11,7 @@ test("la scena nasconde l'interfaccia, poi la persona porta la stella in cima e 
   const stella = await dopoLIntro(page);
   // durante la scena l'interfaccia sparisce (compresi i tasti)
   await expect(page.locator("main[data-scena='true']")).toBeVisible();
-  await expect(stella).toBeVisible({ timeout: 25_000 });
+  await expect(stella).toBeVisible({ timeout: 45_000 });
   await expect(page.getByText("Marzia deve portare la stella fino in cima")).toBeVisible();
   await expect(page.locator("[data-audio]")).toHaveCSS("opacity", "0");
   const prima = (await stella.boundingBox())!;
@@ -36,7 +36,7 @@ test("la scena nasconde l'interfaccia, poi la persona porta la stella in cima e 
 
 test("lasciata lontano dall'albero, la stella torna al centro", async ({ page }) => {
   const stella = await dopoLIntro(page);
-  await expect(stella).toBeVisible({ timeout: 25_000 });
+  await expect(stella).toBeVisible({ timeout: 45_000 });
   const prima = (await stella.boundingBox())!;
   await page.mouse.move(prima.x + prima.width / 2, prima.y + prima.height / 2);
   await page.mouse.down();
@@ -58,5 +58,5 @@ test("sala prove addobbi: «Stella luminosa: scena finale» fa partire la scena"
   await page.getByRole("button", { name: "Prove", exact: true }).click();
   await page.getByRole("button", { name: "Stella luminosa: scena finale" }).click();
   await expect(page.locator("main[data-scena='true']")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Trascina la stella fino in cima all'albero" })).toBeVisible({ timeout: 25_000 });
+  await expect(page.getByRole("button", { name: "Trascina la stella fino in cima all'albero" })).toBeVisible({ timeout: 45_000 });
 });

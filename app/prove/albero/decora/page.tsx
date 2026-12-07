@@ -201,8 +201,8 @@ export default function ProvaDecora() {
       {/* l'albero: una via di mezzo tra la prima versione e quella enorme. Sopra resta il posto per la stella (sotto la testata), sotto
           quello per la scritta dello scatolone; sul suolo stanno anche i regali */}
       <div data-resta className="absolute inset-x-0 top-0 bottom-[104px] flex items-end justify-center" onClick={() => sheet && !inVolo && setSheet(false)}>
-       <div ref={cima} className="relative">
-        <AlberoGira adatta altezza="min(calc((100dvh - 230px) * 1.2), calc((100% - var(--testata) - 8px) / 0.955), calc(100vw * 1.32))" decorazioni={decorazioni} notte={notte} posti={inVolo} mie={mie} evidenziaMie={mieEvidenti} lettere={lettere} regali={regali} evidenzia={mira} onTocca={tocca} riduciMovimento={fermo} registraComandi={(c) => (comandi.current = c)} />
+       <div ref={cima} data-cima className="relative" style={{ height: "min(calc((100dvh - 230px) * 1.2), calc((100% - var(--testata) - 8px) / 0.955), calc(100vw * 1.32))" }}>
+        <AlberoGira adatta altezza="100%" decorazioni={decorazioni} notte={notte} posti={inVolo} mie={mie} evidenziaMie={mieEvidenti} lettere={lettere} regali={regali} evidenzia={mira} onTocca={tocca} riduciMovimento={fermo} registraComandi={(c) => (comandi.current = c)} />
        </div>
       </div>
 

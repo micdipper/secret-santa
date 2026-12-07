@@ -1,11 +1,12 @@
 // La stella luminosa: testi della scena, fasi e geometria (tutto qui, così si prova senza il browser).
 export type Stella = { pronta: boolean; member_id: string | null; somma: number | null; scena_secondi: number | null; messa: boolean };
 
-export const TESTO_STELLA = "La stella l'avrà la persona che ha giocato a tutti i giochi e ci ha creduto davvero.";
+export const TESTO_STELLA = "La stella va a chi ha giocato ogni giorno, senza saltarne nemmeno uno, e ha creduto in ogni gioco fino all'ultimo.";
+export const TESTO_SUSPANCE = "E questa persona è…";
 export const annuncioStella = (nome: string) => `${nome} deve portare la stella fino in cima`;
 
 // Da quanti secondi dall'inizio la scena si considera già vista: chi arriva dopo salta direttamente alla stella da portare in cima
-export const SECONDI_INTRO = 9;
+export const SECONDI_INTRO = 16;
 export type FaseStella = "nascosta" | "sala" | "intro" | "annuncio" | "volo" | "posata";
 
 /** In che fase parte chi apre la pagina, secondo quello che dice il database. */
