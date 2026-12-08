@@ -633,5 +633,5 @@ main[data-scena="true"] > :not([data-resta]) {
   transition: opacity 0.6s ease;
 }
 
-/* durante la scena della stella sparisce anche il tasto dell'audio */
-body:has(main[data-scena="true"]) [data-audio] { opacity: 0; pointer-events: none; transition: opacity 0.6s ease; }
+/* durante la scena della stella resta soltanto il tasto dell'audio, sopra lo sfondo verde */
+body:has(main[data-scena="true"]) [data-audio] { z-index: 410; }

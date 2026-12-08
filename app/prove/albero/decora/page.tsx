@@ -4,7 +4,7 @@
 // L'albero occupa tutta la schermata; in alto, centrati, chi c'è e i conti; a destra i comandi; in basso sbuca
 // lo scatolone (si tocca e si alza); dal bordo destro sbuca una busta per scrivere una lettera.
 // Lettere incastrate tra i rami, regali sotto l'albero: tutti con la toppa col nome di chi li riceve.
-import { animate, AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
 import Link from "next/link";
 import { createPortal } from "react-dom";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -16,7 +16,7 @@ import { PopUp } from "@/components/pop-up";
 import { Tasto, Icone } from "@/components/ui";
 import { Avviso, AvvisoSaluto, BustaSporgente, FrecceGira, Mini, PillolaPresenti, PopUpPresenti, useAvviso, useSaluti } from "@/components/albero/elementi-pagina";
 import { SfondoBaita } from "@/components/albero/sfondo-baita";
-import StellaScena, { type PosStella } from "@/components/albero/stella";
+import StellaScena, { giraAlbero, type PosStella } from "@/components/albero/stella";
 import { STELLA } from "@/components/albero/albero-gira";
 import type { Stella } from "@/lib/stella";
 import { ADestinatario, NASCONDI_SCROLL, SceltaFirma } from "@/components/albero/scelte-regalo";
@@ -296,7 +296,7 @@ export default function ProvaDecora() {
         </div>
         <Tasto onClick={() => setProve(false)}>Ho finito</Tasto>
       </PopUp>
-      <StellaScena stella={stellaProva} io={IO} vincitore={{ id: IO, nome: IO, look: lookIniziale(IO) }} persone={TUTTI.slice(0, nPresenti).map((n) => ({ id: n, nome: n, look: lookIniziale(n) }))} presenti={TUTTI.slice(0, nPresenti)} tuttiQui home={home} fermo={fermo} tornaA="/prove/albero" onAvvia={async () => setStellaProva((x) => (x ? { ...x, scena_secondi: 0 } : x))} onAppendi={async () => { setStellaProva((x) => (x ? { ...x, messa: true } : x)); return true; }} onFase={alFase} onPosata={() => { const c = comandi.current; if (!c || fermo) return; const da = c.rot(); animate(0, 1, { type: "spring", stiffness: 40, damping: 5, mass: 1.1, onUpdate: (v) => c.gira(da + v * Math.PI * 4) }); }} />
+      <StellaScena stella={stellaProva} io={IO} vincitore={{ id: IO, nome: IO, look: lookIniziale(IO) }} introVista={false} home={home} fermo={fermo} onAvvia={async () => setStellaProva((x) => (x ? { ...x, scena_secondi: 0 } : x))} onIntroFinita={() => {}} onAppendi={async () => { setStellaProva((x) => (x ? { ...x, messa: true } : x)); return true; }} onFase={alFase} onPosata={() => { const c = comandi.current; if (!c || fermo) return; giraAlbero(c); }} />
 
       {/* una lettera sull'albero */}
       <PopUp aperto={scrivi} etichetta="titolo-lettera">

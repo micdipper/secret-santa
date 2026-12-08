@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { abbastanzaVicino, annuncioStella, avanzamento, faseIniziale, misuraStella, SECONDI_INTRO, tuttiSullAlbero, type Stella } from "../../lib/stella";
+import { abbastanzaVicino, annuncioStella, avanzamento, faseIniziale, misuraStella, PAUSA_FRASE, PAUSA_SUSPANCE, type Stella } from "../../lib/stella";
 
 const base: Stella = { pronta: true, member_id: "m1", somma: 100, scena_secondi: null, messa: false };
 
@@ -11,13 +11,14 @@ describe("stella luminosa: in che fase parte la pagina", () => {
   it("già appesa: sta sull'albero e basta", () => {
     expect(faseIniziale({ ...base, messa: true, scena_secondi: 500 }, false)).toBe("posata");
   });
-  it("scena non ancora partita: sala d'attesa finché non ci sono tutti, poi parte", () => {
-    expect(faseIniziale(base, false)).toBe("sala");
-    expect(faseIniziale(base, true)).toBe("intro");
+  it("nessuno aspetta gli altri: chi non l'ha ancora vista vede l'introduzione, poi la stella aspetta in basso", () => {
+    expect(faseIniziale(base, false)).toBe("intro");
+    expect(faseIniziale({ ...base, scena_secondi: 500 }, false)).toBe("intro");
+    expect(faseIniziale(base, true)).toBe("annuncio");
   });
-  it("scena appena partita: si vede dall'inizio; passata da un po': solo la stella da portare in cima", () => {
-    expect(faseIniziale({ ...base, scena_secondi: 2 }, false)).toBe("intro");
-    expect(faseIniziale({ ...base, scena_secondi: SECONDI_INTRO + 1 }, false)).toBe("annuncio");
+  it("le pause tra i testi sul verde: 5 secondi e poi 3", () => {
+    expect(PAUSA_FRASE).toBe(5);
+    expect(PAUSA_SUSPANCE).toBe(3);
   });
 });
 
@@ -41,14 +42,8 @@ describe("stella luminosa: trascinamento", () => {
   });
 });
 
-describe("stella luminosa: testi e presenti", () => {
-  it("l'annuncio ha il nome della persona", () => {
+describe("stella luminosa: testi", () => {
+  it("il testo sotto la stella parla di portarla in cima", () => {
     expect(annuncioStella("Marzia")).toBe("Marzia deve portare la stella fino in cima");
-  });
-  it("la scena parte solo con tutti sull'albero", () => {
-    expect(tuttiSullAlbero(["a", "b", "c"], ["c", "a", "b"])).toBe(true);
-    expect(tuttiSullAlbero(["a", "b", "c"], ["a", "b"])).toBe(false);
-    expect(tuttiSullAlbero([], ["a"])).toBe(false);
-    expect(tuttiSullAlbero(["a"], ["a", "estraneo"])).toBe(true);
   });
 });

@@ -123,6 +123,39 @@ export const suoni = {
     for (let k = 0; k < 6; k++) rumore(0.018, { volume: 0.05, filtro: 3200, tipoFiltro: "bandpass", q: 2, ritardo: 0.08 + k * 0.022 });
   },
 
+  // stella luminosa: il nome compare (colpo sordo che sale in una campana)
+  stellaNome() {
+    nota(90, 0.5, { volume: 0.22, scivola: 0.5 });
+    campana(1046, 0.05, 0.12);
+    campana(1568, 0.14, 0.1);
+    campana(2093, 0.24, 0.08);
+    rumore(0.5, { volume: 0.05, filtro: 5000, tipoFiltro: "bandpass", q: 1, scendi: 0.4 });
+  },
+  // stella luminosa: la stella viene presa in mano (tintinnio che sale)
+  stellaPresa() {
+    campana(1760, 0, 0.1);
+    campana(2349, 0.07, 0.08);
+    campana(2794, 0.14, 0.06);
+    for (let k = 0; k < 5; k++) rumore(0.03, { volume: 0.04, filtro: 6500, tipoFiltro: "bandpass", q: 3, ritardo: 0.03 * k });
+  },
+  // stella luminosa: una scintilla mentre la si trascina
+  stellaScintilla() {
+    campana(2200 + Math.random() * 1200, 0, 0.03);
+  },
+  // stella luminosa: appesa in cima (campane che salgono + brillio)
+  stellaAppesa() {
+    campana(784, 0, 0.14);
+    campana(1046, 0.1, 0.13);
+    campana(1568, 0.2, 0.12);
+    campana(2093, 0.32, 0.1);
+    nota(110, 0.4, { volume: 0.18, scivola: 0.7 });
+    for (let k = 0; k < 8; k++) rumore(0.03, { volume: 0.05, filtro: 7000, tipoFiltro: "bandpass", q: 3, ritardo: 0.1 + 0.05 * k });
+  },
+  // stella luminosa: la stella non è arrivata e torna giù
+  stellaTorna() {
+    nota(880, 0.25, { tipo: "triangle", volume: 0.07, scivola: 0.5 });
+  },
+
   // Santa Chat: messaggio inviato (foglietto che scivola via + "plin" che sale)
   inviato() {
     rumore(0.14, { volume: 0.1, filtro: 2400, tipoFiltro: "bandpass", q: 0.9, scendi: 1.8 });

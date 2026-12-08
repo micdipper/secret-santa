@@ -13,7 +13,7 @@ test("la scena nasconde l'interfaccia, poi la persona porta la stella in cima e 
   await expect(page.locator("main[data-scena='true']")).toBeVisible();
   await expect(stella).toBeVisible({ timeout: 45_000 });
   await expect(page.getByText("Marzia deve portare la stella fino in cima")).toBeVisible();
-  await expect(page.locator("[data-audio]")).toHaveCSS("opacity", "0");
+  await expect(page.getByRole("button", { name: "Togli musica e suoni" })).toBeVisible(); // resta solo il tasto del volume
   const prima = (await stella.boundingBox())!;
   expect(prima.width).toBeGreaterThan(100); // grande
   expect(prima.y + prima.height / 2).toBeGreaterThan(page.viewportSize()!.height * 0.7); // e in basso, ad aspettare

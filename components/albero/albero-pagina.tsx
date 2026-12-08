@@ -2,7 +2,7 @@
 
 // La pagina vera dell'albero del gruppo: i dati arrivano da `get_albero` (una chiamata sola) e ogni azione
 // passa da una funzione del database, che controlla tutto (quote, posti, doppioni, segreti).
-import { animate, AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
 import Link from "next/link";
 import { createPortal } from "react-dom";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -13,8 +13,8 @@ import { ApriRegalo, PreparaRegalo } from "@/components/albero/regalo";
 import { ADestinatario, SceltaFirma } from "@/components/albero/scelte-regalo";
 import { Scatolone, regalabili, voceDaChiave, type Voce } from "@/components/albero/scatolone";
 import { SfondoBaita } from "@/components/albero/sfondo-baita";
-import StellaScena, { type PosStella } from "@/components/albero/stella";
-import { tuttiSullAlbero, type Stella } from "@/lib/stella";
+import StellaScena, { giraAlbero, type PosStella } from "@/components/albero/stella";
+import { type Stella } from "@/lib/stella";
 import type { Look } from "@/components/avatar";
 import { PopUp } from "@/components/pop-up";
 import { Tasto, Icone } from "@/components/ui";
@@ -185,11 +185,25 @@ export default function AlberoPagina({ groupId, nomeGruppo, io, persone, rpc, on
   const giraConStella = useCallback(() => {
     const c = comandi.current;
     if (!c || fermo) return;
-    const da = c.rot();
-    animate(0, 1, { type: "spring", stiffness: 40, damping: 5, mass: 1.1, onUpdate: (v) => c.gira(da + v * Math.PI * 4) });
+    giraAlbero(c);
   }, [fermo]);
+  // l'introduzione la vede ognuno una volta sola (ricordato nel telefono); nella sala prove (rpc finto) non si ricorda
+  const chiaveIntro = rpc ? null : `stella-intro:${groupId}`;
+  const [introVista, setIntroVista] = useState<boolean | null>(null);
+  useEffect(() => {
+    let v = false;
+    try {
+      v = !!chiaveIntro && !!localStorage.getItem(chiaveIntro);
+    } catch {}
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- memoria del telefono (solo nel browser)
+    setIntroVista(v);
+  }, [chiaveIntro]);
+  const introFinita = useCallback(() => {
+    try {
+      if (chiaveIntro) localStorage.setItem(chiaveIntro, "1");
+    } catch {}
+  }, [chiaveIntro]);
   const chiHaLaStella = stella?.member_id ? persona(stella.member_id) ?? null : null;
-  const tuttiQui = !!rpc || tuttiSullAlbero(persone.map((p) => p.id), presenti);
 
   // dal database a quello che sa disegnare l'albero
   const vista = useMemo(() => {
@@ -375,7 +389,7 @@ export default function AlberoPagina({ groupId, nomeGruppo, io, persone, rpc, on
         </div>
       )}
       {finito && <BustaSporgente onClick={() => setScrivi(true)} />}
-      {finito && <StellaScena stella={stella} io={io} vincitore={chiHaLaStella} persone={persone} presenti={presenti} tuttiQui={tuttiQui} home={home} fermo={fermo} tornaA={tornaA} onAvvia={avviaStella} onAppendi={appendiStella} onPosata={giraConStella} onFase={alFase} />}
+      {finito && introVista !== null && <StellaScena stella={stella} io={io} vincitore={chiHaLaStella} introVista={introVista} home={home} fermo={fermo} onAvvia={avviaStella} onIntroFinita={introFinita} onAppendi={appendiStella} onPosata={giraConStella} onFase={alFase} />}
 
       <FrecceGira comandi={comandi} className={colore} />
 
