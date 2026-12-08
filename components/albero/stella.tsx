@@ -6,7 +6,6 @@
 import confetti from "canvas-confetti";
 import { animate, AnimatePresence, motion, useMotionValue, useTransform } from "framer-motion";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import type { Persona } from "@/components/albero/albero-pagina";
 import { cambiaBrano, suoni } from "@/lib/suoni";
 import { abbastanzaVicino, annuncioStella, avanzamento, faseIniziale, misuraStella, attesaStella, contoAllaRovescia, PAUSA_FRASE, PAUSA_SUSPANCE, quandoStella, TESTO_STELLA, TESTO_SUSPANCE, type FaseStella, type Stella } from "@/lib/stella";
@@ -30,7 +29,7 @@ const FACCE = [0, 2, 4, 6, 8].flatMap((i) => {
   const f = (u: { x: number; y: number }, v: { x: number; y: number }) => `M${CENTRO.x} ${CENTRO.y}L${u.x} ${u.y}L${v.x} ${v.y}Z`;
   return [{ d: f(prima, punta), chiara: true }, { d: f(punta, dopo), chiara: false }];
 });
-const SPESSORE = [-1, -2, -3, -4, -5, -6, -7]; // strati dietro la faccia: danno il volume quando gira
+const SPESSORE = [-1, -2, -3, -4]; // pochi strati sottili dietro la faccia: un 2,5D, con un po' di volume quando gira
 
 function Attacco() {
   return (
@@ -158,7 +157,7 @@ export default function StellaScena({ stella, io, vincitore, introVista, home, f
   const y = useMotionValue(-999);
   const size = useMotionValue(0);
   const rot = useMotionValue(0);
-  const spessore = useTransform(size, (v) => `${(v * 0.011).toFixed(2)}px`); // lo spessore della stella, in proporzione alla sua misura
+  const spessore = useTransform(size, (v) => `${(v * 0.007).toFixed(2)}px`); // lo spessore della stella, in proporzione alla sua misura
   const sx = useTransform([x, size], ([a, s]) => (a as number) - (s as number) / 2);
   const sy = useTransform([y, size], ([a, s]) => (a as number) - (s as number) / 2);
   const intensita = useRef(1);
@@ -376,8 +375,9 @@ export default function StellaScena({ stella, io, vincitore, introVista, home, f
   // sotto tutto ciò che deve coprirla (comandi, schede, pop-up), tranne durante l'introduzione a schermo pieno
   const sopra = fase === "intro" ? 405 : 10;
 
-  return createPortal(
-    <>
+  // niente portale sul body: la stella vive nello stesso "strato" della pagina, così sta sotto comandi, schede e pop-up
+  return (
+    <div data-resta className="contents">
       <AnimatePresence>
         {velo && fase === "intro" && (
           <motion.div key="velo" className="fixed inset-x-0 top-0 z-[400] h-[max(100dvh,100lvh)] flex flex-col items-center px-6 text-center" style={{ background: VELO, paddingTop: "calc(env(safe-area-inset-top) + 24px)", paddingBottom: "calc(env(safe-area-inset-bottom) + 24px)" }} initial={{ opacity: 1 }} animate={{ opacity: 1, x: svelato && !fermo ? [0, -5, 5, -4, 4, -2, 2, 0] : 0 }} exit={{ opacity: 0, transition: { duration: fermo ? 0.01 : 1.4, ease: "easeInOut" } }}>
@@ -412,8 +412,8 @@ export default function StellaScena({ stella, io, vincitore, introVista, home, f
           <motion.div className="relative size-full" style={{ rotateY: rot, transformStyle: "preserve-3d", ["--e" as string]: spessore }} aria-hidden="true">
             {SPESSORE.map((k) => (
               <svg key={k} viewBox="-26 -26 52 52" className="absolute inset-0 size-full" style={{ transform: `translateZ(calc(var(--e) * ${k}))` }}>
-                <g fill={k === -7 ? "#9a6410" : "#c8860f"}>
-                  <path d={SAGOMA} stroke={k === -7 ? "#9a6410" : "#c8860f"} strokeWidth="0.6" strokeLinejoin="round" />
+                <g fill={k === -4 ? "#9a6410" : "#c8860f"}>
+                  <path d={SAGOMA} stroke={k === -4 ? "#9a6410" : "#c8860f"} strokeWidth="0.6" strokeLinejoin="round" />
                 </g>
                 {k === -1 && <Attacco />}
               </svg>
@@ -444,7 +444,6 @@ export default function StellaScena({ stella, io, vincitore, introVista, home, f
         )}
       </AnimatePresence>
       {errore && <p role="alert" className="fixed inset-x-0 bottom-24 z-10 text-center text-[14px] text-vermiglio">{errore}</p>}
-    </>,
-    document.body,
+    </div>
   );
 }
