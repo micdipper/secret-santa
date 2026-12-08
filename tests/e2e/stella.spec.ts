@@ -33,6 +33,36 @@ test("la scena nasconde l'interfaccia, poi la persona porta la stella in cima e 
   await expect(stella).toHaveCount(0);
   await expect(page.locator("main[data-scena='true']")).toHaveCount(0, { timeout: 10_000 });
   await expect.poll(async () => (await fine.boundingBox())!.width).toBeLessThan(80);
+  // le scintille si spengono piano e non restano ferme sullo schermo
+  await expect
+    .poll(
+      () =>
+        page.evaluate(() => {
+          const t = [...document.querySelectorAll("canvas")].find((c) => c.style.zIndex === "10" && c.className.includes("fixed")) as HTMLCanvasElement | undefined;
+          const ctx = t?.getContext("2d");
+          if (!t || !ctx) return 0;
+          const d = ctx.getImageData(0, 0, t.width, t.height).data;
+          let a = 0;
+          for (let i = 3; i < d.length; i += 4) a += d[i];
+          return a;
+        }),
+      { timeout: 15_000 },
+    )
+    .toBe(0);
+});
+
+test("prima delle 18 del giorno dopo: conto alla rovescia, stella ferma, interfaccia visibile; poi si sblocca", async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.goto("/prove/albero/innaffia?v=stella-attesa");
+  const attesa = page.getByText(/Marzia potrà mettere la stella (oggi|domani|il .+) alle 18/);
+  await expect(attesa).toBeVisible({ timeout: 45_000 });
+  await expect(page.getByText(/^00:00:\d\d$/)).toBeVisible(); // il conto alla rovescia in alto
+  await expect(page.getByRole("img", { name: "La stella luminosa" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Trascina la stella fino in cima all'albero" })).toHaveCount(0); // non si può ancora spostare
+  await expect(page.locator("main[data-scena='true']")).toHaveCount(0); // intanto l'albero si può usare
+  // scaduto il conto alla rovescia: cambia la scritta e la stella si può portare in cima
+  await expect(page.getByText("Marzia deve portare la stella fino in cima")).toBeVisible({ timeout: 45_000 });
+  await expect(page.getByRole("button", { name: "Trascina la stella fino in cima all'albero" })).toBeVisible();
 });
 
 test("lasciata lontano dall'albero, la stella torna dov'era in basso", async ({ page }) => {

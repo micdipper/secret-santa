@@ -139,7 +139,7 @@ export default function AlberoPagina({ groupId, nomeGruppo, io, persone, rpc, on
   const [home, setHome] = useState<PosStella | null>(null);
   const cima = useRef<HTMLDivElement>(null);
   const [inScena, setInScena] = useState(false); // durante la scena della stella l'interfaccia sparisce
-  const alFase = useCallback((f: string) => setInScena(f === "sala" || f === "intro" || f === "annuncio" || f === "volo"), []);
+  const alFase = useCallback((nascondi: boolean) => setInScena(nascondi), []);
   useEffect(() => {
     if (!finito) return;
     let vivo = true;
@@ -349,7 +349,7 @@ export default function AlberoPagina({ groupId, nomeGruppo, io, persone, rpc, on
     <main data-scena={inScena} className={`relative mx-auto h-[100dvh] w-full max-w-md overflow-clip transition-colors duration-500 ${notte ? "bg-[#0d1a11]" : "bg-feltro"}`} style={{ "--testata": "calc(env(safe-area-inset-top) + 80px)" } as React.CSSProperties}>
       <SfondoBaita notte={notte} />
 
-      <div className={`absolute inset-x-0 top-0 flex items-end justify-center bottom-[104px]`} onClick={() => sheet && !inVolo && setSheet(false)}>
+      <div data-resta className={`absolute inset-x-0 top-0 flex items-end justify-center bottom-[104px]`} onClick={() => sheet && !inVolo && setSheet(false)}>
         <div ref={cima} data-cima className="relative" style={{ height: "min(calc((100dvh - 230px) * 1.2), calc((100% - var(--testata) - 8px) / 0.955), calc(100vw * 1.32))" }}>
           <AlberoGira adatta altezza="100%" piani={piani} decorazioni={finito ? decorazioni : undefined} notte={notte} posti={inVolo} mie={mie} evidenziaMie={mieEvidenti} lettere={finito ? vista.lettere : undefined} regali={finito ? vista.regali : undefined} evidenzia={mira} onTocca={tocca} riduciMovimento={fermo} registraComandi={(c) => (comandi.current = c)} />
           {!finito && (
@@ -389,7 +389,7 @@ export default function AlberoPagina({ groupId, nomeGruppo, io, persone, rpc, on
         </div>
       )}
       {finito && <BustaSporgente onClick={() => setScrivi(true)} />}
-      {finito && introVista !== null && <StellaScena stella={stella} io={io} vincitore={chiHaLaStella} introVista={introVista} home={home} fermo={fermo} onAvvia={avviaStella} onIntroFinita={introFinita} onAppendi={appendiStella} onPosata={giraConStella} onFase={alFase} />}
+      {finito && introVista !== null && <StellaScena stella={stella} io={io} vincitore={chiHaLaStella} introVista={introVista} home={home} fermo={fermo} onAvvia={avviaStella} onIntroFinita={introFinita} onAppendi={appendiStella} onPosata={giraConStella} onScena={alFase} />}
 
       <FrecceGira comandi={comandi} className={colore} />
 

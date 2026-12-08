@@ -81,7 +81,7 @@ export default function ProvaDecora() {
   const [home, setHome] = useState<PosStella | null>(null);
   const cima = useRef<HTMLDivElement>(null);
   const [inScena, setInScena] = useState(false); // durante la scena della stella l'interfaccia sparisce
-  const alFase = useCallback((f: string) => setInScena(f === "sala" || f === "intro" || f === "annuncio" || f === "volo"), []);
+  const alFase = useCallback((nascondi: boolean) => setInScena(nascondi), []);
   useEffect(() => {
     const misura = () => {
       const r = cima.current?.getBoundingClientRect();
@@ -291,12 +291,13 @@ export default function ProvaDecora() {
             <div className="mt-1 flex flex-wrap gap-2">{[1, 3, 5, 6, 8, 12, 25].map((q) => <Chip key={q} attivo={nPresenti === q} onClick={() => setNPresenti(q)}>{q}</Chip>)}</div>
           </section>
           <Tasto tipo="secondario" onClick={() => { const r = regali.find((x) => x.perMe); setProve(false); if (r) setTimeout(() => setApriR(r), 300); }}>Scarta il regalo per me</Tasto>
-          <Tasto tipo="secondario" onClick={() => { setProve(false); setStellaProva(null); setTimeout(() => setStellaProva({ pronta: true, member_id: IO, somma: 1, scena_secondi: null, messa: false }), 300); }}>Stella luminosa: scena finale (la ricevi tu)</Tasto>
+          <Tasto tipo="secondario" onClick={() => { setProve(false); setStellaProva(null); setTimeout(() => setStellaProva({ pronta: true, member_id: IO, somma: 1, scena_secondi: null, messa: false, sblocca_tra: 0 }), 300); }}>Stella luminosa: scena finale (la ricevi tu)</Tasto>
+          <Tasto tipo="secondario" onClick={() => { setProve(false); setStellaProva(null); setTimeout(() => setStellaProva({ pronta: true, member_id: IO, somma: 1, scena_secondi: null, messa: false, sblocca_tra: 20 }), 300); }}>Stella luminosa: aspetta le 18 (20 secondi) (la ricevi tu)</Tasto>
           <Tasto tipo="secondario" onClick={() => { setProve(false); setTimeout(() => setRicevuto((r) => ({ chi: TUTTI[1 + ((r?.n ?? 0) % 6)], n: (r?.n ?? 0) + 1 })), 300); }}>Simula un saluto ricevuto</Tasto>
         </div>
         <Tasto onClick={() => setProve(false)}>Ho finito</Tasto>
       </PopUp>
-      <StellaScena stella={stellaProva} io={IO} vincitore={{ id: IO, nome: IO, look: lookIniziale(IO) }} introVista={false} home={home} fermo={fermo} onAvvia={async () => setStellaProva((x) => (x ? { ...x, scena_secondi: 0 } : x))} onIntroFinita={() => {}} onAppendi={async () => { setStellaProva((x) => (x ? { ...x, messa: true } : x)); return true; }} onFase={alFase} onPosata={() => { const c = comandi.current; if (!c || fermo) return; giraAlbero(c); }} />
+      <StellaScena stella={stellaProva} io={IO} vincitore={{ id: IO, nome: IO, look: lookIniziale(IO) }} introVista={false} home={home} fermo={fermo} onAvvia={async () => setStellaProva((x) => (x ? { ...x, scena_secondi: 0 } : x))} onIntroFinita={() => {}} onAppendi={async () => { setStellaProva((x) => (x ? { ...x, messa: true } : x)); return true; }} onScena={alFase} onPosata={() => { const c = comandi.current; if (!c || fermo) return; giraAlbero(c); }} />
 
       {/* una lettera sull'albero */}
       <PopUp aperto={scrivi} etichetta="titolo-lettera">

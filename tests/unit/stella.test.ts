@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { abbastanzaVicino, annuncioStella, avanzamento, faseIniziale, misuraStella, PAUSA_FRASE, PAUSA_SUSPANCE, type Stella } from "../../lib/stella";
+import { abbastanzaVicino, annuncioStella, avanzamento, faseIniziale, misuraStella, attesaStella, contoAllaRovescia, contoBreve, PAUSA_FRASE, PAUSA_SUSPANCE, quandoStella, type Stella } from "../../lib/stella";
 
-const base: Stella = { pronta: true, member_id: "m1", somma: 100, scena_secondi: null, messa: false };
+const base: Stella = { pronta: true, member_id: "m1", somma: 100, scena_secondi: null, messa: false, sblocca_tra: 0 };
 
 describe("stella luminosa: in che fase parte la pagina", () => {
   it("senza stella pronta non c'è niente", () => {
@@ -45,5 +45,28 @@ describe("stella luminosa: trascinamento", () => {
 describe("stella luminosa: testi", () => {
   it("il testo sotto la stella parla di portarla in cima", () => {
     expect(annuncioStella("Marzia")).toBe("Marzia deve portare la stella fino in cima");
+  });
+});
+
+describe("stella luminosa: conto alla rovescia", () => {
+  it("con i secondi per la scena", () => {
+    expect(contoAllaRovescia(0)).toBe("00:00:00");
+    expect(contoAllaRovescia(3723)).toBe("01:02:03");
+    expect(contoAllaRovescia(18 * 3600 + 5)).toBe("18:00:05");
+    expect(contoAllaRovescia(-5)).toBe("00:00:00");
+  });
+  it("senza secondi per la scheda, sempre arrotondato per eccesso", () => {
+    expect(contoBreve(30)).toBe("1 min");
+    expect(contoBreve(61)).toBe("2 min");
+    expect(contoBreve(3600)).toBe("1 h 0 min");
+    expect(contoBreve(5 * 3600 + 12 * 60)).toBe("5 h 12 min");
+    expect(contoBreve(30 * 3600)).toBe("1 g 6 h");
+  });
+  it("dice oggi, domani o la data, sempre alle 18 ora italiana", () => {
+    const adesso = new Date("2026-12-08T10:00:00Z"); // 11:00 a Roma
+    expect(quandoStella(new Date("2026-12-08T17:00:00Z"), adesso)).toBe("oggi alle 18");
+    expect(quandoStella(new Date("2026-12-09T17:00:00Z"), adesso)).toBe("domani alle 18");
+    expect(quandoStella(new Date("2026-12-12T17:00:00Z"), adesso)).toBe("il 12 dicembre alle 18");
+    expect(attesaStella("Marzia", "domani alle 18")).toBe("Marzia potrà mettere la stella domani alle 18");
   });
 });

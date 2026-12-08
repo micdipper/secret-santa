@@ -1,5 +1,7 @@
 import AlberoGira from "@/components/albero/albero-gira";
 import { pianiDa } from "@/lib/albero";
+import { ContoStella } from "@/components/conto-stella";
+import type { Stella } from "@/lib/stella";
 import { CardRegalo } from "@/components/card-regalo";
 import Link from "next/link";
 import { PallinaCheDondola } from "@/components/pallina-che-dondola";
@@ -27,7 +29,7 @@ export default async function PaginaGruppo({ params }: { params: Promise<{ id: s
 
   // Tutto in una volta sola: le regole del database mostrano solo i dati dei miei gruppi
   // (i personaggi di chi è entrato, i totem del sondaggio, la disponibilità e SOLO il mio abbinamento).
-  const [{ data: gruppo }, { data: membriDati }, { data: profili }, { data: risultati }, { data: nomiTotem }, { data: disp }, { data: abbinamento }, { data: alb }] = await Promise.all([
+  const [{ data: gruppo }, { data: membriDati }, { data: profili }, { data: risultati }, { data: nomiTotem }, { data: disp }, { data: abbinamento }, { data: alb }, { data: stellaDati }] = await Promise.all([
     supabase.from("groups").select("id, name, budget_eur, exchange_date, theme, status, organizer_id, quiz_salvato_at, giochi_attivi, giorni_proposti, estrazione_fatta").eq("id", id).maybeSingle(),
     supabase.from("group_members").select("id, display_name, user_id, envelope_opened_at").eq("group_id", id).order("display_name"),
     supabase.from("profiles").select("user_id, look"),
@@ -36,6 +38,7 @@ export default async function PaginaGruppo({ params }: { params: Promise<{ id: s
     supabase.from("disponibilita").select("member_id, giorni").eq("group_id", id),
     supabase.from("assignments").select("receiver_member_id").eq("group_id", id).maybeSingle(),
     supabase.rpc("stato_albero", { p_group: id }), // solo lettura: per la scheda dell'albero
+    supabase.rpc("stella_luminosa", { p_group: id }), // per dire a chi tocca la stella e quando
   ]);
   if (!gruppo) return null; // non è un mio gruppo: ci pensa il layout
 
@@ -51,6 +54,8 @@ export default async function PaginaGruppo({ params }: { params: Promise<{ id: s
   const organizzatore = gruppo.organizer_id === userId;
   const albero = alb as { sbloccato: boolean; crescita: number; finito: boolean } | null;
   const pianiAlbero = albero ? pianiDa(albero) : 0;
+  const stella = stellaDati as Stella | null;
+  const chiHaLaStella = stella?.pronta && !stella.messa && stella.member_id ? membri.find((m) => m.id === stella.member_id)?.display_name ?? null : null;
   const entrati = membri.filter((m) => m.user_id).length;
   const giorni = giorniMancanti(gruppo.exchange_date);
   // Santa Chat: si apre quando TUTTI hanno aperto la busta. Giochi: il calendario si apre 25 giorni prima, se il gruppo li ha.
@@ -253,6 +258,11 @@ export default async function PaginaGruppo({ params }: { params: Promise<{ id: s
                 <span className="block text-sm text-inchiostro/70">
                   {!albero.sbloccato ? "Una piantina che dorme: chissà cosa diventerà" : !albero.finito ? "Innaffiala, chissà cosa diventerà" : "È cresciuto: decoralo con i tuoi amici"}
                 </span>
+                {chiHaLaStella && stella && (
+                  <span className="mt-1 block text-sm font-medium text-abete">
+                    {stella.sblocca_tra ? <ContoStella nome={chiHaLaStella} tra={stella.sblocca_tra} /> : `${chiHaLaStella} deve portare la stella fino in cima`}
+                  </span>
+                )}
               </span>
               <FrecciaAvanti />
             </Link>

@@ -5,7 +5,7 @@ import { ANNAFFIATE_AL_GIORNO, pallinePerPersona } from "@/lib/albero";
 
 type Oggetto = { id: string; chiave: string; posto: number | null };
 
-export function creaRpcProva({ persone, crescita, bonus, stella }: { persone: number; crescita: number; bonus: number; stella?: string }): Rpc {
+export function creaRpcProva({ persone, crescita, bonus, stella, sbloccaTra = 0 }: { persone: number; crescita: number; bonus: number; stella?: string; sbloccaTra?: number }): Rpc {
   const valore = 1 / (persone * ANNAFFIATE_AL_GIORNO * 10);
   let c = crescita;
   let oggi = 0;
@@ -13,6 +13,7 @@ export function creaRpcProva({ persone, crescita, bonus, stella }: { persone: nu
   const miei: Oggetto[] = [
     ...["p|tonda|vermiglio|tinta", "p|goccia|verde|tinta", "p|tonda|oro|tinta", "p|pigna|crema|tinta", "p|goccia|verde-oro|stelline", "p|fiocco|brina|", "l|oro", "l|bianco", "t|argento"].map((chiave, i) => ({ id: `o${i}`, chiave, posto: null })),
   ];
+  const sblocco = Date.now() + sbloccaTra * 1000; // quando si sblocca la stella (in prova: fra qualche secondo)
   let scena: number | null = null;
   let messa = false;
   const finito = () => c >= 0.999999;
@@ -29,14 +30,15 @@ export function creaRpcProva({ persone, crescita, bonus, stella }: { persone: nu
   return async (funzione, args) => {
     if (funzione === "get_albero") return { data: stato(), error: null };
     if (funzione === "riscuoti_tutti_doni") return { data: [], error: null };
-    if (funzione === "stella_luminosa") return { data: { pronta: !!stella, member_id: stella ?? null, somma: stella ? 74 : null, scena_secondi: scena, messa }, error: null };
+    if (funzione === "stella_luminosa") return { data: { pronta: !!stella, member_id: stella ?? null, somma: stella ? 74 : null, scena_secondi: scena, messa, sblocca_tra: stella ? Math.max(0, Math.ceil((sblocco - Date.now()) / 1000)) : null }, error: null };
     if (funzione === "avvia_stella_scena") {
       scena ??= 0;
       return { data: null, error: null };
     }
     if (funzione === "appendi_stella") {
+      if (Date.now() < sblocco) return no("La stella si può mettere in cima dalle 18 del giorno dopo l'ultimo gioco");
       messa = true;
-      return { data: null, error: null };
+      return { data: { pronta: true, member_id: stella ?? null, somma: 74, scena_secondi: scena ?? 0, messa, sblocca_tra: 0 }, error: null };
     }
     if (funzione === "annaffia") {
       if (finito()) return no("L'albero è già cresciuto");

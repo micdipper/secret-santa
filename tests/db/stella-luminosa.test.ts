@@ -94,3 +94,35 @@ describe("stella luminosa: la scena e la stella appesa", () => {
     expect(come(g.utenti[1], `select public.avvia_stella_scena('${g.gruppo}')`).err).toContain("non è pronta");
   });
 });
+
+describe("stella luminosa: si sblocca il giorno dopo l'ultimo gioco alle 18", () => {
+  const prepara = (giorno25: string) => {
+    const g = gruppoFinito([tutti(() => 300), tutti(() => 200)]);
+    admin(`update public.group_games set day = ${giorno25} where group_id='${g.gruppo}' and game = 25`);
+    come(g.utenti[1], `select public.avvia_stella_scena('${g.gruppo}')`);
+    return g;
+  };
+  const secondiAttesi = (g: { gruppo: string }) => Number(admin(`select greatest(0, ceil(extract(epoch from ((day + 1)::timestamp at time zone 'Europe/Rome') + interval '18 hours' - now()))) from public.group_games where group_id='${g.gruppo}' and game = 25`));
+  it("già passate le 18 del giorno dopo: sbloccata e si può appendere", () => {
+    const g = prepara("current_date - 10");
+    expect(leggi(g.utenti[1], g.gruppo).sblocca_tra).toBe(0);
+    expect(come(g.utenti[0], `select public.appendi_stella('${g.gruppo}')`).ok).toBe(true);
+  });
+  it("ultimo gioco ieri: il conto alla rovescia è quello esatto fino alle 18 di oggi e, prima, non si appende", () => {
+    const g = prepara("current_date - 1");
+    const attesi = secondiAttesi(g);
+    const r = leggi(g.utenti[1], g.gruppo);
+    expect(r.pronta).toBe(true);
+    expect(Math.abs(r.sblocca_tra - attesi)).toBeLessThanOrEqual(3);
+    const prima = come(g.utenti[0], `select public.appendi_stella('${g.gruppo}')`);
+    if (attesi > 3) {
+      expect(prima.err).toContain("dalle 18");
+      expect(leggi(g.utenti[1], g.gruppo).messa).toBe(false);
+    } else expect(prima.ok).toBe(true);
+  });
+  it("giochi non finiti: niente conto alla rovescia", () => {
+    const g = gruppoFinito([tutti(() => 300), tutti(() => 200)], 24);
+    expect(leggi(g.utenti[0], g.gruppo).sblocca_tra).toBeNull();
+  });
+});
+
