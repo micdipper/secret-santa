@@ -64,10 +64,11 @@ export const COLORI_LUCI = { verde: "#5fd16a", rosso: STOFFE.vermiglio.fondo, or
 // Le luci ARCOBALENO (speciali: si vincono con la decima vittoria nei minigiochi): una lampadina dopo l'altra, nei colori della palette del sito
 export const COLORI_ARCOBALENO = [STOFFE.vermiglio.fondo, STOFFE.senape.fondo, "#5fd16a", STOFFE.ghiaccio.fondo, STOFFE.rosa.fondo] as const;
 export const coloreLampadina = (colore: ColoreLuce, i: number): string => (colore === "arcobaleno" ? COLORI_ARCOBALENO[i % COLORI_ARCOBALENO.length] : COLORI_LUCI[colore]);
-// Lampeggio lento e alternato: le lampadine pari e dispari (e i fili) si accendono a turno. Ritorna 0..1; `fermo` = sempre accese.
+// Lampeggio vivace e alternato (un ciclo ogni 1,5 secondi; prima 3,6): le lampadine pari e dispari (e i fili) si accendono a turno. Ritorna 0..1; `fermo` = sempre accese.
+export const PERIODO_LUCI = 1500; // millisecondi per un lampeggio completo
 export function luminosita(ms: number, lampadina: number, filo: number, fermo = false): number {
   if (fermo) return 1;
-  const fase = (ms / 3600) * Math.PI * 2 + (lampadina % 2) * Math.PI + (filo % 3) * 1.1;
+  const fase = (ms / PERIODO_LUCI) * Math.PI * 2 + (lampadina % 2) * Math.PI + (filo % 3) * 1.1;
   return 0.5 + 0.5 * Math.sin(fase);
 }
 export const COLORI_TINSEL = { rosso: STOFFE.vermiglio.fondo, verde: "#2f9e44", argento: "#cfd6dc", oro: STOFFE.senape.fondo, blu: "#3f78d8", viola: "#8a54c9" } as const;

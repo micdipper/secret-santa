@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { COLORI_ARCOBALENO, COLORI_LUCI, coloreLampadina, luminosita } from "../../lib/albero";
+import { COLORI_ARCOBALENO, COLORI_LUCI, coloreLampadina, luminosita, PERIODO_LUCI } from "../../lib/albero";
 import { STOFFE } from "../../lib/parole";
 
 describe("luci: colori", () => {
@@ -18,7 +18,7 @@ describe("luci: colori", () => {
   });
 });
 
-describe("luci: lampeggio lento e alternato", () => {
+describe("luci: lampeggio vivace e alternato", () => {
   it("resta sempre tra 0 e 1 e non è mai fermo nel tempo", () => {
     const v = Array.from({ length: 200 }, (_, k) => luminosita(k * 50, 0, 0));
     expect(Math.min(...v)).toBeGreaterThanOrEqual(0);
@@ -26,11 +26,12 @@ describe("luci: lampeggio lento e alternato", () => {
     expect(Math.max(...v) - Math.min(...v)).toBeGreaterThan(0.9);
   });
   it("lampadine vicine si alternano: quando una è accesa l'altra è spenta", () => {
-    for (const t of [0, 450, 900, 1350]) expect(luminosita(t, 0, 0) + luminosita(t, 1, 0)).toBeCloseTo(1, 5);
+    for (const t of [0, 200, 400, 1350]) expect(luminosita(t, 0, 0) + luminosita(t, 1, 0)).toBeCloseTo(1, 5);
   });
-  it("è lento: in mezzo secondo cambia poco", () => {
-    expect(Math.abs(luminosita(1000, 0, 0) - luminosita(1500, 0, 0))).toBeLessThan(0.75);
-    expect(Math.abs(luminosita(1000, 0, 0) - luminosita(1100, 0, 0))).toBeLessThan(0.2);
+  it("è vivace ma morbido: un ciclo ogni 1,5 secondi, e in 100 ms non salta", () => {
+    expect(PERIODO_LUCI).toBe(1500);
+    expect(luminosita(0, 0, 0)).toBeCloseTo(luminosita(PERIODO_LUCI, 0, 0), 5); // si ripete ogni ciclo
+    for (let t = 0; t < 3000; t += 50) expect(Math.abs(luminosita(t, 0, 0) - luminosita(t + 100, 0, 0))).toBeLessThan(0.55);
   });
   it("con «riduci movimento» le luci restano accese", () => {
     expect(luminosita(1234, 0, 2, true)).toBe(1);
