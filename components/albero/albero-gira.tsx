@@ -287,20 +287,20 @@ function ciuffo(ctx: CanvasRenderingContext2D, x: number, y: number, verso: 1 | 
 }
 
 // I dodici fili (6 luci e 6 tinsel) si alternano: luce, tinsel, luce, tinsel… e ALTERNANO ANCHE IL VERSO (sia le luci sia i tinsel ne hanno
-// di entrambi): ognuno ha la sua quota, la sua fase e il suo passo, non ce ne sono mai due uguali e si incrociano.
+// di entrambi): ognuno ha la sua quota (i sei fili di luci, lunghi uguale, sono distribuiti in modo omogeneo su tutta l'altezza, in ordine sparso così due fili qualsiasi non stanno mai nella stessa zona),, la sua fase e il suo passo, non ce ne sono mai due uguali e si incrociano.
 type Spec = { y0: number; y1: number; fase: number; passo: number; verso: 1 | -1 };
 const SPEC: Spec[] = [
-  { y0: 0.02, y1: 0.46, fase: 0.0, passo: 0.5, verso: 1 }, // luce 1
+  { y0: 0.02, y1: 0.4, fase: 0.0, passo: 0.5, verso: 1 }, // luce 1
   { y0: 0.1, y1: 0.6, fase: 1.0, passo: 0.64, verso: -1 }, // tinsel 1
-  { y0: 0.3, y1: 0.74, fase: 2.1, passo: 0.5, verso: -1 }, // luce 2
+  { y0: 0.36, y1: 0.74, fase: 2.1, passo: 0.5, verso: -1 }, // luce 2
   { y0: 0.4, y1: 0.9, fase: 3.2, passo: 0.64, verso: 1 }, // tinsel 2
-  { y0: 0.52, y1: 0.97, fase: 4.3, passo: 0.5, verso: 1 }, // luce 3
+  { y0: 0.13, y1: 0.51, fase: 4.3, passo: 0.5, verso: 1 }, // luce 3
   { y0: 0.0, y1: 0.4, fase: 5.4, passo: 0.64, verso: -1 }, // tinsel 3
-  { y0: 0.62, y1: 0.97, fase: 0.7, passo: 0.56, verso: -1 }, // luce 4
+  { y0: 0.47, y1: 0.85, fase: 0.7, passo: 0.56, verso: -1 }, // luce 4
   { y0: 0.22, y1: 0.68, fase: 2.9, passo: 0.56, verso: 1 }, // tinsel 4
-  { y0: 0.15, y1: 0.55, fase: 1.6, passo: 0.52, verso: 1 }, // luce 5
+  { y0: 0.25, y1: 0.63, fase: 1.6, passo: 0.52, verso: 1 }, // luce 5
   { y0: 0.5, y1: 0.95, fase: 0.4, passo: 0.6, verso: -1 }, // tinsel 5
-  { y0: 0.35, y1: 0.8, fase: 3.7, passo: 0.54, verso: -1 }, // luce 6
+  { y0: 0.59, y1: 0.97, fase: 3.7, passo: 0.54, verso: -1 }, // luce 6
   { y0: 0.05, y1: 0.5, fase: 4.9, passo: 0.58, verso: 1 }, // tinsel 6
 ];
 type Campione = { y: number; a: number; R: number };
