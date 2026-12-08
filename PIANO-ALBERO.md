@@ -50,7 +50,7 @@ Nello scatolone ne stanno al massimo una cinquantina. Si parte con 2 standard a 
 
 **Premio del minigioco** (dopo le 3 partite):
 
-| Posizione | 2 palline | doppie tra loro | luce/tinsel verde o rosso (comuni) | luce/tinsel oro o argento (medi) | luce/tinsel blu o viola (rari) |
+| Posizione | 2 palline | doppie tra loro | luce/tinsel verde o rosso (comuni) | luce/tinsel oro o argento (medi) | (rari: non esistono più, valgono come i medi) |
 |---|---|---|---|---|---|
 | 4° e oltre | 1 pallina (100%) | – | – | – | – |
 | 3° | 80% | 15% | 14% | 4% | 2% |
@@ -58,7 +58,7 @@ Nello scatolone ne stanno al massimo una cinquantina. Si parte con 2 standard a 
 | 1° | 40% (sempre diverse tra loro; doppioni solo rispetto a ciò che hai già) | 0% | – | – | – |
 | 1°, se esce una luce o un tinsel (30% luce, 30% tinsel) | – | – | 30% | 45% | 25% |
 
-Chi vince palline non vince luci o tinsel (sono doni diversi). Al 1° posto il 15% delle volte una delle due palline è speciale. Luci: verde, rosso, oro, bianco, blu, viola. Tinsel: rosso, verde, argento, oro, blu, viola (per le luci «argento» = bianco). Sull'albero stanno **6 luci e 6 tinsel**. Quote a testa (`luciPerPersona`, `tinselPerPersona`): fino a 5 persone 2 luci + 2 tinsel; da 6 a 20 persone 2 luci + 1 tinsel; oltre (fino a 50) 1 luce + 1 tinsel (gruppi da 1-2 persone: 6 o 3 a testa).
+Chi vince palline non vince luci o tinsel (sono doni diversi). Al 1° posto il 15% delle volte una delle due palline è speciale. Luci: verde, rosso, oro, bianco (+ arcobaleno, speciale). Tinsel: **solo 4 colori**, rosso, verde, argento, oro (blu e viola tolti l'8/12: chi li aveva ha argento e oro; migrazione `20261208110000`) (per le luci «argento» = bianco). Sull'albero stanno **6 luci e 6 tinsel**. Quote a testa (`luciPerPersona`, `tinselPerPersona`): fino a 5 persone 2 luci + 2 tinsel; da 6 a 20 persone 2 luci + 1 tinsel; oltre (fino a 50) 1 luce + 1 tinsel (gruppi da 1-2 persone: 6 o 3 a testa).
 
 **Doppioni**: nello scatolone sono un solo gruppo unito con il segno ×N (N qualsiasi: ×2, ×3, ×4…); nel sito vero e nella sala prove ci possono essere tutte e 50 le palline (nessun tetto oltre il catalogo).
 
@@ -73,7 +73,7 @@ Chi vince palline non vince luci o tinsel (sono doni diversi). Al 1° posto il 1
 - **Canale Realtime privato** (`albero:<gruppo>`): politiche su `realtime.messages` con `private.canale_albero_ok`; solo i membri del gruppo ascoltano e scrivono.
 - **Quote a testa** (si toglie solo il proprio; contatori piccoli a sinistra): palline `max(2, ceil(60/persone))`; luci e tinsel con `luciPerPersona`/`tinselPerPersona` (fino a 5 persone 2+2, da 6 a 20 2+1, oltre 1+1).
 - **Scatolone «addobbi natale»**: uno a testa, a crescita finita, spazio sempre riservato, con la scritta «Il tuo scatolone» su una riga sua; si tocca per alzarlo; scotch da tagliare col dito dall'alto la prima volta; poi le alette si aprono in due tempi (destra/sinistra, poi sopra/sotto, oltre 180°); avviso «povero / senza pietà» 2 secondi dopo l'inizio. Tre scomparti (Palline, Luci, Tinsel). Le cose crescono se sono poche e si sovrappongono se sono tante (fino a tutte e 50). I **doppioni** sono UNA figura con il segno ×N (N qualsiasi), davanti ai bordi della scatola ma sotto le alette; sono gli unici regalabili. Con 0 luci e 0 tinsel compaiono ragnatele che si tolgono toccandole. Si trascina sui posti (si illumina quello dove cade); ogni cosa si appende una volta sola. **Kit iniziale**: 2 palline standard a caso (mai speciali); luci e tinsel iniziali: da decidere.
-- **Luci/tinsel**: dodici fili alternati con versi alternati; colori: luci verde, rosso, oro, bianco, blu, viola; tinsel rosso, verde, argento, oro, blu, viola. Rarità: verde/rosso comuni, oro/argento medi, blu/viola rari. «Modifica» (pennarello) = contorno nero sottile sulle mie; notte = tasto tondo (cambia anche lo sfondo); avvisi = pillola crema della bacheca.
+- **Luci/tinsel**: dodici fili alternati con versi alternati; colori: luci verde, rosso, oro, bianco (+ arcobaleno); tinsel rosso, verde, argento, oro (4 colori). Rarità: verde/rosso comuni, oro/argento/bianco medi (il gruppo raro non esiste più). «Modifica» (pennarello) = contorno nero sottile sulle mie; notte = tasto tondo (cambia anche lo sfondo); avvisi = pillola crema della bacheca.
 - **Palline**: inventario da 70 (vedi sezione sopra). Brina ferma (non fa ridisegnare l'albero), olografica cangiante con scintille, neon con alone.
 - **Lettere**: incastrate tra i rami con toppa del nome; si scrivono da una busta che sbuca a destra («Una lettera sull'albero», 150 caratteri, «A chi?» e «Chi la scrive?» come in «Fai un regalo»); una per persona; il destinatario la tiene o la lascia. **Le lettere tenute vanno sul piano della cassettiera in bacheca**, accumulate, tocco = scelgo quale leggere (ridurre l'area del kit da ricamo).
 - **Regali** sotto l'albero con toppa col nome, a terra sul tappeto (davanti più in basso del vaso); apribili solo dal destinatario (si vede chi l'ha mandato o l'anonimo). Si regalano solo i **doppioni** (palline/luci/tinsel; non i doni del personaggio né il cappello easter egg). «Fai un regalo»: riga fissa in alto (indietro + cosa regali), regalo grande attaccato sotto, «A chi?», quattro riquadri quadrati (Carta, Texture, Fiocco, Toppa), «Chi lo manda?» (anonimo o firma), «Ricamo», «Impacchetta» fisso.

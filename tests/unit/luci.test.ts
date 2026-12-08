@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { COLORI_ARCOBALENO, COLORI_LUCI, coloreLampadina, luminosita, PERIODO_LUCI } from "../../lib/albero";
+import { COLORI_ARCOBALENO, COLORI_LUCI, COLORI_TINSEL, coloreLampadina, luminosita, PERIODO_LUCI } from "../../lib/albero";
 import { STOFFE } from "../../lib/parole";
 
 describe("luci: colori", () => {
@@ -15,6 +15,12 @@ describe("luci: colori", () => {
   });
   it("le luci normali hanno un colore solo", () => {
     expect(coloreLampadina("rosso", 0)).toBe(coloreLampadina("rosso", 3));
+  });
+});
+
+describe("tinsel: colori", () => {
+  it("sono 4: rosso, verde, argento, oro (blu e viola non esistono più)", () => {
+    expect(Object.keys(COLORI_TINSEL).sort()).toEqual(["argento", "oro", "rosso", "verde"]);
   });
 });
 

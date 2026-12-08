@@ -82,7 +82,7 @@ function Luci({ c, className, style }: { c: ColoreLuce; className?: string; styl
 // Le palline sono assortite (forma, finitura e motivo diversi); le prime due, la prima luce e il primo tinsel sono «doppioni»
 // (si possono regalare: così si prova il regalo con ognuno dei tre tipi).
 const COLORI_LUCE_PROVA: ColoreLuce[] = ["rosso", "rosso", "rosso", "arcobaleno", "oro", "verde"];
-const COLORI_TINSEL_PROVA: ColoreTinsel[] = ["verde", "verde", "verde", "blu", "viola", "argento"];
+const COLORI_TINSEL_PROVA: ColoreTinsel[] = ["verde", "verde", "verde", "oro", "rosso", "argento"];
 export function vociProva(palline = 16, luci = 2, tinsel = 2): Voce[] {
   const out: Voce[] = [];
   if (palline >= TUTTE_LE_PALLINE.length) {

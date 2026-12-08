@@ -71,7 +71,7 @@ export function luminosita(ms: number, lampadina: number, filo: number, fermo = 
   const fase = (ms / PERIODO_LUCI) * Math.PI * 2 + (lampadina % 2) * Math.PI + (filo % 3) * 1.1;
   return 0.5 + 0.5 * Math.sin(fase);
 }
-export const COLORI_TINSEL = { rosso: STOFFE.vermiglio.fondo, verde: "#2f9e44", argento: "#cfd6dc", oro: STOFFE.senape.fondo, blu: "#3f78d8", viola: "#8a54c9" } as const;
+export const COLORI_TINSEL = { rosso: STOFFE.vermiglio.fondo, verde: "#2f9e44", argento: "#cfd6dc", oro: STOFFE.senape.fondo } as const;
 export type ColoreLuce = keyof typeof COLORI_LUCI;
 export type ColoreTinsel = keyof typeof COLORI_TINSEL;
 // Forme: rotonda, goccia, ghiacciolo, pigna; il fiocco di neve è una forma speciale, senza finitura né motivo.

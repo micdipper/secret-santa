@@ -159,7 +159,7 @@ begin
     || (abs(c1 * 1.0 / tot - 0.40) < 0.025 and abs(c2 * 1.0 / tot - 0.30) < 0.025 and abs(c3 * 1.0 / tot - 0.30) < 0.025);
   r := r || E'\n8b 1°: le due palline mai uguali: ' || (c6 = 0);
   r := r || E'\n8c 1°: speciali nel 15% delle coppie (' || round(100.0 * c5 / greatest(c1, 1), 1) || '%): ' || (abs(c5 * 1.0 / greatest(c1, 1) - 0.15) < 0.02);
-  r := r || E'\n8d 1°: blu/viola (solo tinsel: le luci rare sono diventate medie) nel 12,5% di luci e tinsel (' || round(100.0 * c4 / greatest(c2 + c3, 1), 1) || '%): ' || (abs(c4 * 1.0 / greatest(c2 + c3, 1) - 0.125) < 0.02);
+  r := r || E'\n8d 1°: niente più tinsel blu/viola (4 colori di tinsel): ' || (c4 = 0);
   for p in 2..3 loop
     c1 := 0; c2 := 0; c3 := 0; c4 := 0; c5 := 0; c6 := 0; d := 0;
     for i in 1..tot loop ch := private.estrai_premio(p);

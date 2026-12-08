@@ -13,7 +13,7 @@ import { EtichettaStoffa, Feltro, Icone, Tasto, TastoLink, TastoTondo, TestataIn
 import { useRiduciMovimento } from "@/lib/movimento";
 
 const LUCI_PROVA: ColoreLuce[] = ["oro", "rosso", "verde", "bianco", "arcobaleno", "rosso"];
-const TINSEL_PROVA: ColoreTinsel[] = ["rosso", "argento", "oro", "verde", "blu", "viola"];
+const TINSEL_PROVA: ColoreTinsel[] = ["rosso", "argento", "oro", "verde", "rosso", "argento"];
 
 function pallineDiProva(riempite: number): (Pallina | null)[] {
   return Array.from({ length: POSTI }, (_, i) => (i >= riempite ? null : pallinaDiProva(i)));
@@ -219,11 +219,11 @@ export default function ProvaAlbero() {
           </div>
           <p className="mt-4 font-titolo text-lg text-abete">Tinsel</p>
           <div className="mt-2 grid grid-cols-2 gap-3">
-            {(["rosso", "verde", "blu", "viola", "argento", "oro"] as ColoreTinsel[]).map((c, i) => (
+            {(["rosso", "verde", "argento", "oro"] as ColoreTinsel[]).map((c, i) => (
               <div key={c} className="flex flex-col items-center gap-1">
                 <div className="w-full rounded-2xl bg-[#3f7d4a] p-2"><TinselSvg colore={c} className="w-full" seme={11 + i * 5} /></div>
                 <span className="text-[13px] text-inchiostro">{c}</span>
-                <span className="text-[12px] text-inchiostro/60">{c === "blu" || c === "viola" ? "raro" : c === "oro" || c === "argento" ? "medio" : "comune"}</span>
+                <span className="text-[12px] text-inchiostro/60">{c === "oro" || c === "argento" ? "medio" : "comune"}</span>
               </div>
             ))}
           </div>
