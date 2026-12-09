@@ -6,12 +6,10 @@
 import { Avatar, LOOK_BASE, MAGLIONI, type Look } from "@/components/avatar";
 
 // Colori nuovi solo per la bozza (nel sito andranno in COLORI_CAPELLI e MAGLIONI, in coda)
-const BORDO = "#a8321f";
 const MARRONE_ZENZERO = "#8c5a2f";
 const PANNA_LANA = "#c8b08a"; // lana color avena (si stacca dalla toppa crema)
-for (const c of [PANNA_LANA, BORDO, MARRONE_ZENZERO]) if (!MAGLIONI.includes(c)) MAGLIONI.push(c);
+for (const c of [PANNA_LANA, MARRONE_ZENZERO]) if (!MAGLIONI.includes(c)) MAGLIONI.push(c);
 const IDX_ZENZERO = MAGLIONI.indexOf(MARRONE_ZENZERO);
-const IDX_BORDO = MAGLIONI.indexOf(BORDO);
 const IDX_LANA = MAGLIONI.indexOf(PANNA_LANA);
 
 const base: Look = { ...LOOK_BASE, pelle: 1, capelli: 0, coloreCapelli: 1, maglione: 1 };
@@ -75,33 +73,6 @@ function BaffiPanna() {
       {lobo(1)}
       <ellipse cx="50" cy="52.6" rx="5" ry="3" fill="#fffdf6" stroke="#d9ccae" strokeWidth=".6" />
       <path d="M44 52.5c2 1 4 1 6 0 2 1 4 1 6 0" stroke="#e7dcc3" strokeWidth=".8" fill="none" strokeLinecap="round" />
-    </g>
-  );
-}
-
-function MaglionePalline() {
-  // maglione bordeaux con una fila di grosse palline di Natale appese (diverso dalle lucine: niente filo, palline grandi e ferme)
-  const palle: [number, string][] = [[27, "#f3e8cf"], [38.5, "#e9a81c"], [50, "#7fd3ff"], [61.5, "#e9a81c"], [73, "#f3e8cf"]];
-  return (
-    <g>
-      <defs>
-        <clipPath id="clip-palline">
-          <path d="M14 100c0-18 14-30 36-30s36 12 36 30z" />
-        </clipPath>
-      </defs>
-      <g clipPath="url(#clip-palline)">
-        <rect x="0" y="75.5" width="100" height="25" fill="#a8321f" />
-        <path d="M14 79c8-2 14-3 22-3s14 1 22 3 14 2 28 0" stroke="#f3e8cf" strokeWidth="1.3" strokeDasharray="3 2.6" fill="none" strokeLinecap="round" opacity=".9" />
-        {palle.map(([x, c], i) => (
-          <g key={i}>
-            <path d={`M${x} 80v3`} stroke="#f3e8cf" strokeWidth=".8" />
-            <rect x={x - 1.8} y="82.4" width="3.6" height="2.2" rx=".6" fill="#e9a81c" />
-            <circle cx={x} cy="90.2" r="5.6" fill={c} stroke="rgba(0,0,0,.25)" strokeWidth=".6" />
-            <path d={`M${x - 4.4} ${90 + (i % 2 ? 0.8 : -0.4)}q4.4 2 8.8 0`} stroke="#fff" strokeOpacity=".7" strokeWidth=".9" fill="none" />
-            <circle cx={x - 1.9} cy="87.6" r="1.1" fill="#fff" opacity=".6" />
-          </g>
-        ))}
-      </g>
     </g>
   );
 }
@@ -260,9 +231,6 @@ export function SchedeDoni() {
   const dim = 150;
   return (
     <div className="grid grid-cols-2 gap-3">
-      <Scheda titolo="Maglione Palline" gioco="1 · Il barattolo delle palline" note="bordeaux, palline grosse e ferme (le lucine sono un filo con lampadine)">
-        <Sovrapposto look={{ ...base, capelli: 0, maglione: IDX_BORDO }} extra={<MaglionePalline />} dimensione={dim} />
-      </Scheda>
       <Scheda titolo="Maglione Omino di zenzero" gioco="4 · Biscotti allo zenzero" note="marrone con l'omino di glassa e i bottoni">
         <Sovrapposto look={{ ...base, capelli: 0, maglione: IDX_ZENZERO }} extra={<MaglioneZenzero />} dimensione={dim} />
       </Scheda>

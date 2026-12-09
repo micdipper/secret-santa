@@ -617,7 +617,7 @@ function Paraorecchie() {
       <circle cx={x} cy="47" r="7" fill="#e5481e" />
       {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => {
         const a = (i / 8) * Math.PI * 2;
-        return <circle key={i} cx={x + Math.cos(a) * 5.2} cy={47 + Math.sin(a) * 5.2} r="2.6" fill="#e5481e" />;
+        return <circle key={i} cx={(x + Math.cos(a) * 5.2).toFixed(2)} cy={(47 + Math.sin(a) * 5.2).toFixed(2)} r="2.6" fill="#e5481e" />;
       })}
       <circle cx={x - 2} cy="45" r="2" fill="#fff" opacity=".45" />
     </g>
@@ -634,7 +634,7 @@ function Paraorecchie() {
 // Fila di lucine colorate (maglione premio del gioco Calzini spaiati): filo verde scuro e lampadine che si accendono a turno
 function FiloLucine() {
   // il filo ondeggia di traverso lungo la maglia (niente arco), in alto: le lucine si vedono anche nelle toppe piccole
-  const y = (x: number) => 78.5 + Math.sin((x - 18) / 7) * 2.4;
+  const y = (x: number) => Math.round((78.5 + Math.sin((x - 18) / 7) * 2.4) * 100) / 100;
   const punti = [26, 34, 42, 50, 58, 66, 74].map((x) => [x, y(x)]);
   const colori = ["#f6c94a", "#7fd3ff", "#ff7ad9", "#9dff8a"];
   return (
