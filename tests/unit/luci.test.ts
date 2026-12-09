@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { COLORI_ARCOBALENO, COLORI_LUCI, COLORI_TINSEL, coloreLampadina, luminosita, PERIODO_LUCI } from "../../lib/albero";
+import { COLORI_ARCOBALENO, COLORI_LUCI, COLORI_TINSEL, LUCI, TINSEL, luciPerPersona, tinselPerPersona, coloreLampadina, luminosita, PERIODO_LUCI } from "../../lib/albero";
 import { STOFFE } from "../../lib/parole";
 
 describe("luci: colori", () => {
@@ -15,6 +15,17 @@ describe("luci: colori", () => {
   });
   it("le luci normali hanno un colore solo", () => {
     expect(coloreLampadina("rosso", 0)).toBe(coloreLampadina("rosso", 3));
+  });
+});
+
+describe("tinsel: posti e quote", () => {
+  it("sull'albero ci sono 6 posti per le luci e 4 per i tinsel", () => {
+    expect(LUCI).toBe(6);
+    expect(TINSEL).toBe(4);
+  });
+  it("quote a testa: da solo tutti i posti, in due metà, poi 2 o 1", () => {
+    expect([1, 2, 3, 5, 6, 20, 21, 50].map(tinselPerPersona)).toEqual([4, 2, 2, 2, 1, 1, 1, 1]);
+    expect([1, 2, 5, 6, 20, 21, 50].map(luciPerPersona)).toEqual([6, 3, 2, 2, 2, 1, 1]);
   });
 });
 

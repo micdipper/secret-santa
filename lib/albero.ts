@@ -5,7 +5,7 @@ import { STOFFE, type Stoffa } from "@/lib/parole";
 
 export const POSTI = 60; // palline
 export const LUCI = 6; // fili di luci sull'albero
-export const TINSEL = 6; // fili di tinsel sull'albero
+export const TINSEL = 4; // fili di tinsel sull'albero (4 dall'8/12: prima 6)
 export const PIANI = 7;
 export const GIORNI_CRESCITA = 10;
 export const ANNAFFIATE_AL_GIORNO = 2;
@@ -24,7 +24,7 @@ export function valoreAnnaffiata(persone: number) {
 export function pallinePerPersona(persone: number) {
   return Math.max(2, Math.ceil(POSTI / Math.max(1, persone)));
 }
-// Luci e tinsel che ognuno può appendere (sull'albero ce ne stanno 6 + 6). Gruppi piccoli: di più, per coprire i posti;
+// Luci e tinsel che ognuno può appendere (sull'albero ce ne stanno 6 luci + 4 tinsel). Gruppi piccoli: di più, per coprire i posti;
 // fino a 5 persone 2 luci e 2 tinsel; da 6 a 20 persone 2 luci e 1 tinsel; oltre (fino a 50) 1 luce e 1 tinsel.
 export function luciPerPersona(persone: number) {
   return persone <= 1 ? LUCI : persone === 2 ? LUCI / 2 : persone <= 20 ? 2 : 1;

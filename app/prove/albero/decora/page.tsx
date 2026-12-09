@@ -39,7 +39,7 @@ function iniziale() {
   const palline: Messa<Pallina>[] = Array.from({ length: POSTI }, (_, i) => (i % 3 === 0 || i % 7 === 2 ? { cosa: pallinaDiProva(i * 5 + 2), mia: false } : null));
   [1, 4, 8].forEach((i, k) => (palline[i] = { cosa: pallinaDiProva(k * 9 + 3), mia: true, voce: `gia${k}` }));
   const luci: Messa<ColoreLuce>[] = [{ cosa: "oro", mia: false }, { cosa: "arcobaleno", mia: false }, { cosa: "bianco", mia: false }, null, null, null];
-  const tinsel: Messa<ColoreTinsel>[] = [null, { cosa: "argento", mia: false }, null, null, null, null];
+  const tinsel: Messa<ColoreTinsel>[] = [null, { cosa: "argento", mia: false }, null, null];
   return { palline, luci, tinsel };
 }
 const REGALI0: Regalo[] = [

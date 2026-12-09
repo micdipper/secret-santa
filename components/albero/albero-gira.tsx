@@ -8,7 +8,7 @@
 // (è il dito a muoverlo) e coi tasti a scatti. Un solo canvas, disegnato solo quando qualcosa si muove.
 import { useEffect, useRef } from "react";
 import { impagina, STOFFE, type Stoffa } from "@/lib/parole";
-import { CARTE, COLORI_TINSEL, coloreLampadina, luminosita, FIOCCHI, PIANI, bandeTartan, inchiostroCarta, type ColoreLuce, type ColoreTinsel, type Lettera, type Pallina, type Regalo } from "@/lib/albero";
+import { CARTE, COLORI_TINSEL, TINSEL, coloreLampadina, luminosita, FIOCCHI, PIANI, bandeTartan, inchiostroCarta, type ColoreLuce, type ColoreTinsel, type Lettera, type Pallina, type Regalo } from "@/lib/albero";
 import { alone, cimaDi, disegnaPallina } from "./pallina";
 import { casuale } from "@/lib/giochi/base";
 
@@ -286,22 +286,22 @@ function ciuffo(ctx: CanvasRenderingContext2D, x: number, y: number, verso: 1 | 
   }
 }
 
-// I dodici fili (6 luci e 6 tinsel) si alternano: luce, tinsel, luce, tinsel… e ALTERNANO ANCHE IL VERSO (sia le luci sia i tinsel ne hanno
+// I fili (6 luci e 4 tinsel; le ultime due righe di tinsel qui sotto non si disegnano più) si alternano: luce, tinsel, luce, tinsel… e ALTERNANO ANCHE IL VERSO (sia le luci sia i tinsel ne hanno
 // di entrambi): ognuno ha la sua quota (i sei fili di luci, lunghi uguale, sono distribuiti in modo omogeneo su tutta l'altezza, in ordine sparso così due fili qualsiasi non stanno mai nella stessa zona),, la sua fase e il suo passo, non ce ne sono mai due uguali e si incrociano.
 type Spec = { y0: number; y1: number; fase: number; passo: number; verso: 1 | -1 };
 const SPEC: Spec[] = [
   { y0: 0.02, y1: 0.4, fase: 0.0, passo: 0.5, verso: 1 }, // luce 1
-  { y0: 0.1, y1: 0.6, fase: 1.0, passo: 0.64, verso: -1 }, // tinsel 1
+  { y0: 0.2, y1: 0.6, fase: 1.0, passo: 0.64, verso: -1 }, // tinsel 1
   { y0: 0.36, y1: 0.74, fase: 2.1, passo: 0.5, verso: -1 }, // luce 2
-  { y0: 0.4, y1: 0.9, fase: 3.2, passo: 0.64, verso: 1 }, // tinsel 2
+  { y0: 0.57, y1: 0.97, fase: 3.2, passo: 0.64, verso: 1 }, // tinsel 2
   { y0: 0.13, y1: 0.51, fase: 4.3, passo: 0.5, verso: 1 }, // luce 3
-  { y0: 0.0, y1: 0.4, fase: 5.4, passo: 0.64, verso: -1 }, // tinsel 3
+  { y0: 0.02, y1: 0.42, fase: 5.4, passo: 0.64, verso: -1 }, // tinsel 3
   { y0: 0.47, y1: 0.85, fase: 0.7, passo: 0.56, verso: -1 }, // luce 4
-  { y0: 0.22, y1: 0.68, fase: 2.9, passo: 0.56, verso: 1 }, // tinsel 4
+  { y0: 0.38, y1: 0.78, fase: 2.9, passo: 0.56, verso: 1 }, // tinsel 4
   { y0: 0.25, y1: 0.63, fase: 1.6, passo: 0.52, verso: 1 }, // luce 5
-  { y0: 0.5, y1: 0.95, fase: 0.4, passo: 0.6, verso: -1 }, // tinsel 5
+  { y0: 0.5, y1: 0.95, fase: 0.4, passo: 0.6, verso: -1 }, // tinsel 5 (non usato)
   { y0: 0.59, y1: 0.97, fase: 3.7, passo: 0.54, verso: -1 }, // luce 6
-  { y0: 0.05, y1: 0.5, fase: 4.9, passo: 0.58, verso: 1 }, // tinsel 6
+  { y0: 0.05, y1: 0.5, fase: 4.9, passo: 0.58, verso: 1 }, // tinsel 6 (non usato)
 ];
 type Campione = { y: number; a: number; R: number };
 type Setola = { i: number; dR: number; da: number; dy: number; c: 0 | 1 | 2 };
@@ -641,6 +641,7 @@ export default function AlberoGira({ piani = PIANI, decorazioni, notte = false, 
         g.sent.forEach((s, i) => {
           const luce = i % 2 === 0;
           const idx = i >> 1;
+          if (!luce && idx >= TINSEL) return; // i fili di tinsel sono 4: gli ultimi due posti non esistono più
           const forte = !!mira && mira.tipo === (luce ? "luce" : "tinsel") && mira.indice === idx;
           const mia = !!(luce ? mie?.luci[idx] : mie?.tinsel[idx]);
           if (luce) disegnaLuci(s, Pf[i], luci[idx], vL, dietro, buio, crema, forte, soloMie && mia, idx);
@@ -837,7 +838,7 @@ export default function AlberoGira({ piani = PIANI, decorazioni, notte = false, 
         const pari = tipo === "luce" ? 0 : 1;
         const arr = tipo === "luce" ? d?.luci : d?.tinsel;
         visti.fili.forEach((P, i) => {
-          if (i % 2 !== pari || arr?.[i >> 1]) return;
+          if (i % 2 !== pari || arr?.[i >> 1] || (pari === 1 && i >> 1 >= TINSEL)) return;
           for (const q of P) {
             if (q.z < 0) continue;
             const dd = Math.hypot(q.x - p.x, q.y - p.y);

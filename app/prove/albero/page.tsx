@@ -13,7 +13,7 @@ import { EtichettaStoffa, Feltro, Icone, Tasto, TastoLink, TastoTondo, TestataIn
 import { useRiduciMovimento } from "@/lib/movimento";
 
 const LUCI_PROVA: ColoreLuce[] = ["oro", "rosso", "verde", "bianco", "arcobaleno", "rosso"];
-const TINSEL_PROVA: ColoreTinsel[] = ["rosso", "argento", "oro", "verde", "rosso", "argento"];
+const TINSEL_PROVA: ColoreTinsel[] = ["rosso", "argento", "oro", "verde"];
 
 function pallineDiProva(riempite: number): (Pallina | null)[] {
   return Array.from({ length: POSTI }, (_, i) => (i >= riempite ? null : pallinaDiProva(i)));

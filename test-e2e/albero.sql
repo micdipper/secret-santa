@@ -41,7 +41,7 @@ begin
   r := r || E'\n2a sbloccato con 4 persone: ' || ((j #>> '{albero,sbloccato}')::boolean and (j #>> '{albero,persone}') = '4');
   r := r || E'\n2b quote 15/2/2: ' || ((j #>> '{albero,quota,palline}') = '15' and (j #>> '{albero,quota,luci}') = '2' and (j #>> '{albero,quota,tinsel}') = '2');
   r := r || E'\n2c le quote per gruppo (1,2,5,6,20,21,50): ' || (
-    (select string_agg(private.quota_luci(q.v)::text || '/' || private.quota_tinsel(q.v)::text, ',' order by q.v) from unnest(array[1, 2, 5, 6, 20, 21, 50]) as q(v)) = '6/6,3/3,2/2,2/1,2/1,1/1,1/1');
+    (select string_agg(private.quota_luci(q.v)::text || '/' || private.quota_tinsel(q.v)::text, ',' order by q.v) from unnest(array[1, 2, 5, 6, 20, 21, 50]) as q(v)) = '6/4,3/2,2/2,2/1,2/1,1/1,1/1');
 
   -- 3) annaffiate: 2 al giorno a testa, ognuna vale 1/(4×20); non si può appendere prima della crescita
   perform public.annaffia(g); perform public.annaffia(g);
