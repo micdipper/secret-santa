@@ -27,7 +27,7 @@ const NOMI: Record<string, string> = {
   cornice_caramelle: "Cornice a caramelle",
   bigodini: "Taglio Bigodini",
   baffi_panna: "Baffi di panna",
-  palline: "Maglione con le palline",
+  palline: "Maglione di Natale",
   zenzero: "Maglione omino di zenzero",
   trecce: "Maglione a trecce",
   card_nordica: "Card nordica",

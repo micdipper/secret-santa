@@ -42,7 +42,7 @@ Cancellare dati (anche di test), unire in `main`/pubblicare e aprire una PR si c
 ## 5. I 25 giochi e i loro doni (confermati da Marzia)
 | n | gioco | gesto | dono |
 |---|---|---|---|
-| 1 | Il barattolo delle palline | trascina e lascia cadere (fusione di palline) | maglione "Palline di Natale" |
+| 1 | Il barattolo delle palline | trascina e lascia cadere (fusione di palline) | maglione di Natale classico (nordico, panna) |
 | 2 | La tombola | tocco veloce | taglio "Bigodini" |
 | 3 | Il vetro appannato | strofina | **parola personale in più** |
 | 4 | Biscotti allo zenzero | segui una linea | maglione "Omino di zenzero" |

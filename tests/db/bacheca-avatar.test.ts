@@ -62,6 +62,20 @@ describe("save_avatar e premi sbloccati", () => {
     expect(admin(`select count(*) from public.profiles where user_id='${u}'`)).toBe("1");
     expect(admin(`select look->>'capelli' from public.profiles where user_id='${u}'`)).toBe("5");
   });
+  it("tagli nuovi, baffo performativo e accessori per il viso sono per tutti: si salvano senza sbloccare nulla", () => {
+    const g = gruppoConMembri(3);
+    const u = g.utenti[1];
+    const nuovo = { capelli: 25, barba: 6, orecchini: 3, girocollo: true, stellina: true };
+    expect(salvaLook(u, nuovo).ok).toBe(true);
+    expect(admin(`select (look->>'capelli') || (look->>'barba') || (look->>'orecchini') from public.profiles where user_id='${u}'`)).toBe("2563");
+    expect(sbloccati(u)).toBe("");
+  });
+  it("il maglione di Natale (numero 8) resta un dono: senza il dono 'palline' viene rifiutato", () => {
+    const g = gruppoConMembri(3);
+    const r = salvaLook(g.utenti[1], { maglione: 8 });
+    expect(r.ok).toBe(false);
+    expect(r.err).toContain("maglione non è ancora sbloccato");
+  });
   it("un accessorio non sbloccato viene rifiutato e non si salva nulla", () => {
     const g = gruppoConMembri(3);
     const u = g.utenti[1];

@@ -255,7 +255,7 @@ Tolti per decisione di Marzia (15/11): la **rivelazione finale** (si fa dal vivo
 - **Premi oggi** (calcolati in `private.unlocked_accessories`, controllati da `save_avatar`):
   | id | nome | come si vince |
   |---|---|---|
-  | sciarpa | Lupetto grigio da portare indietro | le 8 toppe del proprio totem sulla bacheca + la propria toppa creata |
+  | sciarpa | Lupetto grigio da restituire | le 8 toppe del proprio totem sulla bacheca + la propria toppa creata |
   | occhiali | Occhiali veloci | busta aperta |
   | super | Taglio Super | almeno un messaggio nella Santa Chat |
   | cuciture | Cucitura a catenella (look.cucitura = 1) | un post nelle Novità + almeno 5 reazioni |

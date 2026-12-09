@@ -8,7 +8,7 @@ import {
   COLORI_CAPELLI,
   MAGLIONE_GODO,
   MAGLIONE_LUCINE,
-  MAGLIONE_PALLINE,
+  MAGLIONE_NATALE,
   MAGLIONE_TRECCE,
   MAGLIONE_ZENZERO,
   NOMI_CARD,
@@ -17,7 +17,9 @@ import {
   NOMI_CAPELLI,
   NOMI_CUCITURE,
   premioCucitura,
+  prossimoOrecchini,
   NOMI_OCCHIALI,
+  NOMI_ORECCHINI,
   OCCHIALI_VELOCI,
   PELLI,
   PREMI_BARBE,
@@ -44,7 +46,7 @@ const visibili = <T,>(lista: T[], premi: Record<number, string>, sbloccati: stri
 
 // Nomi corti dei doni indossabili, per le tessere dell'editor
 const NOME_BREVE: Record<string, string> = {
-  sciarpa: "Lupetto grigio",
+  sciarpa: "Lupetto grigio da restituire",
   occhiali: "Occhiali veloci",
   occhiali_olo: "Veloci olografici",
   mezzaluna: "Mezzaluna",
@@ -129,21 +131,35 @@ export function EditorPersonaggio({
     })),
   ];
 
-  // Maglione: il lupetto grigio sostituisce il maglione e sta con i maglioni.
+  // Maglione: il lupetto grigio sostituisce il maglione e sta con i maglioni (tondino come gli altri).
   const lupetto = sbloccati.includes("sciarpa");
   const portaLupetto = look.accessori.includes("sciarpa");
-  const voceLupetto: Voce[] = lupetto
-    ? [
-        {
-          chiave: "sciarpa",
-          nome: NOME_BREVE.sciarpa,
-          look: { ...look, accessori: ["sciarpa"] },
-          scelta: portaLupetto,
-          dono: true,
-          onScegli: () => onCambia({ accessori: portaLupetto ? senza(["sciarpa"]) : [...look.accessori, "sciarpa"] }),
-        },
-      ]
-    : [];
+
+  // Viso: per tutti. Gli orecchini hanno un solo tasto che passa da uno stato al successivo.
+  const orecchini = look.orecchini ?? 0;
+  const voceViso: Voce[] = [
+    {
+      chiave: "orecchini",
+      nome: NOMI_ORECCHINI[orecchini],
+      look: { ...look, accessori: [], orecchini: orecchini || 3 },
+      scelta: orecchini > 0,
+      onScegli: () => onCambia({ orecchini: prossimoOrecchini(orecchini) }),
+    },
+    {
+      chiave: "girocollo",
+      nome: "Girocollo",
+      look: { ...look, accessori: [], girocollo: true },
+      scelta: !!look.girocollo,
+      onScegli: () => onCambia({ girocollo: !look.girocollo }),
+    },
+    {
+      chiave: "stellina",
+      nome: "Stellina",
+      look: { ...look, accessori: [], stellina: true },
+      scelta: !!look.stellina,
+      onScegli: () => onCambia({ stellina: !look.stellina }),
+    },
+  ];
 
   return (
     <div className="flex flex-col gap-4">
@@ -214,6 +230,11 @@ export function EditorPersonaggio({
       })}
 
       {parte({
+        titolo: "Viso",
+        children: <Griglia voci={voceViso} />,
+      })}
+
+      {parte({
         titolo: "Maglione",
         children: (
           <>
@@ -223,8 +244,12 @@ export function EditorPersonaggio({
               scelto={portaLupetto ? -1 : look.maglione}
               nome="Maglione"
               onScegli={(maglione) => onCambia({ maglione, accessori: senza(["sciarpa"]) })}
+              extra={
+                lupetto
+                  ? [{ chiave: "sciarpa", nome: NOME_BREVE.sciarpa, attivo: portaLupetto, onScegli: () => onCambia({ accessori: portaLupetto ? senza(["sciarpa"]) : [...look.accessori, "sciarpa"] }) }]
+                  : []
+              }
             />
-            {voceLupetto.length > 0 && <Griglia voci={voceLupetto} />}
             <NotaDoni visibile={maglioni.some(({ i }) => PREMI_MAGLIONI[i]) || lupetto} />
           </>
         ),
@@ -340,17 +365,16 @@ function Griglia({ voci }: { voci: Voce[] }) {
 
 // Dentro il tondino di un maglione nuovo: un pezzetto del suo disegno, così si capisce cos'è (come GODO e le lucine)
 function IconaMaglione({ i }: { i: number }) {
-  if (i === MAGLIONE_PALLINE)
+  if (i === MAGLIONE_NATALE)
     return (
       <svg viewBox="0 0 28 28" className="size-8" aria-hidden>
-        <path d="M2 8q12 4 24 0" stroke="#f3e8cf" strokeWidth="1.4" strokeDasharray="3 2.4" fill="none" strokeLinecap="round" />
-        {[[7, "#f3e8cf"], [14, "#e9a81c"], [21, "#7fd3ff"]].map(([x, c]) => (
-          <g key={x as number}>
-            <path d={`M${x} 9v3`} stroke="#f3e8cf" strokeWidth="1" />
-            <circle cx={x as number} cy="18" r="5" fill={c as string} stroke="rgba(0,0,0,.35)" strokeWidth=".8" />
-            <circle cx={(x as number) - 1.7} cy="16.2" r="1.1" fill="#fff" opacity=".7" />
-          </g>
-        ))}
+        <path d="M2 7l3-2.4L8 7l3-2.4L14 7l3-2.4L20 7l3-2.4L26 7" stroke="#1c1c1c" strokeWidth="1.3" fill="none" strokeLinejoin="round" />
+        <path d="M2 10l3-2.4L8 10l3-2.4L14 10l3-2.4L20 10l3-2.4L26 10" stroke="#9cc4ec" strokeWidth="2" fill="none" strokeLinejoin="round" />
+        <g stroke="#9cc4ec" strokeWidth="2.2" strokeLinecap="round">
+          <path d="M14 14.5v11M8.5 20h11M10.1 16.1l7.8 7.8M17.9 16.1l-7.8 7.8" />
+        </g>
+        <circle cx="14" cy="20" r="1.1" fill="#1c1c1c" />
+        <path d="M3 22l3-3 2 1-2 3zM25 22l-3-3-2 1 2 3z" fill="#1c1c1c" />
       </svg>
     );
   if (i === MAGLIONE_ZENZERO)
@@ -397,12 +421,14 @@ function Campioni({
   nome,
   onScegli,
   premi = {},
+  extra = [],
 }: {
   colori: { v: string; i: number }[];
   scelto: number;
   nome: string;
   onScegli: (i: number) => void;
   premi?: Record<number, string>;
+  extra?: { chiave: string; nome: string; attivo: boolean; onScegli: () => void }[]; // doni che stanno nella riga ma non sono un colore (il lupetto)
 }) {
   return (
     <div className="mt-4 flex flex-wrap gap-3">
@@ -413,7 +439,7 @@ function Campioni({
         const maglione = nome === "Maglione";
         const lucine = i === MAGLIONE_LUCINE && maglione;
         const godo = i === MAGLIONE_GODO && maglione;
-        const nomeNuovo = maglione ? { [MAGLIONE_PALLINE]: "con le palline di Natale", [MAGLIONE_ZENZERO]: "omino di zenzero", [MAGLIONE_TRECCE]: "a trecce" }[i] : undefined;
+        const nomeNuovo = maglione ? { [MAGLIONE_NATALE]: "di Natale", [MAGLIONE_ZENZERO]: "omino di zenzero", [MAGLIONE_TRECCE]: "a trecce" }[i] : undefined;
         const fondo = brina
           ? { backgroundImage: "linear-gradient(180deg,#4f98c9,#8cc8ec,#dff3ff)" }
           : olo
@@ -444,6 +470,24 @@ function Campioni({
           </button>
         );
       })}
+      {extra.map((e) => (
+        <button
+          key={e.chiave}
+          type="button"
+          aria-label={e.nome}
+          title={e.nome}
+          aria-pressed={e.attivo}
+          onClick={e.onScegli}
+          className={`cliccabile relative flex size-12 items-center justify-center rounded-full ${e.attivo ? "outline-3 outline-offset-2 outline-vermiglio" : ""}`}
+          style={{ backgroundColor: "#8e9298", ["--spessore" as string]: "rgb(0 0 0 / 0.3)" }}
+        >
+          <SimboloDono />
+          <svg viewBox="0 0 28 28" className="size-8" aria-hidden>
+            <rect x="6" y="6" width="16" height="16" rx="5" fill="#8e9298" stroke="#7a7e84" strokeWidth="1.2" />
+            <path d="M8 11h12M8 15h12M8 19h12" stroke="#5f6368" strokeWidth="1.4" />
+          </svg>
+        </button>
+      ))}
     </div>
   );
 }

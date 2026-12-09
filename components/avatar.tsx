@@ -12,6 +12,9 @@ export type Look = {
   occhiali: number;
   maglione: number;
   accessori: string[];
+  orecchini?: number; // anelli alle orecchie: 0 niente · 1 uno (a sinistra di chi guarda) · 2 l'altro · 3 tutti e due
+  girocollo?: boolean; // girocollo nero con l'anellino
+  stellina?: boolean; // stellina "da brufolo" sulla guancia
   cucitura?: number; // cucitura intorno alla toppa (0 = filza, le altre si sbloccano col premio "cuciture")
   card?: StileCard; // come il tuo Secret Santa vede la tua card "Il tuo regalo è per…" (classica, o una delle 3 vinte)
 };
@@ -20,12 +23,14 @@ export const PELLI = ["#f3bf9b", "#e3a47c", "#cc8a5f", "#a9683f", "#7f4c2e", "#5
 // Gli ultimi colori sono premi: olografico (tutti i premi), neon (gioco 1), brina (gioco 19)
 export const COLORI_CAPELLI = ["#2b1d14", "#5a3520", "#9a5b2c", "#d9a441", "#e0662a", "#b8442b", "#7c7c7c", "url(#avatar-olografico)", "#ff2bd6", "url(#avatar-brina)"];
 // Gli ultimi maglioni sono premi: vermiglio con GODO bianco a punto croce (gioco 3), nero con le lucine (gioco 18)
-// 8 palline di Natale (gioco 1), 9 omino di zenzero (gioco 4), 10 trecce (gioco 13)
-export const MAGLIONI = ["#e5481e", "#2c4a32", "#e9a81c", "#24304a", "#f4a9c4", "#7d3c5a", "#e5481e", "#1c1c1c", "#a8321f", "#8c5a2f", "#c8b08a"];
+// 8 maglione classico di Natale a motivi nordici (gioco 1; prima era con le palline: il numero e il dono "palline" restano gli stessi, sono salvati nei personaggi e nel database), 9 omino di zenzero (gioco 4), 10 trecce (gioco 13)
+export const MAGLIONI = ["#e5481e", "#2c4a32", "#e9a81c", "#24304a", "#f4a9c4", "#7d3c5a", "#e5481e", "#1c1c1c", "#ece3cc", "#8c5a2f", "#c8b08a"];
 // 12 e 13 sono premi: Super (Santa Chat) ed Esplosione (gioco 2). I tagli aggiunti dopo vanno IN CODA
 // (il numero è salvato nei personaggi: non si riordina mai), l'editor mostra comunque i premi per ultimi.
-export const NOMI_CAPELLI = ["Corti", "Caschetto", "Lunghi", "Chignon", "Ricci", "Pelato", "Cresta", "Afro", "Ciuffo", "Codini", "Treccia", "Spettinati", "Super", "Esplosione", "Riga in mezzo", "Bigodini"];
-export const NOMI_BARBA = ["Niente", "Barba corta", "Barba folta", "Baffoni", "Pizzetto", "Baffi di panna"];
+export const NOMI_CAPELLI = ["Corti", "Caschetto", "Lunghi", "Chignon", "Ricci", "Pelato", "Cresta", "Afro", "Ciuffo", "Codini", "Treccia", "Spettinati", "Super", "Esplosione", "Riga in mezzo", "Bigodini",
+  // tagli aggiunti dopo i premi (12, 13 e 15): maschili 16-20, femminili 21-25
+  "Mullet riccio", "Onde a tendina", "Man bun", "Frangia dritta", "Sfumato", "Pixie riccio", "Shag a tendina", "Lob a onde", "Coda alta", "Due chignon"];
+export const NOMI_BARBA = ["Niente", "Barba corta", "Barba folta", "Baffoni", "Pizzetto", "Baffi di panna", "Baffo performativo"];
 export const NOMI_OCCHIALI = ["Niente", "Tondi", "Grandi"];
 
 export const CAPELLI_SUPER = 12;
@@ -39,7 +44,11 @@ export const CUCITURA_LUCINE = 5;
 export const CUCITURA_CARAMELLE = 6;
 export const CAPELLI_BIGODINI = 15;
 export const BARBA_PANNA = 5;
-export const MAGLIONE_PALLINE = 8;
+export const MAGLIONE_NATALE = 8;
+export const BARBA_PERFORMATIVO = 6;
+// Un solo tasto: a ogni tocco si passa da uno stato al successivo (0 → 1 → 2 → 3 → 0)
+export const NOMI_ORECCHINI = ["Orecchini", "Un orecchino", "L'altro orecchino", "Tutti e due gli orecchini"];
+export const prossimoOrecchini = (stato: number) => (stato + 1) % NOMI_ORECCHINI.length;
 export const MAGLIONE_ZENZERO = 9;
 export const MAGLIONE_TRECCE = 10;
 
@@ -47,13 +56,13 @@ export const MAGLIONE_TRECCE = 10;
 export const PREMI_TAGLI: Record<number, string> = { [CAPELLI_SUPER]: "super", [CAPELLI_PAZZO]: "pazzo", [CAPELLI_BIGODINI]: "bigodini" };
 export const PREMI_BARBE: Record<number, string> = { [BARBA_PANNA]: "baffi_panna" };
 export const PREMI_COLORI: Record<number, string> = { [COLORE_OLOGRAFICO]: "olografico", [COLORE_NEON]: "neon", [COLORE_BRINA]: "brina" };
-export const PREMI_MAGLIONI: Record<number, string> = { [MAGLIONE_GODO]: "godo", [MAGLIONE_LUCINE]: "lucine", [MAGLIONE_PALLINE]: "palline", [MAGLIONE_ZENZERO]: "zenzero", [MAGLIONE_TRECCE]: "trecce" };
+export const PREMI_MAGLIONI: Record<number, string> = { [MAGLIONE_GODO]: "godo", [MAGLIONE_LUCINE]: "lucine", [MAGLIONE_NATALE]: "palline", [MAGLIONE_ZENZERO]: "zenzero", [MAGLIONE_TRECCE]: "trecce" };
 // I tre stili di card che si vincono (la classica è per tutti)
 export const PREMI_CARD: Record<string, string> = { nordica: "card_nordica", vintage: "card_vintage", olografica: "card_olografica" };
 export const NOMI_CARD: Record<StileCard, string> = { classica: "Classica", nordica: "Nordica", vintage: "Vintage", olografica: "Olografica" };
 
 export const ACCESSORI: { id: string; nome: string; comeSbloccarlo: string }[] = [
-  { id: "sciarpa", nome: "Lupetto grigio da portare indietro", comeSbloccarlo: "Tutte le 8 toppe del tuo totem sulla bacheca, più il tuo simbolo o la tua parola." },
+  { id: "sciarpa", nome: "Lupetto grigio da restituire", comeSbloccarlo: "Tutte le 8 toppe del tuo totem sulla bacheca, più il tuo simbolo o la tua parola." },
   { id: "occhiali", nome: "Occhiali veloci", comeSbloccarlo: "Apri la tua busta." },
   { id: "occhiali_olo", nome: "Occhiali veloci olografici", comeSbloccarlo: "Ricevi tutti gli altri doni." },
   { id: "mezzaluna", nome: "Occhiali a mezzaluna", comeSbloccarlo: "Vinci il gioco Il conto dell'elfo." },
@@ -96,7 +105,7 @@ export function lookConDono(look: Look, dono: string): Look {
     cornice_caramelle: { cucitura: CUCITURA_CARAMELLE },
     bigodini: { capelli: CAPELLI_BIGODINI },
     baffi_panna: { barba: BARBA_PANNA },
-    palline: { maglione: MAGLIONE_PALLINE },
+    palline: { maglione: MAGLIONE_NATALE },
     zenzero: { maglione: MAGLIONE_ZENZERO },
     trecce: { maglione: MAGLIONE_TRECCE },
     card_nordica: { card: "nordica" },
@@ -137,6 +146,9 @@ export function normalizzaLook(l: unknown, seme = ""): Look {
     occhiali: n(x.occhiali, NOMI_OCCHIALI.length, 0),
     maglione: n(x.maglione, MAGLIONI.length, base.maglione),
     accessori: soloUnoEsclusivo(Array.isArray(x.accessori) ? x.accessori.filter((a) => typeof a === "string") : []),
+    orecchini: n(x.orecchini, NOMI_ORECCHINI.length, 0),
+    girocollo: x.girocollo === true,
+    stellina: x.stellina === true,
     cucitura: n(x.cucitura, NOMI_CUCITURE.length, 0),
     card: x.card === "nordica" || x.card === "vintage" || x.card === "olografica" ? x.card : "classica",
   };
@@ -309,6 +321,117 @@ function Capelli({ stile, c, dietro }: { stile: number; c: string; dietro: boole
           <path d="M50 17c-.6 3-.6 5.5 0 8M44 18c-5 2-9 7-10 13M56 18c5 2 9 7 10 13M37 22c-4 4-6 9-6 15M63 22c4 4 6 9 6 15" fill="none" stroke="#000" strokeOpacity=".2" strokeWidth="1.1" strokeLinecap="round" />
         </g>
       );
+    case 16: // Mullet riccio (maschile): riccioli sopra con la frangia, ai lati corti, dietro la nuca più lunga
+      return dietro ? (
+        <g fill={c}>
+          <path d="M28 44c0-14 10-24 22-24s22 10 22 24v14H28z" />
+          {[[29, 56, 6], [71, 56, 6], [32, 64, 5.5], [68, 64, 5.5], [40, 67, 5], [50, 68, 5], [60, 67, 5]].map(([x, y, r]) => (
+            <circle key={`${x}${y}`} cx={x} cy={y} r={r} />
+          ))}
+        </g>
+      ) : (
+        <g fill={c}>
+          <path d="M29 43c0-13 9-21 21-21s21 8 21 21c-3-5-7-8-12-9-6 4-14 4-18 0-5 1-9 4-12 9z" />
+          {[[33, 33, 5.5], [40, 26, 6.5], [49, 23, 6.5], [58, 25, 6.5], [66, 32, 5.5], [30, 40, 4.5], [70, 40, 4.5], [38, 36, 4], [47, 34.5, 4], [56, 35, 4], [63, 37, 4]].map(([x, y, r]) => (
+            <circle key={`${x}${y}`} cx={x} cy={y} r={r} />
+          ))}
+        </g>
+      );
+    case 17: // Onde a tendina (maschile): riga in mezzo, due tende mosse fino a metà orecchio
+      return dietro ? (
+        <path d="M27 44c0-15 10-25 23-25s23 10 23 25v14c0 3-3 5-6 3-3-2-5-6-5-10H38c0 4-2 8-5 10-3 2-6 0-6-3z" fill={c} />
+      ) : (
+        <g>
+          <path d="M50 22C41 21 32 27 29.5 38C28 44 29 49 31 54C33 49 33.5 46 35 43C38 36 44 31 50 30Z" fill={c} />
+          <path d="M50 22C59 21 68 27 70.5 38C72 44 71 49 69 54C67 49 66.5 46 65 43C62 36 56 31 50 30Z" fill={c} />
+          <path d="M44 25c-5 2-8 6-9 11M56 25c5 2 8 6 9 11M38 32c-2 3-3 6-3 9M62 32c2 3 3 6 3 9" fill="none" stroke="#000" strokeOpacity=".18" strokeWidth="1" strokeLinecap="round" />
+        </g>
+      );
+    case 18: // Man bun (maschile): capelli raccolti in cima in uno chignon con l'elastico
+      return dietro ? (
+        <g fill={c}>
+          <circle cx="50" cy="15" r="8.5" />
+          <circle cx="47.6" cy="13" r="2.4" fill="#000" opacity=".15" />
+        </g>
+      ) : (
+        <g>
+          <path d="M29.5 42c0-13 8-21 20.5-21s20.5 8 20.5 21c-3-6-7-10-12-12-5-1-9-1-16 0-6 2-10 6-13 12z" fill={c} />
+          <path d="M42 22.4c5.4 1.6 10.6 1.6 16 0" fill="none" stroke="#e5481e" strokeWidth="2.2" strokeLinecap="round" />
+        </g>
+      );
+    case 19: // Frangia dritta (maschile): frangia a scodella, dritta sulla fronte, copre le tempie
+      return dietro ? (
+        <path d="M27 46c0-15 10-26 23-26s23 11 23 26v6H27z" fill={c} />
+      ) : (
+        <path d="M29 47C26 31 36 20 50 20S74 31 71 47L68.5 47c0-4-.5-7-1.5-8.5C60 40 40 40 33 38.5 32 40 31.5 43 31.5 47z" fill={c} />
+      );
+    case 20: // Sfumato (maschile): ai lati cortissimo che sfuma, sopra corto e voluminoso
+      return dietro ? null : (
+        <g fill={c}>
+          <path d="M32 37C30 25 38 17 50 17s20 8 18 20c-2-3-5-6-9-7-6-2-12-2-18 0-4 1-7 4-9 7z" />
+          <path d="M30 45c-.6-4 0-8 2-12l1.2 2.4c-1 3-1.2 6-.6 9.6zM70 45c.6-4 0-8-2-12l-1.2 2.4c1 3 1.2 6 .6 9.6z" opacity=".45" />
+          <path d="M40 20c3-2 8-3 12-2.4" fill="none" stroke="#fff" strokeOpacity=".2" strokeWidth="1.2" strokeLinecap="round" />
+        </g>
+      );
+    case 21: // Pixie riccio (femminile): riccioli corti, frangetta mossa di lato e ciocche davanti alle orecchie
+      return dietro ? (
+        <g fill={c}>
+          {[[31, 54, 4.2], [69, 54, 4.2], [36, 58, 3.5], [64, 58, 3.5]].map(([x, y, r]) => (
+            <circle key={`${x}${y}`} cx={x} cy={y} r={r} />
+          ))}
+        </g>
+      ) : (
+        <g fill={c}>
+          <path d="M30 44c-1-13 8-22 20-22s21 9 20 22c-3-4-6-7-9-8-5 3-10 4-16 3-4 1-8 3-10 5z" />
+          {[[34, 30, 5], [41, 24, 5.5], [50, 22, 5.5], [59, 24, 5.5], [67, 30, 5], [30, 40, 4.5], [70, 39, 4.5], [38, 36, 4], [46, 35, 4], [54, 34, 4], [62, 35, 4], [30.5, 51, 3], [69.5, 51, 3]].map(([x, y, r]) => (
+            <circle key={`${x}${y}`} cx={x} cy={y} r={r} />
+          ))}
+        </g>
+      );
+    case 22: // Shag a tendina (femminile): sfilato lungo fino alle spalle, frangia a tendina con la riga in mezzo
+      return dietro ? (
+        <path d="M25 44c0-16 11-26 25-26s25 10 25 26c0 12 2 22 5 32l-5-3-2 5-3-5-3 4-3-4H40l-3 4-3-4-3 5-2-5-5 3c3-10 5-20 5-32z" fill={c} />
+      ) : (
+        <g>
+          <path d="M50 20C40 19 30 25 28.5 38C27.5 44 28 50 29.5 56C32 52 34 47 36.5 42C40 36 45 32 50 31Z" fill={c} />
+          <path d="M50 20C60 19 70 25 71.5 38C72.5 44 72 50 70.5 56C68 52 66 47 63.5 42C60 36 55 32 50 31Z" fill={c} />
+          <path d="M45 22c-6 2-10 7-11 14M55 22c6 2 10 7 11 14M31 44c-1 4-1 7-1 10M69 44c1 4 1 7 1 10" fill="none" stroke="#fff" strokeOpacity=".18" strokeWidth="1" strokeLinecap="round" />
+        </g>
+      );
+    case 23: // Lob a onde (femminile): lungo fino alle spalle, ondulato, riga di lato
+      return dietro ? (
+        <path d="M26 44c0-16 10-26 24-26s24 10 24 26c0 8 1 16 4 22 1 3 0 6-4 6l-3-2-2 4-3-3-3 3-2-3H40l-2 3-3-3-3 3-2-4-3 2c-4 0-5-3-4-6 3-6 4-14 4-22z" fill={c} />
+      ) : (
+        <g>
+          <path d="M29 48C26 31 35 19 50 19C64 19 73 29 71 48C69 40 66 35 60 31C52 36 40 36 33 40C31 43 30 45 29 48Z" fill={c} />
+          <path d="M60 31c-2 4-3 8-3 12M36 26c-3 3-4 6-4 10" fill="none" stroke="#000" strokeOpacity=".16" strokeWidth="1" strokeLinecap="round" />
+        </g>
+      );
+    case 24: // Coda alta (femminile): capelli tirati indietro e raccolti in alto con l'elastico, la coda cade di lato
+      return dietro ? (
+        <g>
+          <path d="M54 23c11-7 22-4 23 7 1 10-4 20-8 30 0 3-3 5-5 3-2-2 2-8 2-14 0-8-6-10-12-8z" fill={c} />
+          <circle cx="55" cy="22.5" r="3.6" fill="#e5481e" />
+        </g>
+      ) : (
+        <path d="M29.5 42c0-13 8-21 20.5-21 12 0 20 7 20.5 20-3-5-7-8-12-9-8 4-18 4-23 1-3 1-5 4-6 9z" fill={c} />
+      );
+    case 25: // Due chignon (femminile): due ciambelle sopra le tempie e la riga in mezzo
+      return dietro ? (
+        <g fill={c}>
+          <circle cx="31" cy="22" r="8.5" />
+          <circle cx="69" cy="22" r="8.5" />
+          <circle cx="29" cy="20" r="2.2" fill="#000" opacity=".15" />
+          <circle cx="67" cy="20" r="2.2" fill="#000" opacity=".15" />
+        </g>
+      ) : (
+        <g>
+          <path d="M30 42c0-13 9-21 20-21s20 8 20 21c-4-5-9-9-14-10-3 1-4 2-6 2-2 0-3-1-6-2-5 1-10 5-14 10z" fill={c} />
+          <path d="M50 22v10" stroke="#000" strokeOpacity=".2" strokeWidth="1" strokeLinecap="round" />
+          <circle cx="36.5" cy="27.5" r="2" fill="#e5481e" />
+          <circle cx="63.5" cy="27.5" r="2" fill="#e5481e" />
+        </g>
+      );
     case CAPELLI_BIGODINI:
       return dietro ? null : <Bigodini c={c} />;
     default: // super (premio): punte enormi a ventaglio
@@ -342,9 +465,65 @@ function Barba({ tipo, c }: { tipo: number; c: string }) {
           <path d="M46 59c1 4 2 7 4 7s3-3 4-7c-1 1-3 1-4 1s-3 0-4-1z" />
         </g>
       );
+    case BARBA_PERFORMATIVO: // baffo performativo: spesso, largo, con le punte che cadono, pizzetto sotto il labbro e barba di due giorni
+      return (
+        <g fill={c}>
+          <path d="M50 50.6c-4-1.6-9.5-1.6-14-.2-2.6.8-4.4 3-4.6 5.2 3-1.6 6.6-2.2 9.8-2.2 3 0 6 .2 8.8 1 2.8-.8 5.8-1 8.8-1 3.2 0 6.8.6 9.8 2.2-.2-2.2-2-4.4-4.6-5.2-4.5-1.4-10-1.4-14 .2z" />
+          <path d="M47.5 59.6c1-.8 4-.8 5 0 .3 2.2-.5 4-2.5 4s-2.8-1.8-2.5-4z" />
+          <g opacity=".5">
+            {[[34, 58], [37, 61.5], [41, 64], [46, 66], [50, 67], [54, 66], [59, 64], [63, 61.5], [66, 58], [33, 53], [67, 53]].map(([x, y]) => (
+              <circle key={`${x}${y}`} cx={x} cy={y} r=".7" />
+            ))}
+          </g>
+        </g>
+      );
     default: // (i baffi di panna si disegnano dopo il viso, vedi Avatar)
       return null;
   }
+}
+
+// ---- Accessori per il viso (per tutti, non sono doni) ----
+
+// Anelli alle orecchie: argentati, appesi al lobo. stato: 1 = a sinistra di chi guarda, 2 = a destra, 3 = tutti e due
+function Orecchini({ stato }: { stato: number }) {
+  const lati = [stato === 1 || stato === 3 ? 29.6 : null, stato === 2 || stato === 3 ? 70.4 : null].filter((x): x is number => x !== null);
+  return (
+    <g>
+      {lati.map((x) => (
+        <g key={x}>
+          <circle cx={x} cy="53" r="2.5" fill="none" stroke="#8e949b" strokeWidth="1.5" />
+          <circle cx={x} cy="53" r="2.5" fill="none" stroke="#eef1f4" strokeWidth=".7" />
+        </g>
+      ))}
+    </g>
+  );
+}
+
+// Girocollo: nastro nero stretto attorno al collo con un anellino d'argento
+function Girocollo({ largo }: { largo: boolean }) {
+  const m = largo ? 12.5 : 6.4; // sul lupetto copre tutto il collo arrotolato
+  return (
+    <g>
+      <path d={`M${50 - m} 67.4Q50 70.4 ${50 + m} 67.4v3.2Q50 73.6 ${50 - m} 70.6z`} fill="#17171a" />
+      <path d={`M${50 - m + 1} 68.2Q50 71 ${50 + m - 1} 68.2`} fill="none" stroke="#fff" strokeOpacity=".18" strokeWidth=".6" />
+      <circle cx="50" cy="72.6" r="1.6" fill="none" stroke="#c9ced4" strokeWidth=".9" />
+    </g>
+  );
+}
+
+// Stellina "da brufolo": cerotto giallo a cinque punte sulla guancia
+function Stellina() {
+  const punti = Array.from({ length: 10 }, (_, i) => {
+    const r = i % 2 ? 1.5 : 3.4;
+    const a = (i / 10) * Math.PI * 2 - Math.PI / 2;
+    return `${(Math.cos(a) * r).toFixed(2)} ${(Math.sin(a) * r).toFixed(2)}`;
+  });
+  return (
+    <g transform="translate(64.8 51.6) rotate(12)">
+      <path d={`M${punti.join("L")}Z`} fill="#ffd84a" stroke="#d9a516" strokeWidth=".5" strokeLinejoin="round" />
+      <circle cx="-.7" cy="-.8" r=".7" fill="#fff" opacity=".75" />
+    </g>
+  );
 }
 
 function Occhiali({ tipo }: { tipo: number }) {
@@ -525,27 +704,48 @@ function BaffiPanna() {
 
 const SAGOMA_MAGLIA = "M14 100c0-18 14-30 36-30s36 12 36 30z";
 
-// Maglione con le palline di Natale (gioco Il barattolo delle palline): bordeaux, palline grosse e ferme appese
-function DecoroPalline() {
-  const palle: [number, string][] = [[27, "#f3e8cf"], [38.5, "#e9a81c"], [50, "#7fd3ff"], [61.5, "#e9a81c"], [73, "#f3e8cf"]];
+// Maglione di Natale classico (gioco Il barattolo delle palline): panna, fasce a zigzag nordiche con due renne
+// nere che saltano attorno a un fiocco di neve azzurro, rombini grigi sparsi. Disegnato su base panna (MAGLIONI[8]).
+function DecoroNatale() {
+  const zig = (y: number, h: number) => `M12 ${y}` + Array.from({ length: 19 }, (_, i) => `L${16 + i * 4} ${i % 2 ? y : y + h}`).join("");
+  const rombo = (x: number, y: number) => `M${x} ${y - 1.3}l1.1 1.3-1.1 1.3-1.1-1.3z`;
+  const renna = (x: number, verso: number) => (
+    <g transform={`translate(${x} 91.5) scale(${verso} 1)`} fill="#1c1c1c">
+      <ellipse cx="0" cy="0" rx="3.6" ry="2" />
+      <path d="M2.4-.6l2.4-3.2 1.6.8-.6 1.8z" />
+      <circle cx="5.6" cy="-4" r="1.5" />
+      <path d="M-3 .4l-2.4 3.2 1 .6 2.6-2.6zM-1.6 1.6l-1.8 3.8 1.2.2 1.8-3.4zM1.6 1.6l2.2 3 1-.6-1.8-3.2zM3 .6l3 1.8.6-.9-2.6-2z" />
+      <path d="M5.2-5.2l-.8-2.4M5.2-5.2l1.4-1.6M6.2-5.4l1-1.8" stroke="#1c1c1c" strokeWidth=".6" fill="none" strokeLinecap="round" />
+    </g>
+  );
   return (
     <g>
       <defs>
-        <clipPath id="clip-palline">
+        <clipPath id="clip-natale">
           <path d={SAGOMA_MAGLIA} />
         </clipPath>
       </defs>
-      <g clipPath="url(#clip-palline)">
-        <path d="M14 79c8-2 14-3 22-3s14 1 22 3 14 2 28 0" stroke="#f3e8cf" strokeWidth="1.3" strokeDasharray="3 2.6" fill="none" strokeLinecap="round" opacity=".9" />
-        {palle.map(([x, c], i) => (
-          <g key={i}>
-            <path d={`M${x} 80v3`} stroke="#f3e8cf" strokeWidth=".8" />
-            <rect x={x - 1.8} y="82.4" width="3.6" height="2.2" rx=".6" fill="#e9a81c" />
-            <circle cx={x} cy="90.2" r="5.6" fill={c} stroke="rgba(0,0,0,.25)" strokeWidth=".6" />
-            <path d={`M${x - 4.4} ${90 + (i % 2 ? 0.8 : -0.4)}q4.4 2 8.8 0`} stroke="#fff" strokeOpacity=".7" strokeWidth=".9" fill="none" />
-            <circle cx={x - 1.9} cy="87.6" r="1.1" fill="#fff" opacity=".6" />
-          </g>
+      <g clipPath="url(#clip-natale)">
+        {/* il bordo della spalla: la panna da sola si perderebbe sulla toppa crema */}
+        <path d={SAGOMA_MAGLIA} fill="none" stroke="#8a7a58" strokeWidth="1.6" />
+        {/* colletto a coste */}
+        <path d="M37 71.4c4 2.4 22 2.4 26 0" fill="none" stroke="#d3c9ae" strokeWidth="2.2" strokeLinecap="round" />
+        {/* fascia a zigzag in alto: nero con azzurro sotto */}
+        <path d={zig(78, 3)} fill="none" stroke="#1c1c1c" strokeWidth="1" strokeLinejoin="round" />
+        <path d={zig(81, 3)} fill="none" stroke="#9cc4ec" strokeWidth="1.8" strokeLinejoin="round" />
+        {[18, 26, 34, 42, 50, 58, 66, 74, 82].map((x) => (
+          <path key={x} d={rombo(x, 85.4)} fill="#a8abb0" />
         ))}
+        {/* le due renne e il fiocco di neve */}
+        {renna(31, 1)}
+        {renna(69, -1)}
+        <g stroke="#9cc4ec" strokeWidth="2" strokeLinecap="round">
+          <path d="M50 86.2v10.6M44.7 91.5h10.6M46.2 87.7l7.6 7.6M53.8 87.7l-7.6 7.6" />
+        </g>
+        <circle cx="50" cy="91.5" r=".9" fill="#1c1c1c" />
+        {/* fascia a zigzag in basso */}
+        <path d={zig(97, 3)} fill="none" stroke="#9cc4ec" strokeWidth="1.4" strokeLinejoin="round" />
+        <path d={zig(99.4, 3)} fill="none" stroke="#1c1c1c" strokeWidth="1" strokeLinejoin="round" />
       </g>
     </g>
   );
@@ -763,8 +963,8 @@ export function Avatar({ look, className, titolo }: { look: Look; className?: st
       ) : (
         <>
           <path d="M14 100c0-18 14-30 36-30s36 12 36 30z" fill={maglia} />
-          {look.maglione === MAGLIONE_PALLINE ? (
-            <DecoroPalline />
+          {look.maglione === MAGLIONE_NATALE ? (
+            <DecoroNatale />
           ) : look.maglione === MAGLIONE_ZENZERO ? (
             <DecoroZenzero />
           ) : look.maglione === MAGLIONE_TRECCE ? (
@@ -798,6 +998,7 @@ export function Avatar({ look, className, titolo }: { look: Look; className?: st
           <path d="M39 65.5h22M39 69.5h22" stroke="#7a7e84" strokeWidth="1.3" />
         </g>
       )}
+      {look.girocollo && <Girocollo largo={ha("sciarpa")} />}
       {/* testa */}
       <g fill={pelle}>
         <circle cx="30.5" cy="47" r="3.5" />
@@ -817,11 +1018,13 @@ export function Avatar({ look, className, titolo }: { look: Look; className?: st
         <path d="M46 55c2 2.4 6 2.4 8 0" fill="none" stroke="#1c241d" strokeWidth="1.8" strokeLinecap="round" />
       )}
       {look.barba === BARBA_PANNA && <BaffiPanna />}
+      {look.stellina && <Stellina />}
       {ha("occhiali") || ha("occhiali_olo") ? <OcchialiVeloci olografici={ha("occhiali_olo")} /> : ha("mezzaluna") ? <OcchialiMezzaluna /> : <Occhiali tipo={look.occhiali} />}
       {/* capelli davanti */}
       <g className={classeCapelli} clipPath={taglio} filter={alone}>
         <Capelli stile={look.capelli} c={capelli} dietro={false} />
       </g>
+      {!!look.orecchini && <Orecchini stato={look.orecchini} />}
       {brina && look.capelli !== 5 && <CristalliBrina />}
       {ha("paraorecchie") && <Paraorecchie />}
       {cowboy && <CappelloCowboy />}
