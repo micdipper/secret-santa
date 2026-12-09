@@ -416,6 +416,51 @@ describe("push_da_inviare (solo il sito, con la chiave segreta)", () => {
   });
 });
 
+describe("push_serve (il cron chiama il sito solo se c'è qualcosa da consegnare)", () => {
+  // il cron di Supabase gira come proprietario del database (admin), non come chiave di servizio
+  const serve = (di: string) => admin(`set giochi.ora_finta = '${di}'; select private.push_serve()`);
+  it("coda senza notifiche pronte per questo telefono: non serve chiamare il sito", () => {
+    const g = gruppoConMembri(2);
+    admin(`delete from public.push_subscriptions`); // i promemoria a orario di altri gruppi di prova non c'entrano
+    iscrivi(g.utenti[0]);
+    const di = orario(giorno(20), "12:00:00");
+    admin(`delete from private.push_coda`); // i file di test girano uno alla volta: si può svuotare tutta la coda
+    expect(serve(di)).toBe("f");
+  });
+  it("con una notifica pronta per un telefono iscritto: serve", () => {
+    const g = gruppoConMembri(2);
+    iscrivi(g.utenti[0]);
+    const di = orario(giorno(21), "12:00:00");
+    admin(`set giochi.ora_finta = '${di}'; select private.push_accoda('${g.utenti[0]}', 'novita', 'Serve${sale()}', 'c', '/')`);
+    expect(serve(di)).toBe("t");
+  });
+  it("dopo che push_da_inviare ha preso le notifiche, quella coda non serve più", () => {
+    const g = gruppoConMembri(2);
+    const t = sale();
+    iscrivi(g.utenti[0]);
+    const di = orario(giorno(22), "12:00:00");
+    admin(`delete from private.push_coda`);
+    admin(`set giochi.ora_finta = '${di}'; select private.push_accoda('${g.utenti[0]}', 'novita', 'Presa${t}', 'c', '/')`);
+    expect(serve(di)).toBe("t");
+    comeServizio(`set giochi.ora_finta = '${di}'; select count(*) from public.push_da_inviare(500)`);
+    expect(serve(di)).toBe("f");
+  });
+  it("una notifica troppo vecchia (oltre 12 ore) non fa partire la chiamata", () => {
+    const g = gruppoConMembri(2);
+    admin(`delete from public.push_subscriptions`);
+    iscrivi(g.utenti[0]);
+    admin(`delete from private.push_coda`);
+    admin(`set giochi.ora_finta = '${orario(giorno(23), "08:00:00")}'; select private.push_accoda('${g.utenti[0]}', 'novita', 'Vecchia${sale()}', 'c', '/')`);
+    expect(serve(orario(giorno(24), "12:00:00"))).toBe("f");
+  });
+  it("solo il cron (proprietario del database) può chiamarla: persone, visitatori e chiave di servizio no", () => {
+    const g = gruppoConMembri(2);
+    expect(come(g.utenti[0], `select private.push_serve()`).ok).toBe(false);
+    expect(come(null, `select private.push_serve()`).ok).toBe(false);
+    expect(comeServizio(`select private.push_serve()`).ok).toBe(false);
+  });
+});
+
 describe("pulizia", () => {
   it("quando un accesso sparisce (gruppo cancellato) spariscono iscrizioni, preferenze e coda", () => {
     const g = gruppoConMembri(2);

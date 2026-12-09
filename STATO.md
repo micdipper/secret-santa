@@ -3,6 +3,11 @@
 Aggiornato al 28/11/2026 (recupero dell'accesso, qui sotto). Prima, al 22/11/2026 (blocchi 1-5 dei giochi fatti = tutti e 5 i giochi + annuncio del vincitore; prossimo il blocco 6 = collaudo completo; in più le richieste di Marzia del 15/11 sera, qui sotto). Da leggere insieme a `CLAUDE.md` (brief e regole). Qui c'è solo **come stanno le cose oggi**: la cronologia completa delle giornate è nella storia di git (la versione lunga di questo file è nel commit `8fd57b6`).
 **Aggiornarlo a fine blocco** riscrivendo le voci che cambiano, senza aggiungere diari giornalieri.
 
+## 🔶 Sito in pausa su Vercel (9/12) — causa probabile: il cron delle notifiche
+- Il 9/12 alle 15:05 UTC Vercel ha messo in pausa il sito fino all'8/1 ("Fluid Active CPU", limite Hobby). Il cron `push-ogni-minuto` chiamava `/api/push` 1.440 volte al giorno dal 4/12 (~7.000 chiamate) con la coda quasi sempre vuota. Non è l'unica causa certa (controllare Vercel → Usage → Fluid Active CPU per percorso).
+- **Fatto**: cron fermato sul database vero (`cron.unschedule`); migrazione `20261209120000_push_controllo.sql` (`private.push_serve()`: prepara i promemoria e dice se c'è qualcosa da consegnare); `supabase/push-cron.sql` ora ogni 5 minuti con `where private.push_serve()` (il sito si sveglia solo se serve); `/api/push` carica `web-push` solo se ci sono notifiche; test in `tests/db/notifiche-push.test.ts`.
+- **Da fare dopo l'8/1**: incollare `supabase/push-cron.sql` (indirizzo di Production, `PUSH_SECRET` nuovo anche su Vercel). Fino ad allora nessuna notifica parte.
+
 ## 🔶 Notifiche sul telefono (richiesta di Marzia del 3/12) — pubblicate su `main` il 7/12, da accendere dopo il deploy
 - Piano e decisioni in `PIANO-NOTIFICHE.md` (Santa Chat, post, inizio/fine giochi, albero; silenzio 22-8; `web-push`; invio da pg_cron ogni minuto → `app/api/push`, con urgenza alta). Migrazioni `20261204120000_notifiche_push.sql` e `20261207120000_push_aggiornamento_sito.sql` APPLICATE al database vero (le giochi/calendario della prima sono superate da `20261204150000`, che arriva con il ramo dei giochi).
 - **Tasto nella pagina principale** (`TastoNotifiche`, in alto fino al tasto dell'audio, sempre visibile; vermiglio quando attive; se non si può dice il problema e «Come si risolve» porta alla pagina Notifiche); il tasto «Notifiche» in fondo resta per le impostazioni.
