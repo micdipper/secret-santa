@@ -1103,7 +1103,9 @@ export function Cucitura({ tipo, dimensione }: { tipo: number; dimensione: numbe
   const k = R / 43; // i motivi erano disegnati per il raggio 43: restano proporzionati
   const filo = FILO_CUCITURA;
   const tratto = { stroke: filo, strokeWidth: 1.5, vectorEffect: "non-scaling-stroke" as const, fill: "none", strokeLinecap: "round" as const };
-  const p = (a: number, r = R) => [50 + r * Math.cos(a), 50 + r * Math.sin(a)] as const;
+  // arrotondate: server e browser possono differire nell'ultima cifra di cos/sin e React segnalerebbe un errore di idratazione
+  const arrotonda = (n: number) => Math.round(n * 1000) / 1000;
+  const p = (a: number, r = R) => [arrotonda(50 + r * Math.cos(a)), arrotonda(50 + r * Math.sin(a))] as const;
   const gradi = (a: number) => (a * 180) / Math.PI;
   let segni: ReactNode = null;
   if (tipo === 1) {
