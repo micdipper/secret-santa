@@ -137,6 +137,13 @@ export function EditorPersonaggio({
 
   // Viso: per tutti. Gli orecchini hanno un solo tasto che passa da uno stato al successivo.
   const orecchini = look.orecchini ?? 0;
+  const interruttore = (campo: "girocollo" | "stellina", nome: string): Voce => ({
+    chiave: campo,
+    nome,
+    look: { ...look, accessori: [], [campo]: true },
+    scelta: !!look[campo],
+    onScegli: () => onCambia({ [campo]: !look[campo] }),
+  });
   const voceViso: Voce[] = [
     {
       chiave: "orecchini",
@@ -145,20 +152,8 @@ export function EditorPersonaggio({
       scelta: orecchini > 0,
       onScegli: () => onCambia({ orecchini: prossimoOrecchini(orecchini) }),
     },
-    {
-      chiave: "girocollo",
-      nome: "Girocollo",
-      look: { ...look, accessori: [], girocollo: true },
-      scelta: !!look.girocollo,
-      onScegli: () => onCambia({ girocollo: !look.girocollo }),
-    },
-    {
-      chiave: "stellina",
-      nome: "Stellina",
-      look: { ...look, accessori: [], stellina: true },
-      scelta: !!look.stellina,
-      onScegli: () => onCambia({ stellina: !look.stellina }),
-    },
+    interruttore("girocollo", "Girocollo"),
+    interruttore("stellina", "Stellina"),
   ];
 
   return (

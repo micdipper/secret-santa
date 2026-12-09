@@ -486,7 +486,7 @@ function Barba({ tipo, c }: { tipo: number; c: string }) {
 
 // Anelli alle orecchie: argentati, appesi al lobo. stato: 1 = a sinistra di chi guarda, 2 = a destra, 3 = tutti e due
 function Orecchini({ stato }: { stato: number }) {
-  const lati = [stato === 1 || stato === 3 ? 29.6 : null, stato === 2 || stato === 3 ? 70.4 : null].filter((x): x is number => x !== null);
+  const lati = [stato & 1 ? 29.6 : 0, stato & 2 ? 70.4 : 0].filter(Boolean);
   return (
     <g>
       {lati.map((x) => (
@@ -512,15 +512,15 @@ function Girocollo({ largo }: { largo: boolean }) {
 }
 
 // Stellina "da brufolo": cerotto giallo a cinque punte sulla guancia
+const STELLINA = "M" + Array.from({ length: 10 }, (_, i) => {
+  const r = i % 2 ? 1.5 : 3.4;
+  const a = (i / 10) * Math.PI * 2 - Math.PI / 2;
+  return `${(Math.cos(a) * r).toFixed(2)} ${(Math.sin(a) * r).toFixed(2)}`;
+}).join("L") + "Z";
 function Stellina() {
-  const punti = Array.from({ length: 10 }, (_, i) => {
-    const r = i % 2 ? 1.5 : 3.4;
-    const a = (i / 10) * Math.PI * 2 - Math.PI / 2;
-    return `${(Math.cos(a) * r).toFixed(2)} ${(Math.sin(a) * r).toFixed(2)}`;
-  });
   return (
     <g transform="translate(64.8 51.6) rotate(12)">
-      <path d={`M${punti.join("L")}Z`} fill="#ffd84a" stroke="#d9a516" strokeWidth=".5" strokeLinejoin="round" />
+      <path d={STELLINA} fill="#ffd84a" stroke="#d9a516" strokeWidth=".5" strokeLinejoin="round" />
       <circle cx="-.7" cy="-.8" r=".7" fill="#fff" opacity=".75" />
     </g>
   );
@@ -1024,7 +1024,7 @@ export function Avatar({ look, className, titolo }: { look: Look; className?: st
       <g className={classeCapelli} clipPath={taglio} filter={alone}>
         <Capelli stile={look.capelli} c={capelli} dietro={false} />
       </g>
-      {!!look.orecchini && <Orecchini stato={look.orecchini} />}
+      <Orecchini stato={look.orecchini ?? 0} />
       {brina && look.capelli !== 5 && <CristalliBrina />}
       {ha("paraorecchie") && <Paraorecchie />}
       {cowboy && <CappelloCowboy />}
