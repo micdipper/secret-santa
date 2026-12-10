@@ -2,6 +2,7 @@ import AlberoGira from "@/components/albero/albero-gira";
 import { pianiDa } from "@/lib/albero";
 import { ContoStella } from "@/components/conto-stella";
 import type { Stella } from "@/lib/stella";
+import { TastoNotifiche } from "@/components/notifiche";
 import { CardRegalo } from "@/components/card-regalo";
 import Link from "next/link";
 import { PallinaCheDondola } from "@/components/pallina-che-dondola";
@@ -135,7 +136,8 @@ export default async function PaginaGruppo({ params }: { params: Promise<{ id: s
   }
 
   return (
-    <main className="mx-auto flex w-full max-w-md flex-1 flex-col px-5 pb-16">
+    <main className="relative mx-auto flex w-full max-w-md flex-1 flex-col px-5 pb-16">
+      <TastoNotifiche groupId={id} />
       <KnitBand className="relative z-20 mt-[calc(env(safe-area-inset-top)+96px)]" />
       <header className="relative pt-8">
         {/* (in alto a destra c'è il tasto dell'audio, uguale in ogni schermata) */}
@@ -304,7 +306,7 @@ export default async function PaginaGruppo({ params }: { params: Promise<{ id: s
           {membri.map((m) =>
             m.user_id ? (
               <li key={m.id} className="flex-none">
-                <Link href={`/gruppo/${id}/bacheca/${m.id}`} className="flex w-16 flex-col items-center gap-2 text-center text-sm" aria-label={`Bacheca di ${m.display_name}`}>
+                <Link href={`/gruppo/${id}/bacheca/${m.id}`} prefetch={false} className="flex w-16 flex-col items-center gap-2 text-center text-sm" aria-label={`Bacheca di ${m.display_name}`}>
                   <ToppaAvatar look={look(m)} cliccabile totem={totemDi(m)} />
                   <span className="w-full truncate">{m.display_name.split(" ")[0]}</span>
                 </Link>

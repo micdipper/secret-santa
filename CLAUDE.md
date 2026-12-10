@@ -155,6 +155,7 @@ Obiettivo: **finito e online in 1-2 giorni**. Quando c'è da scegliere, vince se
 
 ## Regole di lavoro
 - **Novità del sito** (Marzia, 22/11): a ogni aggiornamento visibile si aggiunge una voce in cima a `lib/novita-sito.ts` (pop-up "Novità sotto l'albero", una volta per telefono). Tono semplice e simpatico, spiega il perché delle scelte senza dettagli tecnici. **Brevissime** (una riga per voce) e **solo le novità di quell'aggiornamento**, senza ripetere quelle già annunciate. **Il testo va sempre mandato a Marzia e confermato da lei prima della pubblicazione.**
+- **Avviso «il sito è stato aggiornato»** (Marzia, 7/12): a ogni pubblicazione NON si manda in automatico. A fine pubblicazione si **chiede a Marzia** se mandarlo (potrebbero essere solo bug corretti): se dice sì si lancia `select private.push_aggiornamento_sito();` (con una chiave se è il secondo dello stesso giorno), se dice no non si fa niente.
 - Procedere per fasi; a fine di ogni fase: commit, deploy su Vercel, verifica dal telefono.
 - Prima di scrivere codice per una fase, presentare un breve piano e aspettare l'ok.
 - Testare l'estrazione con utenti finti prima di usarla davvero.

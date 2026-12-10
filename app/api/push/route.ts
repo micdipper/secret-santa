@@ -3,8 +3,7 @@
 // Prende dal database le notifiche pronte (public.push_da_inviare, che sceglie anche i promemoria a orario),
 // le manda con Web Push (chiavi VAPID solo nelle impostazioni di Vercel) e toglie i telefoni spenti.
 import { createClient } from "@supabase/supabase-js";
-import webpush from "web-push";
-import { urlInterno } from "@/lib/push";
+import { OPZIONI_INVIO, urlInterno } from "@/lib/push";
 import { SUPABASE_URL } from "@/lib/supabase/config";
 
 export const dynamic = "force-dynamic";
@@ -22,12 +21,16 @@ export async function POST(richiesta: Request) {
   const pubblica = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
   const privata = process.env.VAPID_PRIVATE_KEY;
   if (!chiave || !pubblica || !privata) return new Response("Mancano le chiavi (SUPABASE_SECRET_KEY, VAPID)", { status: 500 });
-  webpush.setVapidDetails(process.env.VAPID_SUBJECT || "mailto:info@secretfanta.vercel.app", pubblica, privata);
 
   const supabase = createClient(SUPABASE_URL, chiave, { auth: { persistSession: false, autoRefreshToken: false } });
   const { data, error } = await supabase.rpc("push_da_inviare", { p_max: 200 });
   if (error) return Response.json({ errore: error.message }, { status: 500 });
   const righe = (data as Riga[] | null) ?? [];
+  if (righe.length === 0) return Response.json({ inviate: 0, fallite: 0, spente: 0 }); // niente da mandare: non carico web-push
+
+  // web-push si carica solo qui: a coda vuota la funzione costa pochissima CPU
+  const webpush = (await import("web-push")).default;
+  webpush.setVapidDetails(process.env.VAPID_SUBJECT || "mailto:info@secretfanta.vercel.app", pubblica, privata);
 
   const spente: string[] = [];
   let inviate = 0;
@@ -36,7 +39,7 @@ export async function POST(richiesta: Request) {
     righe.map(async (r) => {
       const payload = JSON.stringify({ titolo: r.titolo, corpo: r.corpo, url: urlInterno(r.url), tag: r.tag });
       try {
-        await webpush.sendNotification({ endpoint: r.endpoint, keys: { p256dh: r.p256dh, auth: r.auth } }, payload, { TTL: 60 * 60 * 12 });
+        await webpush.sendNotification({ endpoint: r.endpoint, keys: { p256dh: r.p256dh, auth: r.auth } }, payload, OPZIONI_INVIO);
         inviate++;
       } catch (e) {
         const stato = (e as { statusCode?: number }).statusCode;

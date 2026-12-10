@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { randomUUID } from "node:crypto";
 import { admin, come, comeServizio, destinatarioDi, giorno, gruppoConMembri, gruppoEstratto, orario, utenteDelMembro } from "./aiuti";
 
@@ -147,6 +147,45 @@ describe("Novità: i post", () => {
   });
 });
 
+describe("avviso «il sito è stato aggiornato»", () => {
+  const TESTO = "novita|Secret Santa|Il sito è stato aggiornato: ci sono novità da esplorare!|/";
+  const lancia = (chiave: string) => admin(`select private.push_aggiornamento_sito('${chiave}')`);
+  it("arriva a chi ha un telefono iscritto, non a chi non ne ha né a chi ha spento le Novità", () => {
+    const g = gruppoConMembri(4);
+    const [, u1, u2, u3] = g.utenti;
+    iscrivi(u1);
+    iscrivi(u2);
+    come(u2, `select public.salva_preferenze_push(true, false, true, true)`); // Novità spente
+    lancia(`t${sale()}`);
+    expect(coda(u1)).toBe(TESTO);
+    expect(coda(u2)).toBe("");
+    expect(coda(u3)).toBe(""); // nessun telefono iscritto
+  });
+  it("la stessa chiave non crea doppioni; una chiave nuova sì", () => {
+    const g = gruppoConMembri(2);
+    const u = g.utenti[1];
+    iscrivi(u);
+    const k = `t${sale()}`;
+    lancia(k);
+    lancia(k);
+    expect(nCoda(u)).toBe(1);
+    lancia(`${k}-sera`);
+    expect(nCoda(u)).toBe(2);
+  });
+  it("si può lanciare solo da chi gestisce il sito, non dal browser", () => {
+    const g = gruppoConMembri(2);
+    expect(come(g.utenti[1], `select private.push_aggiornamento_sito('x${sale()}')`).ok).toBe(false);
+  });
+  it("sostituisce la precedente sul telefono (stesso tag) e porta alla pagina iniziale", () => {
+    const g = gruppoConMembri(2);
+    const u = g.utenti[1];
+    iscrivi(u);
+    lancia(`t${sale()}`);
+    expect(admin(`select tag||'|'||url from private.push_coda where user_id='${u}'`)).toBe("aggiornamento-sito|/");
+  });
+});
+
+
 describe("ore di silenzio (22-8, ora italiana)", () => {
   const consegna = (ora: string) => {
     const g = gruppoConMembri(2);
@@ -175,16 +214,11 @@ describe("ore di silenzio (22-8, ora italiana)", () => {
 });
 
 describe("promemoria dei giochi", () => {
-  // il promemoria tace con i giochi in manutenzione: per queste prove sono aperti, poi si rimette com'era
-  const manutenzione = (v: number) => admin(`update private.impostazioni set valore = ${v} where chiave = 'giochi_manutenzione'`);
-  beforeAll(() => manutenzione(0));
-  afterAll(() => manutenzione(1));
   const gruppoGiochi = () => {
     const g = gruppoConMembri(3);
     const scambio = giorno(30);
     admin(`update public.groups set exchange_date = '${scambio}' where id='${g.gruppo}'`);
     for (const u of g.utenti) iscrivi(u);
-    // i 5 giochi già sul sito sono il 21-25 del calendario: il k-esimo cade (scambio − (5 − k))
     const giornoDi = (k: number) => admin(`select ('${scambio}'::date - ${5 - k})::text`);
     return { ...g, giornoDi };
   };
@@ -211,17 +245,17 @@ describe("promemoria dei giochi", () => {
     const membroC = admin(`select id from public.group_members where user_id='${c}'`);
     for (let t = 1; t <= 3; t++) {
       admin(`insert into public.game_runs (group_id, member_id, game, tentativo, seme, started_at, finished_at, score)
-             values ('${g.gruppo}', '${membroB}', 21, ${t}, 1, now(), now(), 5)`);
+             values ('${g.gruppo}', '${membroB}', 1, ${t}, 1, now(), now(), 5)`);
     }
     admin(`insert into public.game_runs (group_id, member_id, game, tentativo, seme, started_at, finished_at, score)
-           values ('${g.gruppo}', '${membroC}', 21, 1, 1, now(), now(), 5)`);
+           values ('${g.gruppo}', '${membroC}', 1, 1, 1, now(), now(), 5)`);
     admin(`set giochi.ora_finta = '${orario(g.giornoDi(1), "18:10:00")}'; select private.push_promemoria(); select private.push_promemoria()`);
     expect(corpi(a)).toBe("Ultime ore: il gioco chiude a mezzanotte e ti restano 3 tentativi");
     expect(corpi(b)).toBe("");
     expect(corpi(c)).toBe("Ultime ore: il gioco chiude a mezzanotte e ti restano 2 tentativi");
     // con un solo tentativo rimasto si dice al singolare
     admin(`insert into public.game_runs (group_id, member_id, game, tentativo, seme, started_at, finished_at, score)
-           values ('${g.gruppo}', '${membroC}', 21, 2, 1, now(), now(), 5)`);
+           values ('${g.gruppo}', '${membroC}', 1, 2, 1, now(), now(), 5)`);
     admin(`delete from private.push_coda where user_id='${c}'`);
     admin(`set giochi.ora_finta = '${orario(g.giornoDi(1), "18:20:00")}'; select private.push_promemoria()`);
     expect(corpi(c)).toBe("Ultime ore: il gioco chiude a mezzanotte e ti resta 1 tentativo");
@@ -379,6 +413,51 @@ describe("push_da_inviare (solo il sito, con la chiave segreta)", () => {
     iscrivi(g.utenti[0], `${t}b`);
     expect(comeServizio(`select public.push_togli_spente(array['${EP(`${t}a`)}'])`).out).toBe("1");
     expect(admin(`select count(*) from public.push_subscriptions where user_id='${g.utenti[0]}'`)).toBe("1");
+  });
+});
+
+describe("push_serve (il cron chiama il sito solo se c'è qualcosa da consegnare)", () => {
+  // il cron di Supabase gira come proprietario del database (admin), non come chiave di servizio
+  const serve = (di: string) => admin(`set giochi.ora_finta = '${di}'; select private.push_serve()`);
+  it("coda senza notifiche pronte per questo telefono: non serve chiamare il sito", () => {
+    const g = gruppoConMembri(2);
+    admin(`delete from public.push_subscriptions`); // i promemoria a orario di altri gruppi di prova non c'entrano
+    iscrivi(g.utenti[0]);
+    const di = orario(giorno(20), "12:00:00");
+    admin(`delete from private.push_coda`); // i file di test girano uno alla volta: si può svuotare tutta la coda
+    expect(serve(di)).toBe("f");
+  });
+  it("con una notifica pronta per un telefono iscritto: serve", () => {
+    const g = gruppoConMembri(2);
+    iscrivi(g.utenti[0]);
+    const di = orario(giorno(21), "12:00:00");
+    admin(`set giochi.ora_finta = '${di}'; select private.push_accoda('${g.utenti[0]}', 'novita', 'Serve${sale()}', 'c', '/')`);
+    expect(serve(di)).toBe("t");
+  });
+  it("dopo che push_da_inviare ha preso le notifiche, quella coda non serve più", () => {
+    const g = gruppoConMembri(2);
+    const t = sale();
+    iscrivi(g.utenti[0]);
+    const di = orario(giorno(22), "12:00:00");
+    admin(`delete from private.push_coda`);
+    admin(`set giochi.ora_finta = '${di}'; select private.push_accoda('${g.utenti[0]}', 'novita', 'Presa${t}', 'c', '/')`);
+    expect(serve(di)).toBe("t");
+    comeServizio(`set giochi.ora_finta = '${di}'; select count(*) from public.push_da_inviare(500)`);
+    expect(serve(di)).toBe("f");
+  });
+  it("una notifica troppo vecchia (oltre 12 ore) non fa partire la chiamata", () => {
+    const g = gruppoConMembri(2);
+    admin(`delete from public.push_subscriptions`);
+    iscrivi(g.utenti[0]);
+    admin(`delete from private.push_coda`);
+    admin(`set giochi.ora_finta = '${orario(giorno(23), "08:00:00")}'; select private.push_accoda('${g.utenti[0]}', 'novita', 'Vecchia${sale()}', 'c', '/')`);
+    expect(serve(orario(giorno(24), "12:00:00"))).toBe("f");
+  });
+  it("solo il cron (proprietario del database) può chiamarla: persone, visitatori e chiave di servizio no", () => {
+    const g = gruppoConMembri(2);
+    expect(come(g.utenti[0], `select private.push_serve()`).ok).toBe(false);
+    expect(come(null, `select private.push_serve()`).ok).toBe(false);
+    expect(comeServizio(`select private.push_serve()`).ok).toBe(false);
   });
 });
 

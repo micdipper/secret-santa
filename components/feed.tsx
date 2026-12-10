@@ -208,7 +208,7 @@ export function VoceFeed({
           <FrancobolloTotem profilo={voce.dati.profilo} immagine={totem[voce.dati.profilo]?.immagine} className="relative w-12 flex-none rotate-[4deg]" />
         )}
         {voce.tipo === "bacheca" && linkBacheca && (
-          <Link href={linkBacheca} aria-label={`Guarda la bacheca di ${p?.nome ?? ""}`} title="Guarda la bacheca" className="tasto-tondo cucitura cliccabile stoffa-chiara flex-none">
+          <Link href={linkBacheca} prefetch={false} aria-label={`Guarda la bacheca di ${p?.nome ?? ""}`} title="Guarda la bacheca" className="tasto-tondo cucitura cliccabile stoffa-chiara flex-none">
             {Icone.avanti}
           </Link>
         )}

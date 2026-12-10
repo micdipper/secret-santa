@@ -6,5 +6,6 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|sw.js|.*\\.(?:svg|png|jpg|jpeg|gif|webp|woff2)$).*)"],
+  // /api è escluso: le sue route (cron delle notifiche e lavoro notturno) si autenticano con una parola segreta, non con la sessione
+  matcher: ["/((?!api/|_next/static|_next/image|favicon.ico|sw.js|.*\\.(?:svg|png|jpg|jpeg|gif|webp|woff2)$).*)"],
 };

@@ -7,15 +7,17 @@ export type NotaSito = { versione: string; voci: { titolo: string; testo: string
 
 export const NOVITA_SITO: NotaSito[] = [
   {
-    // ⚠ BOZZA: il testo va confermato da Marzia prima di portare tutto su main. Volutamente poco esplicito: si scopre usandolo.
-    versione: "2026-12-05",
+    versione: "2026-12-10",
     voci: [
       { titolo: "Una piantina", testo: "C'è una piantina da annaffiare: provaci ogni giorno, meglio se insieme agli altri." },
       { titolo: "Nuovi giochi", testo: "Sono arrivati nuovi giochi da giocare." },
       { titolo: "Nuovi look", testo: "Il tuo personaggio ha nuovi tagli e nuovi accessori." },
-      { titolo: "Notifiche", testo: "Ora il sito ti può avvisare quando succede qualcosa." },
       { titolo: "E non solo", testo: "Qualche altra cosa da esplorare." },
     ],
+  },
+  {
+    versione: "2026-12-07",
+    voci: [{ titolo: "Notifiche", testo: "Tocca «Attiva notifiche» nella pagina del gruppo: ti avvisiamo di messaggi, novità e giochi." }],
   },
   {
     versione: "2026-11-28",
