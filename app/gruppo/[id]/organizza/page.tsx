@@ -1,6 +1,7 @@
 "use client";
 
 import { AvvisoDataVicina, dataTroppoVicina } from "@/components/avviso-data";
+import { GIORNI_MINIMI_GIOCHI, NUMERO_GIOCHI } from "@/lib/giochi/avvento";
 import { ProponiGiorni } from "@/components/disponibilita";
 import { RiquadroEsclusioni, type Esclusione } from "@/components/esclusioni";
 import { RifaiEstrazione } from "@/components/rifai-estrazione";
@@ -18,7 +19,7 @@ import {
   TestataInterna,
   TitoloRiquadro,
 } from "@/components/ui";
-import { dataBreve, giornoPrima, giorniMancanti } from "@/lib/date";
+import { giorniMancanti } from "@/lib/date";
 import { clientSoloBrowser } from "@/lib/supabase/client";
 
 type Gruppo = {
@@ -53,6 +54,7 @@ function Organizza() {
 
   const [mioId, setMioId] = useState<string | null>(null);
   const [gruppo, setGruppo] = useState<Gruppo | null>(null);
+  const [dataBloccata, setDataBloccata] = useState(false); // dal primo giorno di gioco (data_bloccata nel database)
   const [membri, setMembri] = useState<Membro[]>([]);
   const [coppie, setCoppie] = useState<Esclusione[]>([]);
   const [profili, setProfili] = useState<{ user_id: string; look: unknown }[]>(
@@ -72,7 +74,7 @@ function Organizza() {
   const [avvisoData, setAvvisoData] = useState(false);
 
   const carica = useCallback(async () => {
-    const [{ data: s }, { data: g }, { data: m }, { data: c }] =
+    const [{ data: s }, { data: g }, { data: m }, { data: c }, { data: blocco }] =
       await Promise.all([
         supabase.auth.getSession(),
         supabase
@@ -91,7 +93,9 @@ function Organizza() {
           .from("exclusions")
           .select("member_a, member_b, reason")
           .eq("group_id", id),
+        supabase.rpc("data_bloccata", { p_group: id }),
       ]);
+    setDataBloccata(blocco === true);
     setMioId(s.session?.user.id ?? null);
     const gr = g as Gruppo | null;
     const persone = (m as Membro[]) ?? [];
@@ -130,16 +134,15 @@ function Organizza() {
     );
 
   const modificabile = gruppo.status === "aperto";
-  // Calendario dei giochi: servono almeno 6 giorni; da 5 giorni prima la data non si tocca più
+  // Calendario dei giochi: per averli tutti servono almeno 26 giorni (con meno se ne perdono alcuni); dal primo giorno di gioco la data non si tocca più (lo dice il database: `data_bloccata`)
   const giorniAlloScambio = giorniMancanti(gruppo.exchange_date);
-  const dataBloccata = gruppo.giochi_attivi && giorniAlloScambio !== null && giorniAlloScambio <= 5;
   const notaGiochi = !gruppo.exchange_date
-    ? "Con una data lontana almeno 6 giorni partono anche i mini giochi dell'avvento."
+    ? `Con una data lontana almeno ${GIORNI_MINIMI_GIOCHI} giorni (da oggi) ci sono tutti i ${NUMERO_GIOCHI} mini giochi dell'avvento.`
     : dataBloccata
-      ? "La data è bloccata: i giochi stanno per iniziare."
-      : gruppo.giochi_attivi
-        ? `Dal ${dataBreve(giornoPrima(gruppo.exchange_date, 5))} la data si blocca: iniziano i giochi.`
-        : "Mancano meno di 6 giorni: niente giochi per questo gruppo.";
+      ? "La data è bloccata: i giochi sono iniziati."
+      : giorniAlloScambio !== null && giorniAlloScambio < GIORNI_MINIMI_GIOCHI
+        ? `Mancano meno di ${GIORNI_MINIMI_GIOCHI} giorni: perdete alcuni mini giochi. Dal primo giorno di gioco la data si blocca.`
+        : "Dal primo giorno di gioco la data si blocca.";
   const mancanti = membri.filter((m) => !m.user_id);
   const puoEstrarre =
     modificabile && mancanti.length === 0 && membri.length >= 3;

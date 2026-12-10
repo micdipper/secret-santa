@@ -159,13 +159,13 @@ test.describe("quando il sito è pieno", () => {
 test.describe("data dello scambio troppo vicina (niente mini giochi)", () => {
   const traGiorni = (n: number) => new Date(Date.now() + n * 86_400_000).toLocaleDateString("en-CA", { timeZone: "Europe/Rome" });
 
-  test("con meno di 6 giorni compare l'avviso e non si crea niente finché non si conferma", async ({ page }) => {
+  test("con meno di 26 giorni compare l'avviso e non si crea niente finché non si conferma", async ({ page }) => {
     const c = await simulaSupabase(page, { rpc: { posti_sito: POSTI_OK } });
     await page.goto("/nuovo");
     await compila(page);
     await page.getByLabel("Giorno dello scambio").fill(traGiorni(3));
     await crea(page);
-    await expect(page.getByText("Con questa data niente mini giochi")).toBeVisible();
+    await expect(page.getByText(/Con questa data perdete \d+ giochi/)).toBeVisible();
     await expect(page.getByRole("button", { name: "Scegli un altro giorno" })).toBeVisible();
     senzaRete(c);
   });
@@ -176,16 +176,16 @@ test.describe("data dello scambio troppo vicina (niente mini giochi)", () => {
     await page.getByLabel("Giorno dello scambio").fill(traGiorni(3));
     await crea(page);
     await page.getByRole("button", { name: "Scegli un altro giorno" }).click();
-    await expect(page.getByText("Con questa data niente mini giochi")).toHaveCount(0);
+    await expect(page.getByText(/Con questa data perdete \d+ giochi/)).toHaveCount(0);
     await expect(page.getByLabel("Giorno dello scambio")).toBeFocused();
   });
-  test("con 6 giorni o più non compare nessun avviso", async ({ page }) => {
+  test("con 26 giorni o più non compare nessun avviso", async ({ page }) => {
     await simulaSupabase(page, { rpc: { posti_sito: POSTI_OK }, accesso: SESSIONE_OK });
     await page.goto("/nuovo");
     await compila(page);
-    await page.getByLabel("Giorno dello scambio").fill(traGiorni(6));
+    await page.getByLabel("Giorno dello scambio").fill(traGiorni(26));
     await crea(page);
-    await expect(page.getByText("Con questa data niente mini giochi")).toHaveCount(0);
+    await expect(page.getByText(/Con questa data perdete \d+ giochi/)).toHaveCount(0);
   });
   test("'Confermo questa data' crea il gruppo con quella data", async ({ page }) => {
     const data = traGiorni(3);

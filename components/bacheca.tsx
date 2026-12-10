@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CATALOGO, toppaPersonalizzata, trovaToppa, type ContenutoPersonalizzato, type RigaPersonalizzata, type TipoToppa, type Toppa } from "@/components/toppe";
+import { NASCONDI_SCROLL } from "@/components/albero/scelte-regalo";
+import { PopUp } from "@/components/pop-up";
 import { Cassettiera, PillolaNome, mescola, oggettoDaToppa, type ContenutoCassetto } from "@/components/cassettiera";
 import { EditorParola, EditorSimbolo } from "@/components/editor-toppe";
 import { AnimatePresence, motion } from "framer-motion";
@@ -126,6 +128,40 @@ export function Bacheca({
       return nuove;
     });
   }
+
+  // i miei doni (servono a sapere se posso creare un simbolo e una parola in più); in sala prove tutti
+  const [premi, setPremi] = useState<string[]>(prova ? ["simbolo_extra", "parola_extra"] : []);
+  useEffect(() => {
+    if (prova || !modificabile) return;
+    supabase.rpc("my_unlocked_accessories").then(({ data }) => setPremi((data as string[] | null) ?? []));
+  }, [prova, modificabile, supabase]);
+
+  // le lettere dell'albero che ho tenuto: stanno sul piano della cassettiera, tocco = scelgo quale leggere
+  const [lettere, setLettere] = useState<{ id: string; testo: string; da: string | null }[]>(
+    prova
+      ? Array.from({ length: 14 }, (_, i) => ({ id: `p${i}`, testo: "Buon Natale, che sia dolce!", da: i % 4 === 3 ? null : ["Giulia", "Marco", "Chiara"][i % 3] }))
+      : [],
+  );
+  const [lettereAperte, setLettereAperte] = useState(false);
+  // quante lettere ha già «aperto» l'utente (ricordato nel telefono): il lampeggio oro c'è solo per quelle nuove
+  const chiaveViste = `lettere-viste:${groupId}`;
+  const [lettereViste, setLettereViste] = useState(0);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- memoria del telefono (solo nel browser)
+    setLettereViste(Number(localStorage.getItem(chiaveViste)) || 0);
+  }, [chiaveViste]);
+  function apriLettere() {
+    try {
+      localStorage.setItem(chiaveViste, String(lettere.length));
+    } catch {}
+    setLettereViste(lettere.length);
+    setLettereAperte(true);
+  }
+  const [lettera, setLettera] = useState<{ id: string; testo: string; da: string | null } | null>(null);
+  useEffect(() => {
+    if (prova || !modificabile) return;
+    supabase.rpc("mie_lettere_tenute", { p_group: groupId }).then(({ data }) => setLettere((data as typeof lettere | null) ?? []));
+  }, [prova, modificabile, supabase, groupId]);
 
   // la MIA toppa (un simbolo e una parola creati da me)
   const [editor, setEditor] = useState<{ tipo: "simbolo" | "parola"; id: string; contenuto: ContenutoPersonalizzato; esiste: boolean } | null>(null);
@@ -435,12 +471,15 @@ export function Bacheca({
     };
   }
 
-  // in cima ai cassetti Simboli e Parole: crea (o cambia) la tua toppa
+  // in cima ai cassetti Simboli e Parole: crea (o cambia) la tua toppa. Di base una per tipo; chi ha ricevuto il dono
+  // "un simbolo / una parola in più" ne può avere due.
   function azioneMia(tipo: "simbolo" | "parola") {
-    const m = mie.find((x) => x.r.tipo === tipo);
     const parola = tipo === "parola";
-    return (
+    const mieTipo = mie.filter((x) => x.r.tipo === tipo);
+    const max = 1 + (premi.includes(parola ? "parola_extra" : "simbolo_extra") ? 1 : 0);
+    const pillola = (testo: string, chiave: string, m?: (typeof mie)[number]) => (
       <button
+        key={chiave}
         type="button"
         className="cucitura cliccabile stoffa-chiara relative flex h-11 items-center rounded-full px-4 font-titolo text-sm text-abete"
         onClick={() => {
@@ -453,8 +492,14 @@ export function Bacheca({
           });
         }}
       >
-        <span className="pt-0.5">{m ? (parola ? "Cambia la tua parola" : "Cambia il tuo simbolo") : parola ? "+ La tua parola" : "+ Il tuo simbolo"}</span>
+        <span className="pt-0.5">{testo}</span>
       </button>
+    );
+    return (
+      <div className="flex flex-wrap gap-2">
+        {mieTipo.map((m, i) => pillola(mieTipo.length > 1 ? `Cambia ${parola ? "parola" : "simbolo"} ${i + 1}` : parola ? "Cambia la tua parola" : "Cambia il tuo simbolo", m.r.id, m))}
+        {mieTipo.length < max && pillola(mieTipo.length ? (parola ? "+ Un'altra parola" : "+ Un altro simbolo") : parola ? "+ La tua parola" : "+ Il tuo simbolo", "nuova")}
+      </div>
     );
   }
 
@@ -617,6 +662,9 @@ export function Bacheca({
                 contenuto={{ simbolo: cassetto("simbolo"), parola: cassetto("parola"), palette: cassetto("palette") }}
                 azioni={{ simbolo: azioneMia("simbolo"), parola: azioneMia("parola") }}
                 onScopri={scopri}
+                lettere={lettere.length}
+                lettereNuove={lettere.length > lettereViste}
+                onLettere={apriLettere}
                 onPrendi={(o) => {
                   suoni.toppa();
                   const t = toppaDi(o.id);
@@ -745,9 +793,34 @@ export function Bacheca({
           )}
         </>
       )}
+
+      <PopUp aperto={lettereAperte} etichetta="titolo-lettere-bacheca">
+        {lettera ? (
+          <>
+            <h2 id="titolo-lettere-bacheca" className="font-titolo text-2xl leading-tight text-abete">Una lettera per te</h2>
+            <p className="mt-3 rounded-2xl bg-white/50 p-4 text-[16px] leading-snug text-inchiostro">{lettera.testo}</p>
+            <p className="mt-2 text-[14px] text-inchiostro/65">{lettera.da ? `Da ${lettera.da}.` : "Non è firmata."}</p>
+            <Tasto className="mt-4" onClick={() => setLettera(null)}>Torna alle lettere</Tasto>
+          </>
+        ) : (
+          <>
+            <h2 id="titolo-lettere-bacheca" className="font-titolo text-2xl leading-tight text-abete">Le tue lettere</h2>
+            <p className="mt-2 text-[16px] text-inchiostro/80">Tocca quella che vuoi leggere.</p>
+            <ul className={`sfuma-v -mx-6 mt-2 flex max-h-[50dvh] flex-col gap-3 overflow-y-auto px-6 pt-5 pb-9 ${NASCONDI_SCROLL}`}>
+              {lettere.map((l, i) => (
+                <li key={l.id}>
+                  <button type="button" onClick={() => setLettera(l)} className="cliccabile stoffa-chiara flex min-h-14 w-full items-center gap-3 rounded-full px-5 text-left font-titolo text-[18px]">
+                    <span className="truncate">{l.da ? `Da ${l.da}` : `Lettera ${i + 1}`}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+            <Tasto className="mt-4" onClick={() => setLettereAperte(false)}>Ho finito</Tasto>
+          </>
+        )}
+      </PopUp>
     </div>
   );
-
 }
 
 // ---------- strato del ricamo a punto croce ----------
