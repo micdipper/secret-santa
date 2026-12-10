@@ -294,7 +294,7 @@ export default async function PaginaGruppo({ params }: { params: Promise<{ id: s
           {membri.map((m) =>
             m.user_id ? (
               <li key={m.id} className="flex-none">
-                <Link href={`/gruppo/${id}/bacheca/${m.id}`} className="flex w-16 flex-col items-center gap-2 text-center text-sm" aria-label={`Bacheca di ${m.display_name}`}>
+                <Link href={`/gruppo/${id}/bacheca/${m.id}`} prefetch={false} className="flex w-16 flex-col items-center gap-2 text-center text-sm" aria-label={`Bacheca di ${m.display_name}`}>
                   <ToppaAvatar look={look(m)} cliccabile totem={totemDi(m)} />
                   <span className="w-full truncate">{m.display_name.split(" ")[0]}</span>
                 </Link>
