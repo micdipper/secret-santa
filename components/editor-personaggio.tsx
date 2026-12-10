@@ -59,7 +59,7 @@ const NOME_BREVE: Record<string, string> = {
   detective: "Detective",
 };
 
-type Voce = { chiave: string; nome: string; look: Look; scelta: boolean; dono?: boolean; onScegli: () => void };
+type Voce = { chiave: string; nome: string; look: Look; scelta: boolean; dono?: boolean; spento?: boolean; onScegli: () => void };
 
 export function EditorPersonaggio({
   look,
@@ -152,7 +152,8 @@ export function EditorPersonaggio({
       scelta: orecchini > 0,
       onScegli: () => onCambia({ orecchini: prossimoOrecchini(orecchini) }),
     },
-    interruttore("girocollo", "Girocollo"),
+    // il lupetto copre il collo: col lupetto il girocollo non si può mettere (la scelta resta salvata e torna senza lupetto)
+    { ...interruttore("girocollo", "Girocollo"), spento: portaLupetto, scelta: !!look.girocollo && !portaLupetto },
     interruttore("stellina", "Stellina"),
   ];
 
@@ -344,8 +345,9 @@ function Griglia({ voci }: { voci: Voce[] }) {
           key={v.chiave}
           type="button"
           aria-pressed={v.scelta}
+          disabled={v.spento}
           onClick={v.onScegli}
-          className={`cliccabile stoffa-chiara relative flex flex-col items-center gap-1 rounded-[20px] py-2 ${v.scelta ? "outline-3 outline-offset-2 outline-vermiglio" : ""}`}
+          className={`cliccabile stoffa-chiara relative flex flex-col items-center gap-1 rounded-[20px] py-2 disabled:opacity-40 ${v.scelta ? "outline-3 outline-offset-2 outline-vermiglio" : ""}`}
         >
           {v.dono && <SimboloDono />}
           <span className="toppa size-14 overflow-hidden">

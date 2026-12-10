@@ -12,6 +12,7 @@ export const NOVITA_SITO: NotaSito[] = [
     voci: [
       { titolo: "Una piantina", testo: "C'è una piantina da annaffiare: provaci ogni giorno, meglio se insieme agli altri." },
       { titolo: "Nuovi giochi", testo: "Sono arrivati nuovi giochi da giocare." },
+      { titolo: "Nuovi look", testo: "Il tuo personaggio ha nuovi tagli, accessori e un maglione di Natale." },
       { titolo: "Notifiche", testo: "Ora il sito ti può avvisare quando succede qualcosa." },
       { titolo: "E non solo", testo: "Qualche altra cosa da esplorare." },
     ],

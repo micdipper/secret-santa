@@ -1,6 +1,7 @@
 // Avatar originale a mezzobusto, stile feltro, disegnato da noi in SVG.
 import type { ReactNode } from "react";
 import { BadgeTotem } from "@/components/totem";
+import { Capelli } from "@/components/avatar-capelli";
 import type { StileCard } from "@/components/card-regalo";
 import type { Profilo } from "@/lib/totem";
 
@@ -210,246 +211,6 @@ function scurisci(hex: string, f = 0.78) {
   return `rgb(${r},${g},${b})`;
 }
 
-function Capelli({ stile, c, dietro }: { stile: number; c: string; dietro: boolean }) {
-  // "dietro" = la parte che sta dietro la testa
-  switch (stile) {
-    case 0: // corti
-      return dietro ? null : <path d="M30 40c0-14 9-22 20-22s20 8 20 22c-4-6-9-9-14-9-3 3-9 5-16 4-4 0-7 2-10 5z" fill={c} />;
-    case 1: // caschetto
-      return dietro ? (
-        <path d="M27 42c0-16 10-24 23-24s23 8 23 24v16c0 3-3 5-6 5H33c-3 0-6-2-6-5z" fill={c} />
-      ) : (
-        <path d="M29 42c0-14 9-22 21-22s21 8 21 22c-8-1-15-4-19-9-4 5-12 8-23 9z" fill={c} />
-      );
-    case 2: // lunghi
-      return dietro ? (
-        <path d="M26 42c0-16 11-24 24-24s24 8 24 24v30c0 3-3 4-6 4H32c-3 0-6-1-6-4z" fill={c} />
-      ) : (
-        <path d="M29 44c0-15 9-24 21-24s21 9 21 24c-3-9-10-14-21-14S32 35 29 44z" fill={c} />
-      );
-    case 3: // chignon
-      return dietro ? (
-        <circle cx="50" cy="16" r="9" fill={c} />
-      ) : (
-        <path d="M30 41c0-13 9-21 20-21s20 8 20 21c-5-7-12-10-20-10s-15 3-20 10z" fill={c} />
-      );
-    case 4: // ricci
-      return (
-        <g fill={c}>
-          {(dietro
-            ? [[30, 46], [70, 46], [28, 56], [72, 56]]
-            : [[34, 30], [42, 24], [50, 22], [58, 24], [66, 30], [30, 38], [70, 38]]
-          ).map(([x, y], i) => (
-            <circle key={i} cx={x} cy={y} r={dietro ? 7 : 8} />
-          ))}
-        </g>
-      );
-    case 5: // pelato (era "rasati"): niente capelli, solo un riflesso di luce sulla testa
-      return dietro ? null : <ellipse cx="42" cy="27" rx="6" ry="3" transform="rotate(-25 42 27)" fill="#fff" opacity=".35" />;
-    case 6: // cresta
-      return dietro ? null : (
-        <g fill={c}>
-          <path d="M31 40c1-12 9-19 19-19s18 7 19 19c-6-4-12-6-19-6s-13 2-19 6z" opacity=".45" />
-          <path d="M43 32l-1-14 5 7 2-15 4 13 4-11 1 14 4-6-2 14c-5-3-12-4-17-2z" />
-        </g>
-      );
-    case 7: // afro
-      return dietro ? (
-        <circle cx="50" cy="36" r="29" fill={c} />
-      ) : (
-        <path d="M30 43c0-14 9-22 20-22s20 8 20 22c-5-6-12-9-20-9s-15 3-20 9z" fill={c} />
-      );
-    case 8: // ciuffo
-      return dietro ? null : (
-        <path d="M30 43c-2-14 5-25 18-27 9-2 16 1 21-5 4 7 2 15-4 19 3 3 5 7 5 13-6-7-13-10-21-10-8 0-14 3-19 10z" fill={c} />
-      );
-    case 9: // codini
-      return dietro ? (
-        <g fill={c}>
-          <ellipse cx="22" cy="54" rx="7" ry="12" transform="rotate(18 22 54)" />
-          <ellipse cx="78" cy="54" rx="7" ry="12" transform="rotate(-18 78 54)" />
-          <circle cx="27" cy="43" r="3" fill="#e5481e" />
-          <circle cx="73" cy="43" r="3" fill="#e5481e" />
-        </g>
-      ) : (
-        <path d="M30 41c0-13 9-21 20-21s20 8 20 21c-4-5-9-8-14-8l-6 4-6-4c-5 0-10 3-14 8z" fill={c} />
-      );
-    case 10: // treccia
-      return dietro ? (
-        <g fill={c}>
-          <path d="M27 44c0-16 10-25 23-25s23 9 23 25v6H27z" />
-          {[52, 60, 68, 76, 84].map((y, i) => (
-            <ellipse key={y} cx={68 - i * 0.5} cy={y} rx="6" ry="5" />
-          ))}
-        </g>
-      ) : (
-        <path d="M29 44c0-15 9-24 21-24s21 9 21 24c-6-8-16-12-30-10-5 2-9 5-12 10z" fill={c} />
-      );
-    case 11: // spettinati
-      return dietro ? null : (
-        <path d="M30 42l-3-12 8 2-1-11 8 5 4-10 5 9 6-8 2 10 8-5-2 10 8-1-3 11c-5-8-12-11-20-11s-15 3-20 11z" fill={c} />
-      );
-    case 13: // Esplosione (premio del gioco 2): mullet spettinato, frangetta corta e dritta, punte in alto, ciocche lisce lunghe ai lati
-      return dietro ? (
-        <g>
-          {/* punte spettinate che spuntano dietro la testa (ondeggiano appena) */}
-          <path className="esplosione" d="M29 36L20 27l10 1-4-12 10 7 1-14 7 11 5-14 4 14 7-12 1 14 9-8-3 12 10-2-8 10z" fill={c} />
-          {/* massa dietro le spalle */}
-          <path d="M28 42c0-14 10-22 22-22s22 8 22 22v20H28z" fill={c} />
-        </g>
-      ) : (
-        <g fill={c}>
-          {/* calotta con la frangetta corta, dritta e sfilata */}
-          <path d="M29 41c0-14 9-22 21-22s21 8 21 22l-2-4-3 1.4-2.6-1.8-2.6 1.6-2.8-1.7-2.8 1.6-2.8-1.6-2.8 1.6-2.8-1.6-2.8 1.7-2.6-1.6-2.6 1.8L31 37z" />
-          {/* radici più scure */}
-          <path d="M33 30c4-6 10-9 17-9s13 3 17 9c-5-3-11-4-17-4s-12 1-17 4z" fill="#000" opacity=".18" />
-          {/* ciocche lunghe e lisce ai lati del viso, punte sfilate */}
-          <path d="M29 38c-3 6-4 16-4 28l-1 30 3-4 2 5 2-6 2 4 1-28c0-10 1-19 2-26z" />
-          <path d="M71 38c3 6 4 16 4 28l1 30-3-4-2 5-2-6-2 4-1-28c0-10-1-19-2-26z" />
-        </g>
-      );
-    case 14: // riga in mezzo, a tendina: corta e mossa, volume sopra, ciocche fino alle tempie che si aprono sopra le orecchie
-      return dietro ? (
-        <path d="M28 42c-1-13 9-24 22-24s23 11 22 24l-1 6H29z" fill={c} />
-      ) : (
-        <g>
-          <path
-            d="M50 25C45 23 39 26 36 32C34 36 34 40 35 44C32 45 29 47 25.5 46.5C27.5 44.5 27.5 42 27 40C24 34 25 25 31 20C36 15 43 14 50 16C57 14 64 15 69 20C75 25 76 34 73 40C72.5 42 72.5 44.5 74.5 46.5C71 47 68 45 65 44C66 40 66 36 64 32C61 26 55 23 50 25Z"
-            fill={c}
-          />
-          {/* la riga e le onde (filo più scuro) */}
-          <path d="M50 17c-.6 3-.6 5.5 0 8M44 18c-5 2-9 7-10 13M56 18c5 2 9 7 10 13M37 22c-4 4-6 9-6 15M63 22c4 4 6 9 6 15" fill="none" stroke="#000" strokeOpacity=".2" strokeWidth="1.1" strokeLinecap="round" />
-        </g>
-      );
-    case 16: // Mullet riccio (maschile): riccioli sopra con la frangia, ai lati corti, dietro la nuca più lunga
-      return dietro ? (
-        <g fill={c}>
-          <path d="M28 44c0-14 10-24 22-24s22 10 22 24v14H28z" />
-          {[[29, 56, 6], [71, 56, 6], [32, 64, 5.5], [68, 64, 5.5], [40, 67, 5], [50, 68, 5], [60, 67, 5]].map(([x, y, r]) => (
-            <circle key={`${x}${y}`} cx={x} cy={y} r={r} />
-          ))}
-        </g>
-      ) : (
-        <g fill={c}>
-          <path d="M29 43c0-13 9-21 21-21s21 8 21 21c-3-5-7-8-12-9-6 4-14 4-18 0-5 1-9 4-12 9z" />
-          {[[33, 33, 5.5], [40, 26, 6.5], [49, 23, 6.5], [58, 25, 6.5], [66, 32, 5.5], [30, 40, 4.5], [70, 40, 4.5], [38, 36, 4], [47, 34.5, 4], [56, 35, 4], [63, 37, 4]].map(([x, y, r]) => (
-            <circle key={`${x}${y}`} cx={x} cy={y} r={r} />
-          ))}
-        </g>
-      );
-    case 17: // Onde a tendina (maschile): riga in mezzo, due tende mosse fino a metà orecchio
-      return dietro ? (
-        <path d="M27 44c0-15 10-25 23-25s23 10 23 25v14c0 3-3 5-6 3-3-2-5-6-5-10H38c0 4-2 8-5 10-3 2-6 0-6-3z" fill={c} />
-      ) : (
-        <g>
-          <path d="M50 22C41 21 32 27 29.5 38C28 44 29 49 31 54C33 49 33.5 46 35 43C38 36 44 31 50 30Z" fill={c} />
-          <path d="M50 22C59 21 68 27 70.5 38C72 44 71 49 69 54C67 49 66.5 46 65 43C62 36 56 31 50 30Z" fill={c} />
-          <path d="M44 25c-5 2-8 6-9 11M56 25c5 2 8 6 9 11M38 32c-2 3-3 6-3 9M62 32c2 3 3 6 3 9" fill="none" stroke="#000" strokeOpacity=".18" strokeWidth="1" strokeLinecap="round" />
-        </g>
-      );
-    case 18: // Man bun (maschile): capelli raccolti in cima in uno chignon con l'elastico
-      return dietro ? (
-        <g fill={c}>
-          <circle cx="50" cy="15" r="8.5" />
-          <circle cx="47.6" cy="13" r="2.4" fill="#000" opacity=".15" />
-        </g>
-      ) : (
-        <g>
-          <path d="M29.5 42c0-13 8-21 20.5-21s20.5 8 20.5 21c-3-6-7-10-12-12-5-1-9-1-16 0-6 2-10 6-13 12z" fill={c} />
-          <path d="M42 22.4c5.4 1.6 10.6 1.6 16 0" fill="none" stroke="#e5481e" strokeWidth="2.2" strokeLinecap="round" />
-        </g>
-      );
-    case 19: // Frangia dritta (maschile): frangia a scodella, dritta sulla fronte, copre le tempie
-      return dietro ? (
-        <path d="M27 46c0-15 10-26 23-26s23 11 23 26v6H27z" fill={c} />
-      ) : (
-        <path d="M29 47C26 31 36 20 50 20S74 31 71 47L68.5 47c0-4-.5-7-1.5-8.5C60 40 40 40 33 38.5 32 40 31.5 43 31.5 47z" fill={c} />
-      );
-    case 20: // Sfumato (maschile): ai lati cortissimo che sfuma, sopra corto e voluminoso
-      return dietro ? null : (
-        <g fill={c}>
-          <path d="M32 37C30 25 38 17 50 17s20 8 18 20c-2-3-5-6-9-7-6-2-12-2-18 0-4 1-7 4-9 7z" />
-          <path d="M30 45c-.6-4 0-8 2-12l1.2 2.4c-1 3-1.2 6-.6 9.6zM70 45c.6-4 0-8-2-12l-1.2 2.4c1 3 1.2 6 .6 9.6z" opacity=".45" />
-          <path d="M40 20c3-2 8-3 12-2.4" fill="none" stroke="#fff" strokeOpacity=".2" strokeWidth="1.2" strokeLinecap="round" />
-        </g>
-      );
-    case 21: // Pixie riccio (femminile): riccioli corti, frangetta mossa di lato e ciocche davanti alle orecchie
-      return dietro ? (
-        <g fill={c}>
-          {[[31, 54, 4.2], [69, 54, 4.2], [36, 58, 3.5], [64, 58, 3.5]].map(([x, y, r]) => (
-            <circle key={`${x}${y}`} cx={x} cy={y} r={r} />
-          ))}
-        </g>
-      ) : (
-        <g fill={c}>
-          <path d="M30 44c-1-13 8-22 20-22s21 9 20 22c-3-4-6-7-9-8-5 3-10 4-16 3-4 1-8 3-10 5z" />
-          {[[34, 30, 5], [41, 24, 5.5], [50, 22, 5.5], [59, 24, 5.5], [67, 30, 5], [30, 40, 4.5], [70, 39, 4.5], [38, 36, 4], [46, 35, 4], [54, 34, 4], [62, 35, 4], [30.5, 51, 3], [69.5, 51, 3]].map(([x, y, r]) => (
-            <circle key={`${x}${y}`} cx={x} cy={y} r={r} />
-          ))}
-        </g>
-      );
-    case 22: // Shag a tendina (femminile): sfilato lungo fino alle spalle, frangia a tendina con la riga in mezzo
-      return dietro ? (
-        <path d="M25 44c0-16 11-26 25-26s25 10 25 26c0 12 2 22 5 32l-5-3-2 5-3-5-3 4-3-4H40l-3 4-3-4-3 5-2-5-5 3c3-10 5-20 5-32z" fill={c} />
-      ) : (
-        <g>
-          <path d="M50 20C40 19 30 25 28.5 38C27.5 44 28 50 29.5 56C32 52 34 47 36.5 42C40 36 45 32 50 31Z" fill={c} />
-          <path d="M50 20C60 19 70 25 71.5 38C72.5 44 72 50 70.5 56C68 52 66 47 63.5 42C60 36 55 32 50 31Z" fill={c} />
-          <path d="M45 22c-6 2-10 7-11 14M55 22c6 2 10 7 11 14M31 44c-1 4-1 7-1 10M69 44c1 4 1 7 1 10" fill="none" stroke="#fff" strokeOpacity=".18" strokeWidth="1" strokeLinecap="round" />
-        </g>
-      );
-    case 23: // Lob a onde (femminile): lungo fino alle spalle, ondulato, riga di lato
-      return dietro ? (
-        <path d="M26 44c0-16 10-26 24-26s24 10 24 26c0 8 1 16 4 22 1 3 0 6-4 6l-3-2-2 4-3-3-3 3-2-3H40l-2 3-3-3-3 3-2-4-3 2c-4 0-5-3-4-6 3-6 4-14 4-22z" fill={c} />
-      ) : (
-        <g>
-          <path d="M29 48C26 31 35 19 50 19C64 19 73 29 71 48C69 40 66 35 60 31C52 36 40 36 33 40C31 43 30 45 29 48Z" fill={c} />
-          <path d="M60 31c-2 4-3 8-3 12M36 26c-3 3-4 6-4 10" fill="none" stroke="#000" strokeOpacity=".16" strokeWidth="1" strokeLinecap="round" />
-        </g>
-      );
-    case 24: // Coda alta (femminile): capelli tirati indietro e raccolti in alto con l'elastico, la coda cade di lato
-      return dietro ? (
-        <g>
-          <path d="M54 23c11-7 22-4 23 7 1 10-4 20-8 30 0 3-3 5-5 3-2-2 2-8 2-14 0-8-6-10-12-8z" fill={c} />
-          <circle cx="55" cy="22.5" r="3.6" fill="#e5481e" />
-        </g>
-      ) : (
-        <path d="M29.5 42c0-13 8-21 20.5-21 12 0 20 7 20.5 20-3-5-7-8-12-9-8 4-18 4-23 1-3 1-5 4-6 9z" fill={c} />
-      );
-    case 25: // Due chignon (femminile): due ciambelle sopra le tempie e la riga in mezzo
-      return dietro ? (
-        <g fill={c}>
-          <circle cx="31" cy="22" r="8.5" />
-          <circle cx="69" cy="22" r="8.5" />
-          <circle cx="29" cy="20" r="2.2" fill="#000" opacity=".15" />
-          <circle cx="67" cy="20" r="2.2" fill="#000" opacity=".15" />
-        </g>
-      ) : (
-        <g>
-          <path d="M30 42c0-13 9-21 20-21s20 8 20 21c-4-5-9-9-14-10-3 1-4 2-6 2-2 0-3-1-6-2-5 1-10 5-14 10z" fill={c} />
-          <path d="M50 22v10" stroke="#000" strokeOpacity=".2" strokeWidth="1" strokeLinecap="round" />
-          <circle cx="36.5" cy="27.5" r="2" fill="#e5481e" />
-          <circle cx="63.5" cy="27.5" r="2" fill="#e5481e" />
-        </g>
-      );
-    case CAPELLI_BIGODINI:
-      return dietro ? null : <Bigodini c={c} />;
-    default: // super (premio): punte enormi a ventaglio
-      return dietro ? (
-        <g>
-          <path d="M31 52L6 48l20-8L3 28l25 1-12-19 22 11 3-19 12 16 12-15 2 19 20-10-10 18 24 2-21 11 18 9-24 4z" fill={c} />
-          {/* riflessi grigi su un lato delle punte */}
-          <path d="M32 26L18 13l17 9zM42 21l-1-14 5 13zM8 30l20 1-17 2zM65 25l8-9-4 11z" fill="#fff" opacity=".22" />
-        </g>
-      ) : (
-        <g>
-          <path d="M29 44c-1-13 8-22 21-22s22 9 21 22l-6-6 1 9-7-9-2 7-5-9-3 8-4-9-3 8-3-7-3 8-1-8z" fill={c} />
-          <path d="M36 35l-2 8 3-6zM48 31l-2 8 3-6z" fill="#fff" opacity=".22" />
-        </g>
-      );
-  }
-}
-
 function Barba({ tipo, c }: { tipo: number; c: string }) {
   switch (tipo) {
     case 1: // corta
@@ -465,13 +226,12 @@ function Barba({ tipo, c }: { tipo: number; c: string }) {
           <path d="M46 59c1 4 2 7 4 7s3-3 4-7c-1 1-3 1-4 1s-3 0-4-1z" />
         </g>
       );
-    case BARBA_PERFORMATIVO: // baffo performativo: spesso, largo, con le punte che cadono, pizzetto sotto il labbro e barba di due giorni
+    case BARBA_PERFORMATIVO: // barba di due giorni e pizzetto; il baffo vero si disegna sopra le guance (BaffoPerformativo)
       return (
         <g fill={c}>
-          <path d="M50 50.6c-4-1.6-9.5-1.6-14-.2-2.6.8-4.4 3-4.6 5.2 3-1.6 6.6-2.2 9.8-2.2 3 0 6 .2 8.8 1 2.8-.8 5.8-1 8.8-1 3.2 0 6.8.6 9.8 2.2-.2-2.2-2-4.4-4.6-5.2-4.5-1.4-10-1.4-14 .2z" />
           <path d="M47.5 59.6c1-.8 4-.8 5 0 .3 2.2-.5 4-2.5 4s-2.8-1.8-2.5-4z" />
           <g opacity=".5">
-            {[[34, 58], [37, 61.5], [41, 64], [46, 66], [50, 67], [54, 66], [59, 64], [63, 61.5], [66, 58], [33, 53], [67, 53]].map(([x, y]) => (
+            {[[36, 59], [39, 62], [42.5, 64.5], [46, 66], [50, 67], [54, 66], [57.5, 64.5], [61, 62], [64, 59]].map(([x, y]) => (
               <circle key={`${x}${y}`} cx={x} cy={y} r=".7" />
             ))}
           </g>
@@ -480,6 +240,16 @@ function Barba({ tipo, c }: { tipo: number; c: string }) {
     default: // (i baffi di panna si disegnano dopo il viso, vedi Avatar)
       return null;
   }
+}
+
+// Baffo performativo: spesso, corto in larghezza, con le punte che cadono verso il viso. Sta SOPRA i rossori delle guance.
+function BaffoPerformativo({ c }: { c: string }) {
+  return (
+    <path
+      d="M50 50.8C46.5 49.4 42 49.6 39.6 51C38 52 37.4 53.6 37.6 55.2C40 53.8 43.5 53.4 46.5 53.8C48 54 49.2 54.3 50 54.8C50.8 54.3 52 54 53.5 53.8C56.5 53.4 60 53.8 62.4 55.2C62.6 53.6 62 52 60.4 51C58 49.6 53.5 49.4 50 50.8Z"
+      fill={c}
+    />
+  );
 }
 
 // ---- Accessori per il viso (per tutti, non sono doni) ----
@@ -500,8 +270,9 @@ function Orecchini({ stato }: { stato: number }) {
 }
 
 // Girocollo: nastro nero stretto attorno al collo con un anellino d'argento
-function Girocollo({ largo }: { largo: boolean }) {
-  const m = largo ? 12.5 : 6.4; // sul lupetto copre tutto il collo arrotolato
+// Col lupetto non si mette (il collo è coperto): vedi Avatar e l'editor.
+function Girocollo() {
+  const m = 6.4;
   return (
     <g>
       <path d={`M${50 - m} 67.4Q50 70.4 ${50 + m} 67.4v3.2Q50 73.6 ${50 - m} 70.6z`} fill="#17171a" />
@@ -663,24 +434,6 @@ function CristalliBrina() {
 // Cappello di Natale (premio dell'easter egg "Secret secret Santa"): feltro rosso che ricade di lato,
 // bordo di pelliccia bianca a pallini e pompon
 // ---- Doni del blocco F (PIANO-GIOCHI.md sezione 12) ----
-
-// Bigodini (premio del gioco La tombola): chioma piena con i rulli colorati; il colore è quello dei capelli
-function Bigodini({ c }: { c: string }) {
-  const rulli: [number, number, number, string][] = [[33, 31, -52, "#f4a9c4"], [37.5, 22, -30, "#7fd3ff"], [46, 17.5, -8, "#f6c94a"], [56, 17.5, 10, "#9dff8a"], [64, 22, 32, "#f4a9c4"], [68, 31, 52, "#7fd3ff"], [50, 25, 0, "#f6c94a"]];
-  return (
-    <g>
-      <path d="M26 50c-4-22 7-34 24-34s28 12 24 34c-1-6-4-11-8-14-4 3-9 4-16 4s-12-1-16-4c-4 3-7 8-8 14z" fill={c} />
-      <circle cx="28.5" cy="55" r="3.6" fill={c} />
-      <circle cx="71.5" cy="55" r="3.6" fill={c} />
-      {rulli.map(([x, y, a, col], i) => (
-        <g key={i} transform={`translate(${x} ${y}) rotate(${a})`}>
-          <rect x="-6.4" y="-4.1" width="12.8" height="8.2" rx="4.1" fill={col} stroke="#7a5a3a" strokeWidth=".6" />
-          <path d="M-3.6 -4.1v8.2M0 -4.1v8.2M3.6 -4.1v8.2" stroke="#fff" strokeOpacity=".65" strokeWidth=".8" />
-        </g>
-      ))}
-    </g>
-  );
-}
 
 // Baffi di panna (premio del gioco Le tre tazze): bianchi e soffici, col ricciolo alle punte
 // Si disegna DOPO il viso: copre la bocca e i rossori delle guance.
@@ -998,7 +751,7 @@ export function Avatar({ look, className, titolo }: { look: Look; className?: st
           <path d="M39 65.5h22M39 69.5h22" stroke="#7a7e84" strokeWidth="1.3" />
         </g>
       )}
-      {look.girocollo && <Girocollo largo={ha("sciarpa")} />}
+      {look.girocollo && !ha("sciarpa") && <Girocollo />}
       {/* testa */}
       <g fill={pelle}>
         <circle cx="30.5" cy="47" r="3.5" />
@@ -1016,6 +769,11 @@ export function Avatar({ look, className, titolo }: { look: Look; className?: st
       {/* il sorriso: con la barba piena non si vede (è coperto) */}
       {look.barba !== 1 && look.barba !== 2 && (
         <path d="M46 55c2 2.4 6 2.4 8 0" fill="none" stroke="#1c241d" strokeWidth="1.8" strokeLinecap="round" />
+      )}
+      {look.barba === BARBA_PERFORMATIVO && (
+        <g className={classeCapelli} filter={alone}>
+          <BaffoPerformativo c={capelli} />
+        </g>
       )}
       {look.barba === BARBA_PANNA && <BaffiPanna />}
       {look.stellina && <Stellina />}

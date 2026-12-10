@@ -134,10 +134,18 @@ test("personaggio: un solo tasto per gli orecchini (uno → l'altro → tutti e 
   // il lupetto è un tondino accanto ai maglioni, e si toglie con un secondo tocco
   const lupetto = page.getByRole("button", { name: "Lupetto grigio da restituire", exact: true });
   await expect(lupetto).toBeVisible();
+  await tasto("Girocollo").click();
+  await expect(tasto("Girocollo")).toHaveAttribute("aria-pressed", "true");
   await lupetto.click();
   await expect(lupetto).toHaveAttribute("aria-pressed", "true");
+  // col lupetto il girocollo è spento (il collo è coperto); senza lupetto torna com'era
+  await expect(tasto("Girocollo")).toBeDisabled();
+  await expect(tasto("Girocollo")).toHaveAttribute("aria-pressed", "false");
   await page.getByRole("button", { name: "Maglione 1", exact: true }).click();
   await expect(lupetto).toHaveAttribute("aria-pressed", "false");
+  await expect(tasto("Girocollo")).toBeEnabled();
+  await expect(tasto("Girocollo")).toHaveAttribute("aria-pressed", "true");
+  await tasto("Girocollo").click();
   // il maglione di Natale e il baffo performativo ci sono
   await expect(page.getByRole("button", { name: "Maglione di Natale" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Baffo performativo" })).toBeVisible();
