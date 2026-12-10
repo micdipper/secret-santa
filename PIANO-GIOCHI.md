@@ -25,11 +25,11 @@ Cancellare dati (anche di test), unire in `main`/pubblicare e aprire una PR si c
 - I doni sono legati alla **persona** (un dono ricevuto resta per sempre: `private.regali_vinti`).
 - Chi gioca: i membri con `user_id`; non serve l'estrazione; chi entra a giochi in corso gioca quelli rimasti.
 
-## 3. Database (migrazione `supabase/migrations/20261203100000_venticinque_giochi.sql`, **non ancora applicata**)
+## 3. Database (migrazioni `20261203100000_venticinque_giochi.sql` ✅ applicata il 4/12 e `20261210180000_giochi_avviati_dall_organizzatore.sql` ✅ applicata il 10/12, che toglie il legame con la data)
 - `game_runs.game` 1-25 (le partite di prima, 1-5, diventano 21-25).
 - `public.group_games (group_id, game, day)`: calendario per gruppo, un gioco al giorno; RLS senza regole (si legge solo dalle funzioni).
   - `public.avvia_giochi(gruppo)` (solo organizzatore, una volta sola): scrive i 25 giorni da domani; `public.giochi_persi_avvio(gruppo)`: quanti giochi cadono dopo il tetto del 31 gennaio (per il pop-up all'avvio). La data dello scambio non c'entra: **nessun trigger sulla data** (`groups_data_e_giochi`, `groups_calendario_giochi`, `data_bloccata` non esistono più);
-  - gruppi che esistono già: chi aveva già aperto i vecchi 5 giochi li tiene (21-25) e riceve gli altri 20 da domani, uno al giorno; gli altri gruppi non hanno giochi finché l'organizzatore non li avvia.
+  - gruppi che esistono già (10/12): i calendari già scritti con la vecchia regola non si toccano (15 gruppi); i gruppi senza calendario non hanno giochi finché l'organizzatore non li avvia.
 - `get_giochi` dà i giochi del gruppo in ordine di giorno (`n` = numero del gioco); `regole_gioco` 1-25 = `REGOLE_SERVER` in `lib/giochi/elenco.ts`.
 - Doni: `private.premi_giochi` (tabella della sezione 5), `regali_calcolati` senza stellina e fiocco (olografici = sciarpa + occhiali + super + cuciture), `save_avatar` controlla anche barba, tagli, colori, maglioni 7-10, cuciture 5-6 e card; `max_toppe_gruppo` ammette 2 toppe personali del tipo con `simbolo_extra` / `parola_extra`.
 - Fine: `fine_base_gruppo` = il minore tra il tetto (`fine_senza_data` = 31 gennaio) e (ultimo gioco o scambio, il più tardi) + 10.
