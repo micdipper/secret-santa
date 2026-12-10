@@ -587,7 +587,7 @@ textarea {
 
 /* ---------- Dono per chi ha donato: sfondo tondo oro olografico ----------
    Leggero per il telefono: niente filtri né sfondi animati, si muovono solo transform e opacity
-   (una luce che gira piano e tre scintille). Lo strato sta DIETRO il personaggio (z-index -1 dentro la toppa). */
+   (un lampo di luce che attraversa l'oro e tre scintille). Lo strato sta DIETRO il personaggio (z-index -1 dentro la toppa). */
 .toppa-oro {
   isolation: isolate; /* lo strato oro (z-index -1) resta sopra il fondo della toppa e sotto il personaggio */
 }
@@ -599,14 +599,6 @@ textarea {
   border-radius: 50%;
   background: linear-gradient(135deg, #9a6414, #efc24a 30%, #fff3b8 50%, #dd9a2c 72%, #8f5d12);
 }
-/* la patina olografica: colori pastello sull'oro, che ruota piano */
-.oro-strato::before {
-  content: "";
-  position: absolute;
-  inset: -50%;
-  background: conic-gradient(from 0deg, rgba(255, 255, 255, 0) 0deg, rgba(255, 120, 200, 0.4) 55deg, rgba(255, 255, 255, 0) 110deg, rgba(90, 210, 255, 0.4) 190deg, rgba(255, 255, 255, 0) 250deg, rgba(150, 255, 190, 0.35) 305deg, rgba(255, 255, 255, 0) 360deg);
-  animation: oro-gira 9s linear infinite;
-}
 /* il lampo di luce che attraversa lo sfondo */
 .oro-strato::after {
   content: "";
@@ -614,9 +606,6 @@ textarea {
   inset: -20%;
   background: linear-gradient(115deg, transparent 40%, rgba(255, 255, 255, 0.55) 50%, transparent 60%);
   animation: oro-lampo 4.5s ease-in-out infinite;
-}
-@keyframes oro-gira {
-  to { transform: rotate(360deg); }
 }
 @keyframes oro-lampo {
   0%, 55% { transform: translateX(-70%); }
@@ -636,6 +625,6 @@ textarea {
   50% { opacity: 1; transform: scale(1) rotate(45deg); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .oro-strato::before, .oro-strato::after, .oro-scintilla { animation: none; }
+  .oro-strato::after, .oro-scintilla { animation: none; }
   .oro-scintilla { opacity: 0.8; transform: none; }
 }
