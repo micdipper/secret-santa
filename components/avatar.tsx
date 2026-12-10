@@ -226,10 +226,9 @@ function Barba({ tipo, c }: { tipo: number; c: string }) {
           <path d="M46 59c1 4 2 7 4 7s3-3 4-7c-1 1-3 1-4 1s-3 0-4-1z" />
         </g>
       );
-    case BARBA_PERFORMATIVO: // barba di due giorni e pizzetto; il baffo vero si disegna sopra le guance (BaffoPerformativo)
+    case BARBA_PERFORMATIVO: // barba di due giorni (niente pizzetto); il baffo vero si disegna sopra le guance (BaffoPerformativo)
       return (
         <g fill={c}>
-          <path d="M47.5 59.6c1-.8 4-.8 5 0 .3 2.2-.5 4-2.5 4s-2.8-1.8-2.5-4z" />
           <g opacity=".5">
             {[[36, 59], [39, 62], [42.5, 64.5], [46, 66], [50, 67], [54, 66], [57.5, 64.5], [61, 62], [64, 59]].map(([x, y]) => (
               <circle key={`${x}${y}`} cx={x} cy={y} r=".7" />
@@ -242,11 +241,11 @@ function Barba({ tipo, c }: { tipo: number; c: string }) {
   }
 }
 
-// Baffo performativo: spesso, corto in larghezza, con le punte che cadono verso il viso. Sta SOPRA i rossori delle guance.
+// Baffo performativo: corto in larghezza, con le punte che cadono verso il viso. Sta SOPRA i rossori delle guance.
 function BaffoPerformativo({ c }: { c: string }) {
   return (
     <path
-      d="M50 50.8C46.5 49.4 42 49.6 39.6 51C38 52 37.4 53.6 37.6 55.2C40 53.8 43.5 53.4 46.5 53.8C48 54 49.2 54.3 50 54.8C50.8 54.3 52 54 53.5 53.8C56.5 53.4 60 53.8 62.4 55.2C62.6 53.6 62 52 60.4 51C58 49.6 53.5 49.4 50 50.8Z"
+      d="M50 50.6C48 49.4 45 49.4 43.2 50.6C41.8 51.6 41.6 53.2 41.9 54.8C43.7 53.6 46 53.4 48.2 53.8C49 54 49.6 54.3 50 54.8C50.4 54.3 51 54 51.8 53.8C54 53.4 56.3 53.6 58.1 54.8C58.4 53.2 58.2 51.6 56.8 50.6C55 49.4 52 49.4 50 50.6Z"
       fill={c}
     />
   );
