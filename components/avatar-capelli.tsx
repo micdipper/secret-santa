@@ -100,17 +100,17 @@ export function Capelli({ stile, c, dietro }: { stile: number; c: string; dietro
           <path d="M71 38c3 6 4 16 4 28l1 30-3-4-2 5-2-6-2 4-1-28c0-10-1-19-2-26z" />
         </g>
       );
-    case 14: // Riga in mezzo (dalla foto di riferimento): onde scompigliate e voluminose, riga al centro, due tende che scendono fino alle sopracciglia lasciando la fronte a V, ciocche che escono ai lati e sulla nuca
+    case 14: // Riga in mezzo (dalla foto di riferimento): onde scompigliate, riga al centro, due tende a "S" che scendono dalla riga, si aprono verso le tempie e finiscono in una punta sulle sopracciglia; ciocche che escono ai lati
       return dietro ? (
-        <path d="M23 46c-2-18 9-30 27-30s29 12 27 30l2 5-4 1 2 6-5-2-2 5-4-4H38l-4 4-2-5-5 2 2-6-4-1z" fill={c} />
+        <path d="M25 46c-1-15 9-26 25-26s26 11 25 26l1.5 4-3 1 1 4-4-1-2 3-3-3H39l-3 3-2-3-4 1 1-4-3-1z" fill={c} />
       ) : (
         <g>
-          <path d="M50 16C34 14 23 24 24 39C24.5 46 26 52 28.5 57L31 50 29 46C31 43 32.5 41 35 41.4C40 37 45 34 50 31Z" fill={c} />
-          <path d="M50 16C66 14 77 24 76 39C75.5 46 74 52 71.5 57L69 50 71 46C69 43 67.5 41 65 41.4C60 37 55 34 50 31Z" fill={c} />
+          <path d="M50 16C34 14 23 24 24 39C24.5 46 26 52 28.5 57L31 50 29.5 46C31 44.6 33 43.6 35.2 43C37.4 40.4 35.4 37.4 37.4 34C39.6 29.6 44.6 26.4 50 26Z" fill={c} />
+          <path d="M50 16C66 14 77 24 76 39C75.5 46 74 52 71.5 57L69 50 70.5 46C69 44.6 67 43.6 64.8 43C62.6 40.4 64.6 37.4 62.6 34C60.4 29.6 55.4 26.4 50 26Z" fill={c} />
           {/* ciocche che escono sui lati */}
           <path d="M24 40l-3.6 3.6 4.6.4zM76 40l3.6 3.6-4.6.4zM25.4 49l-3 4.4 4.2-.8zM74.6 49l3 4.4-4.2-.8z" fill={c} />
-          {/* la riga e le onde (filo più scuro) */}
-          <path d="M50 16v15M43 18c-7 2-11 8-13 16M57 18c7 2 11 8 13 16M37 24c-4 4-6 9-6 15M63 24c4 4 6 9 6 15" fill="none" stroke="#000" strokeOpacity=".2" strokeWidth="1.1" strokeLinecap="round" />
+          {/* la riga e le onde (filo più scuro), che seguono la curva a S */}
+          <path d="M50 16v10M43 18c-7 2-11 8-12 15M57 18c7 2 11 8 12 15M44 24c-4 2-7 5-8.5 9.5M56 24c4 2 7 5 8.5 9.5" fill="none" stroke="#000" strokeOpacity=".2" strokeWidth="1.1" strokeLinecap="round" />
         </g>
       );
     case 16: // Mullet riccio (maschile): riccioli sopra con la frangia, ai lati corti, dietro la nuca più lunga
