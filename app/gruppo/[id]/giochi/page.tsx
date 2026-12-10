@@ -3,46 +3,40 @@
 import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AvvisoStella } from "@/components/avviso-stella";
-import { AvvisoNuoviGiochi } from "@/components/avviso-nuovi-giochi";
+import { AvviaGiochi } from "@/components/avvia-giochi";
 import { AnnunciVincitori } from "@/components/giochi/annuncio";
 import { Benvenuto, type Finestra } from "@/components/giochi/calendario";
 import { CalendarioAvvento, type GiornoAvvento } from "@/components/giochi/calendario-avvento";
 import { infoGioco } from "@/lib/giochi/elenco";
 import { Feltro, TestataInterna, TitoloRiquadro } from "@/components/ui";
 import { caricaGiochi, caricaPersone, finestreDa, vittorieDa } from "@/lib/giochi/dati";
-import { giorniMancanti } from "@/lib/date";
-import { aperturaCalendario, giochiPersiDa, benvenutoVisto, giorniAlloScambio, GIORNI_MINIMI_GIOCHI, GIORNO, segnaBenvenuto } from "@/lib/giochi/avvento";
-import { durataBreve, scartoDa, statoDa, useOraServer } from "@/lib/giochi/ora";
+import { benvenutoVisto, GIORNO, segnaBenvenuto } from "@/lib/giochi/avvento";
+import { scartoDa, statoDa, useOraServer } from "@/lib/giochi/ora";
 import { clientSoloBrowser } from "@/lib/supabase/client";
 
-// Mini giochi dell'avvento del gruppo: il calendario si apre 5 giorni prima dello scambio, poi un regalo (gioco) al giorno.
+// Mini giochi dell'avvento del gruppo: l'organizzatore li avvia (sezione aperta subito), il primo gioco parte alla mezzanotte, poi un regalo (gioco) al giorno.
 export default function PaginaCalendario() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const [nomeGruppo, setNomeGruppo] = useState("");
-  const [conData, setConData] = useState(false);
+  const [organizzatore, setOrganizzatore] = useState(false);
   const [dati, setDati] = useState<{ attivi: boolean; finestre: Finestra[]; scarto: number } | null>(null);
-  // «nuovi giochi»: con la data di adesso (modificabile) alcuni giochi non farebbero in tempo
-  const [nuovi, setNuovi] = useState({ persi: 0, organizzatore: false });
   const [stellaPronta, setStellaPronta] = useState(false);
 
   const carica = useCallback(async () => {
     const supabase = clientSoloBrowser();
     const { data: s } = await supabase.auth.getSession();
     if (!s.session) return router.replace("/");
-    const [g, giochi, persone, bloccata, stella] = await Promise.all([
-      supabase.from("groups").select("name, exchange_date, organizer_id").eq("id", id).maybeSingle(),
+    const [g, giochi, persone, stella] = await Promise.all([
+      supabase.from("groups").select("name, organizer_id").eq("id", id).maybeSingle(),
       caricaGiochi(supabase, id),
       caricaPersone(supabase, id),
-      supabase.rpc("data_bloccata", { p_group: id }),
       supabase.rpc("stella_luminosa", { p_group: id }),
     ]);
     if (!g.data || !giochi) return router.replace(`/gruppo/${id}`);
     setStellaPronta(!!stella.data?.pronta && !stella.data?.messa);
     setNomeGruppo(g.data.name);
-    setConData(!!g.data.exchange_date);
-    const giorniAllo = giorniMancanti(g.data.exchange_date);
-    setNuovi({ persi: giorniAllo !== null && bloccata.data !== true ? giochiPersiDa(giorniAllo) : 0, organizzatore: g.data.organizer_id === s.session.user.id });
+    setOrganizzatore(g.data.organizer_id === s.session.user.id);
     setDati({ attivi: giochi.attivi, finestre: finestreDa(giochi, persone), scarto: scartoDa(giochi.ora_server) });
   }, [id, router]);
 
@@ -71,8 +65,7 @@ export default function PaginaCalendario() {
 
   // benvenuto: la prima volta che si apre il calendario (una volta per gruppo, ricordato nel telefono)
   const [benvenuto, setBenvenuto] = useState(false);
-  const apertura = dati?.attivi && dati.finestre.length > 0 ? aperturaCalendario(dati.finestre[0].apre) : null;
-  const aperto = apertura !== null && ora >= apertura;
+  const aperto = !!dati?.attivi && dati.finestre.length > 0; // avviati dall'organizzatore = calendario aperto
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- memoria del telefono (solo nel browser)
     if (aperto && !benvenutoVisto(id)) setBenvenuto(true);
@@ -100,36 +93,33 @@ export default function PaginaCalendario() {
         etichettaIndietro="Torna al gruppo"
         contesto={nomeGruppo}
         titolo="Mini giochi dell'avvento"
-        sottotitolo="Un regalo da scartare ogni giorno fino allo scambio."
+        sottotitolo="Un regalo da scartare ogni giorno."
       />
       <div className="mt-6">
-        {dati.attivi && aperto ? (
+        {aperto ? (
           <CalendarioAvvento giorni={giorni} gruppo={id} />
-        ) : dati.attivi && apertura !== null ? (
+        ) : organizzatore ? (
           <Feltro>
-            <TitoloRiquadro>Non è ancora il momento</TitoloRiquadro>
+            <TitoloRiquadro>I giochi non sono ancora partiti</TitoloRiquadro>
             <p className="mt-2">
-              Ripassa tra qualche giorno: il calendario si apre tra {durataBreve(apertura - ora)}.
+              Quando li avvii si apre la sezione per tutto il gruppo, il primo gioco parte alla mezzanotte e poi ce n&apos;è uno al giorno per 25 giorni.
             </p>
+            <div className="mt-5">
+              <AvviaGiochi groupId={id} onAvviati={carica} />
+            </div>
           </Feltro>
         ) : (
           <Feltro>
-            <TitoloRiquadro>{conData ? "Niente giochi per questo gruppo" : "Non è ancora il momento"}</TitoloRiquadro>
-            <p className="mt-2">
-              {conData
-                ? `Per avere tutti i giochi, quando si fissa la data dello scambio devono mancare almeno ${GIORNI_MINIMI_GIOCHI} giorni.`
-                : `Ripassa tra qualche giorno: i giochi si sbloccano quando l'organizzatore sceglie il giorno dello scambio (con almeno ${GIORNI_MINIMI_GIOCHI} giorni di anticipo ci sono tutti).`}
-            </p>
+            <TitoloRiquadro>I giochi non sono ancora partiti</TitoloRiquadro>
+            <p className="mt-2">Li avvia l&apos;organizzatore, quando vuole: appena parte il calendario lo trovi qui.</p>
           </Feltro>
         )}
       </div>
       <AvvisoStella groupId={id} pronta={stellaPronta && !benvenuto} />
-      {dati.attivi && !benvenuto && nuovi.persi > 0 && <AvvisoNuoviGiochi groupId={id} organizzatore={nuovi.organizzatore} persi={nuovi.persi} />}
       {/* chi ha vinto i giochi chiusi (dopo il benvenuto, se c'è) */}
       {!benvenuto && <AnnunciVincitori gruppo={id} vittorie={vittorieDa(dati.finestre)} />}
       {aperto && (
         <Benvenuto
-          giorni={giorniAlloScambio(dati.finestre[dati.finestre.length - 1].apre, ora)}
           aperto={benvenuto}
           onChiudi={() => {
             segnaBenvenuto(id);

@@ -12,10 +12,9 @@ import { SceltaDestinatario } from "@/components/scelta-destinatario";
 import { Countdown, KnitBand, RubberStamp, Scribble, Segno } from "@/components/carta";
 import { FeedGruppo } from "@/components/feed-gruppo";
 import { AvvisoSblocchi } from "@/components/avviso-sblocchi";
-import { NUMERO_GIOCHI } from "@/lib/giochi/avvento";
 import type { Profilo } from "@/lib/totem";
 import { EtichettaStoffa, Feltro, FrecciaAvanti, Icone, TastoLink, TitoloRiquadro } from "@/components/ui";
-import { dataBreve, giornoPrima, giorniMancanti } from "@/lib/date";
+import { dataBreve, giorniMancanti } from "@/lib/date";
 import { conteggi, dataLunga } from "@/lib/disponibilita";
 import { utenteCollegato } from "@/lib/supabase/server";
 
@@ -59,9 +58,9 @@ export default async function PaginaGruppo({ params }: { params: Promise<{ id: s
   const chiHaLaStella = stella?.pronta && !stella.messa && stella.member_id ? membri.find((m) => m.id === stella.member_id)?.display_name ?? null : null;
   const entrati = membri.filter((m) => m.user_id).length;
   const giorni = giorniMancanti(gruppo.exchange_date);
-  // Santa Chat: si apre quando TUTTI hanno aperto la busta. Giochi: il calendario si apre 25 giorni prima, se il gruppo li ha.
+  // Santa Chat: si apre quando TUTTI hanno aperto la busta. Giochi: la sezione è sempre aperta; il calendario c'è da quando l'organizzatore li avvia.
   const chatAperta = gruppo.status !== "aperto" && membri.every((m) => m.envelope_opened_at);
-  const giochiAperti = gruppo.giochi_attivi && giorni !== null && giorni <= NUMERO_GIOCHI; // il calendario si apre 25 giorni prima dello scambio
+  const giochiAperti = gruppo.giochi_attivi;
 
   // A che punto è il gruppo (riquadro dell'organizzatore, in alto)
   const mancanti = membri.filter((m) => !m.user_id);
@@ -83,17 +82,11 @@ export default async function PaginaGruppo({ params }: { params: Promise<{ id: s
     : !chatAperta
       ? `Si apre quando tutti avranno aperto la busta (${daAprire === 1 ? "manca 1" : `mancano ${daAprire}`})`
       : "Messaggi segreti col tuo pescato e col tuo Babbo";
-  const testoGiochi = !gruppo.exchange_date
-    ? "Si sbloccano quando c'è la data dello scambio"
-    : !gruppo.giochi_attivi
-      ? "Niente giochi: lo scambio è troppo vicino"
-      : giorni! > NUMERO_GIOCHI
-        ? `Il calendario si apre ${dataBreve(giornoPrima(gruppo.exchange_date, NUMERO_GIOCHI))}`
-        : giorni! < 0
-          ? "Finiti: guarda chi ha vinto"
-          : giorni === NUMERO_GIOCHI
-            ? "Il calendario è aperto!"
-            : "Un regalo da scartare ogni giorno";
+  const testoGiochi = !gruppo.giochi_attivi
+    ? organizzatore
+      ? "Avviali quando vuoi: partono alla mezzanotte"
+      : "Li avvia l'organizzatore"
+    : "Un regalo da scartare ogni giorno";
 
   const riquadroOrganizzatore = (
     <Feltro className="mt-6">
@@ -274,7 +267,7 @@ export default async function PaginaGruppo({ params }: { params: Promise<{ id: s
                 (si aprono comunque e spiegano quando si sbloccano; allo sblocco compare un avviso) */}
           <div className="mt-8 grid grid-cols-2 gap-4">
             <Sezione href={`/gruppo/${id}/santa-chat`} titolo="Santa Chat" icona={Icone.fumetto} bloccata={!chatAperta} testo={testoChat} />
-            <Sezione href={`/gruppo/${id}/giochi`} titolo="Mini giochi" icona={Icone.calendario} bloccata={!giochiAperti} testo={testoGiochi} />
+            <Sezione href={`/gruppo/${id}/giochi`} titolo="Mini giochi" icona={Icone.calendario} bloccata={false} testo={testoGiochi} />
           </div>
 
           {/* 5. Novità del gruppo */}

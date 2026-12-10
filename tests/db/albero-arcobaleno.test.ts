@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { admin, come, gruppoConMembri, idMembroDi } from "./aiuti";
+import { admin, avviaGiochi, come, gruppoConMembri, idMembroDi } from "./aiuti";
 
 // Gruppo di 2 con tutti i giochi nel passato; Uno vince (1°) i giochi 1..`vittorie`, Due gli altri.
 function gruppo(vittorie: number) {
   const g = gruppoConMembri(2);
-  admin(`update public.groups set exchange_date = current_date + 60 where id='${g.gruppo}'`);
-  admin(`update public.group_games set day = current_date - 40 + game where group_id='${g.gruppo}'`);
+  avviaGiochi(g);
+  admin(`delete from public.group_games where group_id='${g.gruppo}'; insert into public.group_games (group_id, game, day) select '${g.gruppo}', n, current_date - 40 + n from generate_series(1, 25) n`);
   const [uno, due] = g.utenti.map((u) => idMembroDi(g.gruppo, u));
   for (let k = 1; k <= 25; k++) {
     const [a, b] = k <= vittorie ? [300, 100] : [100, 300];

@@ -1,14 +1,16 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { GIOCHI, REGOLE_SERVER, TENTATIVI } from "../../lib/giochi/elenco";
-import { admin, come, comeAlle, giorno, gruppoConMembri, idMembroDi, nuovoUtente, orario, piuSecondi } from "./aiuti";
+import { admin, avviaGiochi, calendarioFinoAl, come, comeAlle, conImpostazione, giorno, gruppoConMembri, idMembroDi, nuovoUtente, orario, piuSecondi } from "./aiuti";
 
-// Qui i 5 giochi già sul sito si chiamano 1..5 e nel database sono 21..25 (DB = n + 20); il gioco n è aperto nel giorno
-// (scambio − (5 − n)): il 1 a T−4, il 5 il giorno dello scambio. Gli altri 20 giochi (1-20 del database) non si toccano qui.
+// Qui i 5 giochi già sul sito si chiamano 1..5 e nel database sono 21..25 (DB = n + 20). Il calendario è quello dell'avvio
+// dell'organizzatore (25 giorni di fila), spostato perché il gioco 25 cada il giorno `scambio`: il gioco n (1..5) è aperto nel giorno
+// (scambio − (5 − n)). Gli altri 20 giochi (1-20 del database) non si toccano qui.
 const DB = 20;
 const gruppoGiochi = (n = 4) => {
   const g = gruppoConMembri(n);
   const scambio = giorno(30);
-  admin(`update public.groups set exchange_date = '${scambio}' where id='${g.gruppo}'`);
+  avviaGiochi(g);
+  calendarioFinoAl(g.gruppo, scambio);
   const giornoDi = (gioco: number) => admin(`select ('${scambio}'::date - ${5 - gioco})::text`);
   return { ...g, scambio, giornoDi, apre: (gioco: number) => orario(giornoDi(gioco), "00:00:00"), mezzogiorno: (gioco: number) => orario(giornoDi(gioco)) };
 };
@@ -44,16 +46,75 @@ describe("manutenzione: l'interruttore blocca ogni partita", () => {
   });
 });
 
-describe("i giochi esistono solo con la data giusta", () => {
-  it("un gruppo senza data non ha i giochi; con lo scambio a 5 giorni ha solo gli ultimi 4 (da dopodomani)", () => {
+describe("i giochi li avvia l'organizzatore, indipendentemente dalla data dello scambio", () => {
+  it("un gruppo nuovo non ha i giochi, anche con una data dello scambio vicina o lontana", () => {
     const g = gruppoConMembri(3);
-    expect(admin(`select exchange_date is null from public.groups where id='${g.gruppo}'`)).toBe("t");
+    admin(`update public.groups set exchange_date = '${giorno(40)}' where id='${g.gruppo}'`);
     expect(come(g.utenti[1], `select public.start_game_run('${g.gruppo}', 21)`).err).toContain("non ha i giochi");
-    admin(`update public.groups set exchange_date = '${giorno(5)}' where id='${g.gruppo}'`);
-    expect(come(g.utenti[1], `select public.start_game_run('${g.gruppo}', 1)`).err).toContain("non ha i giochi"); // il gioco 1 sarebbe già passato
+    const r = JSON.parse(come(g.utenti[1], `select public.get_giochi('${g.gruppo}')`).out);
+    expect(r.attivi).toBe(false);
+    expect(r.giochi).toEqual([]);
+    expect(admin(`select giochi_attivi from public.groups where id='${g.gruppo}'`)).toBe("f");
+  });
+  it("avviati: 25 giorni di fila da domani, il primo si apre alla mezzanotte (oggi sono tutti ancora bloccati)", () => {
+    const g = gruppoConMembri(3);
+    avviaGiochi(g);
+    expect(admin(`select giochi_attivi from public.groups where id='${g.gruppo}'`)).toBe("t");
+    expect(admin(`select count(*) || '|' || min(day)::text || '|' || max(day)::text from public.group_games where group_id='${g.gruppo}'`)).toBe(`25|${giorno(1)}|${giorno(25)}`);
     const r = JSON.parse(come(g.utenti[1], `select public.get_giochi('${g.gruppo}')`).out);
     expect(r.attivi).toBe(true);
-    expect((r.giochi as { n: number }[]).map((x) => x.n)).toEqual([22, 23, 24, 25]);
+    expect((r.giochi as { n: number; stato: string }[]).map((x) => x.n)).toEqual(Array.from({ length: 25 }, (_, i) => i + 1));
+    expect((r.giochi as { stato: string }[]).every((x) => x.stato === "bloccato")).toBe(true);
+    expect(come(g.utenti[1], `select public.start_game_run('${g.gruppo}', 1)`).err).toContain("non è ancora aperto");
+  });
+  it("il gioco 1 si apre a mezzanotte di domani", () => {
+    const g = gruppoConMembri(3);
+    avviaGiochi(g);
+    const stato1 = (ora: string) => (JSON.parse(comeAlle(ora, g.utenti[1], `select public.get_giochi('${g.gruppo}')`).out).giochi as { n: number; stato: string }[])[0].stato;
+    expect(stato1(piuSecondi(orario(giorno(1), "00:00:00"), -1))).toBe("bloccato");
+    expect(stato1(orario(giorno(1), "00:00:00"))).toBe("aperto");
+    expect(comeAlle(orario(giorno(1), "12:00:00"), g.utenti[1], `select public.start_game_run('${g.gruppo}', 1)`).ok).toBe(true);
+  });
+  it("solo l'organizzatore li avvia, e una volta sola", () => {
+    const g = gruppoConMembri(3);
+    expect(come(g.utenti[1], `select public.avvia_giochi('${g.gruppo}')`).err).toContain("Solo l'organizzatore");
+    expect(come(nuovoUtente(), `select public.avvia_giochi('${g.gruppo}')`).err).toContain("Solo l'organizzatore");
+    expect(come(null, `select public.avvia_giochi('${g.gruppo}')`).ok).toBe(false);
+    expect(admin(`select count(*) from public.group_games where group_id='${g.gruppo}'`)).toBe("0");
+    avviaGiochi(g);
+    expect(come(g.organizzatore, `select public.avvia_giochi('${g.gruppo}')`).err).toContain("già stati avviati");
+    expect(admin(`select count(*) from public.group_games where group_id='${g.gruppo}'`)).toBe("25");
+  });
+  it("cambiare o togliere la data dello scambio non sposta né blocca i giochi", () => {
+    const g = gruppoConMembri(3);
+    avviaGiochi(g);
+    const calendario = () => admin(`select string_agg(game || ':' || day, ',' order by game) from public.group_games where group_id='${g.gruppo}'`);
+    const prima = calendario();
+    for (const d of [`'${giorno(3)}'`, `'${giorno(40)}'`, "null", `'${giorno(-5)}'`]) {
+      expect(come(g.organizzatore, `update public.groups set exchange_date = ${d} where id='${g.gruppo}'`).ok, d).toBe(true);
+      expect(calendario()).toBe(prima);
+    }
+    // anche prima dell'avvio: la data non crea giochi
+    const h = gruppoConMembri(3);
+    expect(come(h.organizzatore, `update public.groups set exchange_date = '${giorno(40)}' where id='${h.gruppo}'`).ok).toBe(true);
+    expect(admin(`select count(*) from public.group_games where group_id='${h.gruppo}'`)).toBe("0");
+  });
+  it("giochi_persi_avvio: nessuno lontano dal 31 gennaio; solo i membri lo chiedono", () => {
+    const g = gruppoConMembri(3);
+    conImpostazione("fine_senza_data", giorno(100).replace(/-/g, ""), () => {
+      expect(come(g.utenti[1], `select public.giochi_persi_avvio('${g.gruppo}')`).out).toBe("0");
+    });
+    expect(come(nuovoUtente(), `select public.giochi_persi_avvio('${g.gruppo}')`).out).toBe("");
+  });
+  it("giochi_persi_avvio: con il tetto a N giorni da oggi, si perdono i giochi che cadono dal tetto in poi", () => {
+    const g = gruppoConMembri(3);
+    const persi = (tetto: number) =>
+      conImpostazione("fine_senza_data", giorno(tetto).replace(/-/g, ""), () => Number(come(g.utenti[1], `select public.giochi_persi_avvio('${g.gruppo}')`).out));
+    expect(persi(26)).toBe(0); // il 25° gioco cade il giorno +25: si gioca fino a +25 compreso (la cancellazione è il +26)
+    expect(persi(25)).toBe(1);
+    expect(persi(15)).toBe(11);
+    // col tetto tra 7 giorni: restano i 6 giochi da domani a +6 (poi il gruppo si cancella)
+    expect(persi(7)).toBe(19);
   });
   it("il numero del gioco deve essere da 1 a 25", () => {
     const g = gruppoGiochi(3);

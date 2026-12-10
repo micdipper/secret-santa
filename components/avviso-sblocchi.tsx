@@ -15,9 +15,9 @@ const SBLOCCHI = {
     pagina: "santa-chat",
   },
   giochi: {
-    titolo: "Il calendario dei mini giochi è aperto!",
+    titolo: "Sono partiti i mini giochi!",
     testo:
-      "Fino allo scambio ogni giorno c'è un pacchetto da scartare: un mini gioco con 3 tentativi, la classifica in diretta e un dono per chi vince la giornata.",
+      "Ogni giorno c'è un pacchetto da scartare: un mini gioco con 3 tentativi, la classifica in diretta e un dono per chi vince la giornata. Il primo si apre alla mezzanotte.",
     tasto: "Apri il calendario",
     pagina: "giochi",
   },

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DOMANDE_PREDEFINITE, PROFILI, TOTEM_PREDEFINITI } from "../../lib/totem";
-import { admin, come, conImpostazione, giorno, gruppoConMembri, gruppoEstratto, idMembroDi, nuovoUtente } from "./aiuti";
+import { admin, avviaGiochi, come, conImpostazione, giorno, gruppoConMembri, gruppoEstratto, idMembroDi, nuovoUtente } from "./aiuti";
 
 const creaGruppo = (utente: string | null, altri: string[], data = "null") =>
   come(utente, `select group_id from public.create_group('G', 10, ${data}, null, 'Io', 'a', array[${altri.map((n) => `'${n}'`).join(",")}]::text[])`);
@@ -189,43 +189,29 @@ describe("disponibilità (sondaggio sulla data)", () => {
   });
 });
 
-describe("data dello scambio e mini giochi", () => {
-  it("i giochi ci sono finché almeno uno cade da dopodomani in poi (scambio a 2 o più giorni), poi no", () => {
+describe("data dello scambio: serve solo a ricordare il giorno, non tocca i mini giochi", () => {
+  it("la data non accende né spegne i giochi, qualunque sia", () => {
     const g = gruppoConMembri(3);
-    for (const [n, atteso] of [[30, "t"], [6, "t"], [2, "t"], [1, "f"], [0, "f"]] as const) {
+    for (const n of [30, 6, 2, 1, 0, -3]) {
       admin(`update public.groups set exchange_date = '${giorno(n)}' where id='${g.gruppo}'`);
-      expect(admin(`select giochi_attivi from public.groups where id='${g.gruppo}'`), `a ${n} giorni`).toBe(atteso);
+      expect(admin(`select giochi_attivi from public.groups where id='${g.gruppo}'`), `a ${n} giorni`).toBe("f");
     }
-    admin(`update public.groups set exchange_date = null where id='${g.gruppo}'`);
-    expect(admin(`select giochi_attivi from public.groups where id='${g.gruppo}'`)).toBe("f");
+    expect(admin(`select count(*) from public.group_games where group_id='${g.gruppo}'`)).toBe("0");
   });
-  it("l'organizzatore cambia la data finché i giochi non stanno per iniziare", () => {
+  it("l'organizzatore cambia la data in ogni momento, anche con i giochi già avviati e in corso", () => {
     const g = gruppoConMembri(3);
-    admin(`update public.groups set exchange_date = '${giorno(30)}' where id='${g.gruppo}'`);
-    expect(come(g.organizzatore, `update public.groups set exchange_date = '${giorno(40)}' where id='${g.gruppo}'`).ok).toBe(true);
-    expect(admin(`select exchange_date::text from public.groups where id='${g.gruppo}'`)).toBe(giorno(40));
-  });
-  it("dal primo giorno di gioco la data è bloccata", () => {
-    const g = gruppoConMembri(3);
-    admin(`update public.groups set exchange_date = '${giorno(30)}' where id='${g.gruppo}'`);
-    // si finge che il primo gioco del calendario sia oggi (il calendario vero parte da dopodomani)
-    admin(`update public.group_games set day = '${giorno(0)}' where group_id='${g.gruppo}' and game = (select min(game) from public.group_games where group_id='${g.gruppo}')`);
-    const r = come(g.organizzatore, `update public.groups set exchange_date = '${giorno(40)}' where id='${g.gruppo}'`);
-    expect(r.ok).toBe(false);
-    expect(r.err).toContain("La data è bloccata");
-    expect(admin(`select exchange_date::text from public.groups where id='${g.gruppo}'`)).toBe(giorno(30));
+    avviaGiochi(g);
+    admin(`update public.group_games set day = '${giorno(0)}' where group_id='${g.gruppo}' and game = 1; update public.group_games set day = '${giorno(40)}' where group_id='${g.gruppo}' and game = 25`);
+    for (const d of [30, 40, 3]) {
+      expect(come(g.organizzatore, `update public.groups set exchange_date = '${giorno(d)}' where id='${g.gruppo}'`).ok, `data a ${d} giorni`).toBe(true);
+      expect(admin(`select exchange_date::text from public.groups where id='${g.gruppo}'`)).toBe(giorno(d));
+    }
   });
   it("cambiare nome, budget o tema non è mai bloccato", () => {
     const g = gruppoConMembri(3);
-    admin(`set session_replication_role = replica; update public.groups set exchange_date = '${giorno(4)}', giochi_attivi = true where id='${g.gruppo}'`);
+    avviaGiochi(g);
     expect(come(g.organizzatore, `update public.groups set name = 'Nuovo nome', budget_eur = 25 where id='${g.gruppo}'`).ok).toBe(true);
     expect(admin(`select name || '|' || budget_eur from public.groups where id='${g.gruppo}'`)).toBe("Nuovo nome|25");
-  });
-  it("un gruppo senza giochi può cambiare la data anche vicino allo scambio", () => {
-    const g = gruppoConMembri(3);
-    admin(`update public.groups set exchange_date = '${giorno(1)}' where id='${g.gruppo}'`);
-    expect(admin(`select giochi_attivi from public.groups where id='${g.gruppo}'`)).toBe("f");
-    expect(come(g.organizzatore, `update public.groups set exchange_date = '${giorno(3)}' where id='${g.gruppo}'`).ok).toBe(true);
   });
 });
 

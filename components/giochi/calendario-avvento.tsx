@@ -22,7 +22,7 @@ import { suoni } from "@/lib/suoni";
 */
 
 export type GiornoAvvento = {
-  n: number; // 1..25 = giorno del calendario (25 = scambio)
+  n: number; // 1..25 = giorno del calendario
   data: number; // mezzanotte del giorno (ms)
   stato: "passato" | "oggi" | "futuro";
   nome: string; // nome del gioco (si scopre solo scartando)
@@ -104,16 +104,15 @@ function piedino(g: GiornoAvvento, oggi: number, scartato: boolean) {
 
 // Casella-giorno piatta (si tocca solo il pacchetto dentro). Raggio 28 − 16 = 12.
 function Casella({ g, children, piede, compatta = false }: { g: GiornoAvvento; children: ReactNode; piede?: ReactNode; compatta?: boolean }) {
-  const scambio = g.n === 25;
   const oggi = g.stato === "oggi";
   return (
     <li
       className={`flex flex-col items-center rounded-[12px] border-[1.5px] border-dashed px-1 pt-2 pb-2 ${
-        scambio || oggi ? "border-vermiglio/60 bg-[#fbf6ea]" : "border-abete/25 bg-[#fbf6ea]/60"
+        oggi ? "border-vermiglio/60 bg-[#fbf6ea]" : "border-abete/25 bg-[#fbf6ea]/60"
       }`}
     >
-      <span className={`leading-tight ${compatta ? "text-[11px]" : "text-sm"} ${scambio ? "font-medium text-vermiglio-scuro" : "text-inchiostro/70"}`}>{scambio && !compatta ? "scambio!" : settimana(g.data)}</span>
-      <span className={`font-titolo leading-tight ${compatta ? "text-lg" : "text-2xl"} ${scambio || oggi ? "text-vermiglio" : "text-abete"}`}>{numero(g.data)}</span>
+      <span className={`leading-tight ${compatta ? "text-[11px]" : "text-sm"} text-inchiostro/70`}>{settimana(g.data)}</span>
+      <span className={`font-titolo leading-tight ${compatta ? "text-lg" : "text-2xl"} ${oggi ? "text-vermiglio" : "text-abete"}`}>{numero(g.data)}</span>
       <div className={`mt-1 aspect-square w-full ${compatta ? "max-w-[52px]" : "max-w-[76px]"}`}>{children}</div>
       {piede !== undefined && <span className="mt-2 min-h-[2.5em] text-center text-sm leading-tight text-inchiostro/80">{piede}</span>}
     </li>
@@ -264,7 +263,6 @@ function VistaGriglia(p: VistaProps) {
           <Giorno key={g.n} g={g} p={p} compatta />
         ))}
       </ol>
-      <p className="mt-3 text-center text-sm text-inchiostro/70">L&apos;ultimo è il giorno dello scambio.</p>
     </>
   );
 }
