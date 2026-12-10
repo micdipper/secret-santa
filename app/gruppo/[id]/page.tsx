@@ -20,7 +20,7 @@ import { utenteCollegato } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
 
-type Membro = { id: string; display_name: string; user_id: string | null; envelope_opened_at: string | null };
+type Membro = { id: string; display_name: string; user_id: string | null; envelope_opened_at: string | null; dono_oro: boolean };
 
 export default async function PaginaGruppo({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -31,7 +31,7 @@ export default async function PaginaGruppo({ params }: { params: Promise<{ id: s
   // (i personaggi di chi è entrato, i totem del sondaggio, la disponibilità e SOLO il mio abbinamento).
   const [{ data: gruppo }, { data: membriDati }, { data: profili }, { data: risultati }, { data: nomiTotem }, { data: disp }, { data: abbinamento }, { data: alb }, { data: stellaDati }] = await Promise.all([
     supabase.from("groups").select("id, name, budget_eur, exchange_date, theme, status, organizer_id, quiz_salvato_at, giochi_attivi, giorni_proposti, estrazione_fatta").eq("id", id).maybeSingle(),
-    supabase.from("group_members").select("id, display_name, user_id, envelope_opened_at").eq("group_id", id).order("display_name"),
+    supabase.from("group_members").select("id, display_name, user_id, envelope_opened_at, dono_oro").eq("group_id", id).order("display_name"),
     supabase.from("profiles").select("user_id, look"),
     supabase.from("quiz_results").select("user_id, profilo").eq("group_id", id),
     supabase.from("quiz_totems").select("profilo, nome, immagine").eq("group_id", id),
@@ -223,7 +223,7 @@ export default async function PaginaGruppo({ params }: { params: Promise<{ id: s
           {/* 2. Il tuo personaggio, in grande (un po' fuori scala: esce dal riquadro) */}
           <Link href={`/gruppo/${id}/guardaroba`} className="feltro cliccabile relative mt-24 flex min-h-[136px] items-end p-6 pl-[156px]">
             <span className="pointer-events-none absolute -top-20 -left-3 rounded-full shadow-[0_10px_20px_-10px_rgba(0,0,0,.6)]">
-              <ToppaAvatar look={look(io)} dimensione={168} totem={totemDi(io)} />
+              <ToppaAvatar look={look(io)} dimensione={168} totem={totemDi(io)} oro={io.dono_oro} />
             </span>
             <span className="relative min-w-0 flex-1">
               <span className="block text-sm text-inchiostro/70">Il tuo personaggio</span>
@@ -300,7 +300,7 @@ export default async function PaginaGruppo({ params }: { params: Promise<{ id: s
             m.user_id ? (
               <li key={m.id} className="flex-none">
                 <Link href={`/gruppo/${id}/bacheca/${m.id}`} prefetch={false} className="flex w-16 flex-col items-center gap-2 text-center text-sm" aria-label={`Bacheca di ${m.display_name}`}>
-                  <ToppaAvatar look={look(m)} cliccabile totem={totemDi(m)} />
+                  <ToppaAvatar look={look(m)} cliccabile totem={totemDi(m)} oro={m.dono_oro} />
                   <span className="w-full truncate">{m.display_name.split(" ")[0]}</span>
                 </Link>
               </li>

@@ -10,6 +10,13 @@ Aggiornato al 28/11/2026 (recupero dell'accesso, qui sotto). Prima, al 22/11/202
 - ⚠ **Non aggiornati** (script manuali vecchi, non fanno parte di `npm test`): `test-e2e/sql/venticinque-dopo.sql`, `test-e2e/albero.sql`, `test-e2e/giochi-tempo.mjs` assumono ancora il calendario legato alla data.
 - Fatto: voce in `lib/novita-sito.ts` (versione `2026-12-11`, testo confermato da Marzia). Da fare: unire il ramo/pubblicare il sito, poi chiedere a Marzia se mandare l'avviso "sito aggiornato".
 
+## 🔶 Dono per chi ha donato (richiesta di Marzia del 10/12) — pubblicato il 10/12 (PR micdipper/secret-santa#21)
+- Chi ha donato al sito (per ora **Peppocola** e **Pippo** nel gruppo "i Santi Segreti 🤯🤭") ha lo sfondo tondo del personaggio **oro olografico** (solo transform/opacity, nessun filtro: leggero) e, alla prima apertura, un pop-up "Ti ringrazio" in cui il personaggio passa dal feltro all'oro con una maschera che sale dal basso a sinistra verso l'alto a destra.
+- Dove: colonna `group_members.dono_oro` (migrazione `20261210100000_dono_oro.sql`; i telefoni non la possono scrivere), `ToppaAvatar` (prop `oro`), `components/dono-donazione.tsx` (montato in `app/gruppo/[id]/layout.tsx`), stili `.oro-strato` in `globals.css`, sala prove `/prove/dono-oro`.
+- Migrazione APPLICATA sul database vero il 10/12 e dono ASSEGNATO a Peppocola e Pippo (con `supabase/dono-oro-manuale.sql`, nome gruppo esatto con le emoji). Ogni gruppo è un'identità a sé: per altri gruppi si ripete lo script.
+- Lo sfondo oro si vede per ora solo nella pagina principale del gruppo (lista di chi c'è e il proprio personaggio grande); nelle altre pagine (chat, bacheca, feed…) i personaggi restano normali.
+- Test: `tests/db/dono-oro.test.ts` (nessuno se lo dà da solo), `tests/unit/dono-donazione.test.ts`, e2e nella sala prove. Non coperto: il pop-up dentro la vera pagina del gruppo (si fida del finto Supabase).
+
 ## 🔶 Personaggio: tagli, baffo, maglione di Natale, viso (9/12)
 - Fatto: 10 tagli nuovi in coda (16-20 maschili: Mullet riccio, Pompadour, Man bun, Frangia dritta, Sfumato · 21-25 femminili: Pixie riccio, Shag a tendina, Lob a onde, Coda alta, Due chignon); barba 6 «Baffo performativo»; lupetto «da restituire» come tondino nella riga dei maglioni; accessori del viso (campi nuovi del look, per tutti, NON doni): `orecchini` 0-3 con un solo tasto (uno → l'altro → tutti e due → niente), `girocollo`, `stellina`.
 - Il maglione con le palline è sostituito dal **maglione di Natale nordico** (panna, renne, fiocco): restano il numero 8 e il dono `palline` nel database (salvati nei personaggi e in `regali_vinti`), cambia solo disegno e nome. Nessuna migrazione.
