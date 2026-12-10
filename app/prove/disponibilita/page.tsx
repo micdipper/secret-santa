@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { normalizzaLook } from "@/components/avatar";
-import { AvvisoDataVicina, dataTroppoVicina } from "@/components/avviso-data";
 import { Disponibilita, ProponiGiorni, type PersonaDisp } from "@/components/disponibilita";
 import { Feltro, Tasto, TestataInterna, TitoloRiquadro } from "@/components/ui";
 import { dataLunga } from "@/lib/disponibilita";
@@ -25,7 +24,6 @@ export default function ProvaDisponibilita() {
   const [risposte, setRisposte] = useState<Record<string, string[]>>({ p0: [PROPOSTI[1], PROPOSTI[2]], p1: [PROPOSTI[2]], p2: [] });
   const [salvataggio, setSalvataggio] = useState<"" | "salvo" | "salvato">("");
   const [fissata, setFissata] = useState<string | null>(null);
-  const [avviso, setAvviso] = useState<string | null>(null);
 
   // ogni tanto un amico (non Anna, che non è ancora entrata) risponde o cambia idea
   useEffect(() => {
@@ -37,9 +35,7 @@ export default function ProvaDisponibilita() {
     return () => clearInterval(t);
   }, [giorni]);
 
-  function fissa(g: string, senzaGiochi = false) {
-    if (dataTroppoVicina(g) && !senzaGiochi) return setAvviso(g);
-    setAvviso(null);
+  function fissa(g: string) {
     setFissata(g);
     setGiorni(null);
   }
@@ -95,7 +91,6 @@ export default function ProvaDisponibilita() {
           </Feltro>
         )}
       </div>
-      <AvvisoDataVicina aperto={avviso !== null} data={avviso} onAltraData={() => setAvviso(null)} onContinua={() => avviso && fissa(avviso, true)} />
     </main>
   );
 }

@@ -178,8 +178,8 @@ function GiornoGioco({ f, ora, href, scartato, onScarta, sempreAperte, scambio }
 }
 
 // Il benvenuto la prima volta che si apre il calendario
-export function Benvenuto({ giorni, aperto, onChiudi }: { giorni: number; aperto: boolean; onChiudi: () => void }) {
-  const titolo = giorni === 0 ? "Lo scambio è oggi!" : giorni === 1 ? "Manca solo un giorno!" : `Mancano solo ${giorni} giorni!`;
+export function Benvenuto({ aperto, onChiudi }: { aperto: boolean; onChiudi: () => void }) {
+  const titolo = "Sono arrivati i mini giochi!";
   return (
     <AnimatePresence>
       {aperto && (
@@ -197,7 +197,7 @@ export function Benvenuto({ giorni, aperto, onChiudi }: { giorni: number; aperto
               <StellaNordica className="mx-auto size-12 text-vermiglio" />
               <TitoloRiquadro className="mt-3">{titolo}</TitoloRiquadro>
               <p className="mt-3">
-                Lo so, non stai più nella pelle. Per far passare il tempo puoi doomscrollare, <strong>OPPURE</strong> puoi giocare a questi mini giochi per ingannare l&apos;attesa.
+                Per far passare il tempo puoi doomscrollare, <strong>OPPURE</strong> puoi giocare a questi mini giochi.
               </p>
               <p className="mt-3">Un regalo da scartare ogni giorno, 3 tentativi a testa e una sorpresa per chi vince. Fai tu.</p>
               <Tasto className="mt-6" onClick={onChiudi}>

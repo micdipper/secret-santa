@@ -1,5 +1,5 @@
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
-import { dataBreve, giornoPrima } from "../../lib/date";
+import { dataBreve } from "../../lib/date";
 import { entraComeUtente } from "./accesso";
 import { chiamateA, simulaSupabase, type Risposta } from "./supabase-finto";
 import { telefono } from "./telefono-finto";
@@ -247,35 +247,29 @@ test.describe("Santa Chat e Mini giochi", () => {
     await expect(page.getByRole("link", { name: "Santa Chat (ancora bloccata)" })).toHaveCount(0);
     await expect(chat(page)).toHaveAttribute("href", `/gruppo/${ID}/santa-chat`);
   });
-  test("i giochi senza data dicono quando si sbloccano", async ({ page, context }) => {
-    await apri(page, context);
-    await expect(page.getByRole("link", { name: "Mini giochi (ancora bloccata)" })).toHaveAttribute("href", `/gruppo/${ID}/giochi`);
-    await expect(page.getByText("Si sbloccano quando c'è la data dello scambio")).toBeVisible();
-  });
-  test("con lo scambio troppo vicino: 'Niente giochi'", async ({ page, context }) => {
-    await apri(page, context, { gruppo: { exchange_date: traGiorni(3), giochi_attivi: false } });
-    await expect(page.getByText("Niente giochi: lo scambio è troppo vicino")).toBeVisible();
-  });
-  test("con i giochi ma la data lontana dice quando si apre il calendario (25 giorni prima)", async ({ page, context }) => {
-    const data = traGiorni(40);
-    await apri(page, context, { gruppo: { exchange_date: data, giochi_attivi: true } });
-    await expect(page.getByText(`Il calendario si apre ${dataBreve(giornoPrima(data, 25))}`)).toBeVisible();
-    await expect(page.getByRole("link", { name: "Mini giochi (ancora bloccata)" })).toBeVisible();
-  });
-  test("a 25 giorni dallo scambio il calendario è aperto e i giochi si sbloccano", async ({ page, context }) => {
-    await apri(page, context, { gruppo: { exchange_date: traGiorni(25), giochi_attivi: true } });
-    await expect(page.getByText("Il calendario è aperto!")).toBeVisible();
-    await expect(giochi(page)).toHaveAttribute("aria-label", "Mini giochi");
-  });
-  test("dal giorno dopo l'apertura c'è 'un regalo da scartare ogni giorno'", async ({ page, context }) => {
-    await apri(page, context, { gruppo: { exchange_date: traGiorni(2), giochi_attivi: true } });
-    await expect(page.getByText("Un regalo da scartare ogni giorno")).toBeVisible();
+  test("giochi non ancora avviati: la sezione è sempre aperta (mai col lucchetto) e dice chi li avvia", async ({ page, context }) => {
+    await apri(page, context); // io non sono l'organizzatore
+    await expect(giochi(page)).toHaveAttribute("href", `/gruppo/${ID}/giochi`);
     await expect(page.getByRole("link", { name: "Mini giochi (ancora bloccata)" })).toHaveCount(0);
+    await expect(page.getByText("Li avvia l'organizzatore")).toBeVisible();
   });
-  test("il giorno dopo lo scambio i giochi sono finiti: 'guarda chi ha vinto'", async ({ page, context }) => {
-    await apri(page, context, { gruppo: { exchange_date: traGiorni(-1), giochi_attivi: true } });
-    await expect(page.getByText("Finiti: guarda chi ha vinto")).toBeVisible();
-    await expect(page.getByRole("link", { name: "Mini giochi (ancora bloccata)" })).toHaveCount(0);
+  test("la data dello scambio non cambia la sezione dei giochi", async ({ page, context }) => {
+    for (const giorni of [null, 3, 40, -1]) {
+      await apri(page, context, { gruppo: { exchange_date: giorni === null ? null : traGiorni(giorni), giochi_attivi: false } });
+      await expect(page.getByText("Li avvia l'organizzatore")).toBeVisible();
+      await expect(page.getByRole("link", { name: "Mini giochi (ancora bloccata)" })).toHaveCount(0);
+    }
+  });
+  test("l'organizzatore vede che può avviarli quando vuole", async ({ page, context }) => {
+    await apri(page, context, { organizzo: true });
+    await expect(page.getByText("Avviali quando vuoi: partono alla mezzanotte")).toBeVisible();
+  });
+  test("giochi avviati: 'un regalo da scartare ogni giorno', con qualunque data dello scambio", async ({ page, context }) => {
+    for (const giorni of [null, 2, -1]) {
+      await apri(page, context, { gruppo: { exchange_date: giorni === null ? null : traGiorni(giorni), giochi_attivi: true } });
+      await expect(page.getByText("Un regalo da scartare ogni giorno")).toBeVisible();
+      await expect(page.getByRole("link", { name: "Mini giochi (ancora bloccata)" })).toHaveCount(0);
+    }
   });
 });
 

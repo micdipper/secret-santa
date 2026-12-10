@@ -156,39 +156,11 @@ test.describe("quando il sito è pieno", () => {
   });
 });
 
-test.describe("data dello scambio troppo vicina (niente mini giochi)", () => {
+test.describe("la data dello scambio non c'entra coi mini giochi", () => {
   const traGiorni = (n: number) => new Date(Date.now() + n * 86_400_000).toLocaleDateString("en-CA", { timeZone: "Europe/Rome" });
 
-  test("con meno di 26 giorni compare l'avviso e non si crea niente finché non si conferma", async ({ page }) => {
-    const c = await simulaSupabase(page, { rpc: { posti_sito: POSTI_OK } });
-    await page.goto("/nuovo");
-    await compila(page);
-    await page.getByLabel("Giorno dello scambio").fill(traGiorni(3));
-    await crea(page);
-    await expect(page.getByText(/Con questa data perdete \d+ giochi/)).toBeVisible();
-    await expect(page.getByRole("button", { name: "Scegli un altro giorno" })).toBeVisible();
-    senzaRete(c);
-  });
-  test("'Scegli un altro giorno' chiude l'avviso e porta sul campo della data", async ({ page }) => {
-    await simulaSupabase(page, { rpc: { posti_sito: POSTI_OK } });
-    await page.goto("/nuovo");
-    await compila(page);
-    await page.getByLabel("Giorno dello scambio").fill(traGiorni(3));
-    await crea(page);
-    await page.getByRole("button", { name: "Scegli un altro giorno" }).click();
-    await expect(page.getByText(/Con questa data perdete \d+ giochi/)).toHaveCount(0);
-    await expect(page.getByLabel("Giorno dello scambio")).toBeFocused();
-  });
-  test("con 26 giorni o più non compare nessun avviso", async ({ page }) => {
-    await simulaSupabase(page, { rpc: { posti_sito: POSTI_OK }, accesso: SESSIONE_OK });
-    await page.goto("/nuovo");
-    await compila(page);
-    await page.getByLabel("Giorno dello scambio").fill(traGiorni(26));
-    await crea(page);
-    await expect(page.getByText(/Con questa data perdete \d+ giochi/)).toHaveCount(0);
-  });
-  test("'Confermo questa data' crea il gruppo con quella data", async ({ page }) => {
-    const data = traGiorni(3);
+  test("anche con lo scambio domani non compare nessun avviso: il gruppo si crea subito con quella data", async ({ page }) => {
+    const data = traGiorni(1);
     const c = await simulaSupabase(page, {
       rpc: { posti_sito: POSTI_OK, create_group: [{ group_id: GRUPPO, invite_code: "abc" }], save_avatar: null },
       accesso: SESSIONE_OK,
@@ -197,9 +169,9 @@ test.describe("data dello scambio troppo vicina (niente mini giochi)", () => {
     await compila(page);
     await page.getByLabel("Giorno dello scambio").fill(data);
     await crea(page);
-    await page.getByRole("button", { name: "Confermo questa data" }).click();
     await page.waitForURL(new RegExp(`/gruppo/${GRUPPO}/sicurezza`), { timeout: 15_000 });
     expect(chiamateA(c, "create_group")[0].corpo).toMatchObject({ p_exchange_date: data });
+    await expect(page.getByText(/perdete|mini giochi/)).toHaveCount(0);
   });
 });
 

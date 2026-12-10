@@ -1,12 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { admin, come, gruppoConMembri, idMembroDi, nuovoUtente } from "./aiuti";
+import { admin, avviaGiochi, come, gruppoConMembri, idMembroDi, nuovoUtente } from "./aiuti";
 
 // Gruppo con i 25 giochi già finiti. `punteggi[m][k]` = punteggio del membro m al gioco k+1 (null = non ha giocato).
 function gruppoFinito(punteggi: (number | null)[][], giochiDecisi = 25) {
   const g = gruppoConMembri(punteggi.length);
-  admin(`update public.groups set exchange_date = current_date + 60 where id='${g.gruppo}'`);
-  admin(`update public.group_games set day = current_date - 40 + game where group_id='${g.gruppo}' and game <= ${giochiDecisi}`);
-  if (giochiDecisi < 25) admin(`update public.group_games set day = current_date + 10 + game where group_id='${g.gruppo}' and game > ${giochiDecisi}`);
+  avviaGiochi(g);
+  admin(`delete from public.group_games where group_id='${g.gruppo}'; insert into public.group_games (group_id, game, day) select '${g.gruppo}', n, case when n <= ${giochiDecisi} then current_date - 40 + n else current_date + 10 + n end from generate_series(1, 25) n`);
   const membri = g.utenti.map((u) => idMembroDi(g.gruppo, u));
   admin(`insert into public.albero (group_id) values ('${g.gruppo}') on conflict do nothing`);
   punteggi.forEach((riga, m) =>

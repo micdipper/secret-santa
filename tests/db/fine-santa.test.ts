@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { randomUUID } from "node:crypto";
-import { admin, come, comeServizio, conImpostazione, giorno, gruppoConMembri, gruppoEstratto, idMembroDi, nuovoUtente } from "./aiuti";
+import { admin, avviaGiochi, come, comeServizio, conImpostazione, giorno, gruppoConMembri, gruppoEstratto, idMembroDi, nuovoUtente } from "./aiuti";
 
 const dataFine = (gruppo: string) => admin(`select private.fine_gruppo_data('${gruppo}')::text`);
 const conScambio = (g: { gruppo: string }, giorniDaOggi: number | null) =>
@@ -12,6 +12,30 @@ describe("fine del Secret Santa: quando il gruppo finisce", () => {
     const g = gruppoConMembri(3);
     conScambio(g, 5);
     expect(dataFine(g.gruppo)).toBe(giorno(15));
+  });
+  it("la data dello scambio non supera mai il tetto del sito (31 gennaio): il gruppo si cancella al più tardi quel giorno", () => {
+    const g = gruppoConMembri(3);
+    conImpostazione("fine_senza_data", giorno(30).replace(/-/g, ""), () => {
+      conScambio(g, 90);
+      expect(dataFine(g.gruppo)).toBe(giorno(30));
+      conScambio(g, 5);
+      expect(dataFine(g.gruppo)).toBe(giorno(15)); // prima del tetto vale lo scambio + 10
+    });
+  });
+  it("coi giochi avviati: 10 giorni dopo l'ultimo gioco (o lo scambio se più tardi), mai oltre il tetto", () => {
+    const g = gruppoConMembri(3);
+    avviaGiochi(g); // l'ultimo gioco è tra 25 giorni
+    conImpostazione("fine_senza_data", giorno(100).replace(/-/g, ""), () => {
+      conScambio(g, null);
+      expect(dataFine(g.gruppo)).toBe(giorno(35));
+      conScambio(g, 40);
+      expect(dataFine(g.gruppo)).toBe(giorno(50)); // lo scambio è dopo l'ultimo gioco
+      conScambio(g, 5);
+      expect(dataFine(g.gruppo)).toBe(giorno(35)); // l'ultimo gioco è dopo lo scambio
+    });
+    conImpostazione("fine_senza_data", giorno(30).replace(/-/g, ""), () => {
+      expect(dataFine(g.gruppo)).toBe(giorno(30)); // tetto: i giochi dopo non si giocano
+    });
   });
   it("senza data: la data fissa del sito (8 gennaio), se è lontana almeno 7 giorni dalla creazione", () => {
     const g = gruppoConMembri(3);

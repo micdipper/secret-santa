@@ -61,6 +61,17 @@ export function gruppoConMembri(n: number, { tutti = true }: { tutti?: boolean }
   return { gruppo, invito, organizzatore, membri, utenti };
 }
 
+/** L'organizzatore avvia i mini giochi (public.avvia_giochi): 25 giorni di fila da domani. */
+export function avviaGiochi(g: { gruppo: string; organizzatore: string }) {
+  const r = come(g.organizzatore, `select public.avvia_giochi('${g.gruppo}')`);
+  if (!r.ok) throw new Error(r.err);
+}
+
+/** Solo per i test del tempo: riscrive il calendario (25 giorni di fila) perché il gioco 25 cada il giorno `ultimo`. */
+export function calendarioFinoAl(gruppo: string, ultimo: string) {
+  admin(`delete from public.group_games where group_id='${gruppo}'; insert into public.group_games (group_id, game, day) select '${gruppo}', n, '${ultimo}'::date - (25 - n) from generate_series(1, 25) n`);
+}
+
 export const idMembroDi = (gruppo: string, utente: string) =>
   admin(`select id from public.group_members where group_id='${gruppo}' and user_id='${utente}'`);
 

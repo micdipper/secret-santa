@@ -1,7 +1,5 @@
 "use client";
 
-import { AvvisoDataVicina, dataTroppoVicina } from "@/components/avviso-data";
-import { GIORNI_MINIMI_GIOCHI, NUMERO_GIOCHI } from "@/lib/giochi/avvento";
 import { ProponiGiorni } from "@/components/disponibilita";
 import { RiquadroEsclusioni, type Esclusione } from "@/components/esclusioni";
 import { RifaiEstrazione } from "@/components/rifai-estrazione";
@@ -32,7 +30,6 @@ type Gruppo = {
   invite_code: string;
   organizer_id: string;
   quiz_salvato_at: string | null;
-  giochi_attivi: boolean;
   giorni_proposti: string[] | null; // sondaggio della disponibilità aperto
   estrazione_fatta: boolean; // "Abbiamo già fatto l'estrazione": ognuno indica la sua persona
 };
@@ -54,7 +51,6 @@ function Organizza() {
 
   const [mioId, setMioId] = useState<string | null>(null);
   const [gruppo, setGruppo] = useState<Gruppo | null>(null);
-  const [dataBloccata, setDataBloccata] = useState(false); // dal primo giorno di gioco (data_bloccata nel database)
   const [membri, setMembri] = useState<Membro[]>([]);
   const [coppie, setCoppie] = useState<Esclusione[]>([]);
   const [profili, setProfili] = useState<{ user_id: string; look: unknown }[]>(
@@ -71,16 +67,15 @@ function Organizza() {
   const [nuovoNomeGruppo, setNuovoNomeGruppo] = useState("");
   const [nuovaData, setNuovaData] = useState("");
   const [nuovoTema, setNuovoTema] = useState("");
-  const [avvisoData, setAvvisoData] = useState(false);
 
   const carica = useCallback(async () => {
-    const [{ data: s }, { data: g }, { data: m }, { data: c }, { data: blocco }] =
+    const [{ data: s }, { data: g }, { data: m }, { data: c }] =
       await Promise.all([
         supabase.auth.getSession(),
         supabase
           .from("groups")
           .select(
-            "id, name, budget_eur, exchange_date, theme, status, invite_code, organizer_id, quiz_salvato_at, giochi_attivi, giorni_proposti, estrazione_fatta",
+            "id, name, budget_eur, exchange_date, theme, status, invite_code, organizer_id, quiz_salvato_at, giorni_proposti, estrazione_fatta",
           )
           .eq("id", id)
           .maybeSingle(),
@@ -93,9 +88,7 @@ function Organizza() {
           .from("exclusions")
           .select("member_a, member_b, reason")
           .eq("group_id", id),
-        supabase.rpc("data_bloccata", { p_group: id }),
       ]);
-    setDataBloccata(blocco === true);
     setMioId(s.session?.user.id ?? null);
     const gr = g as Gruppo | null;
     const persone = (m as Membro[]) ?? [];
@@ -134,15 +127,7 @@ function Organizza() {
     );
 
   const modificabile = gruppo.status === "aperto";
-  // Calendario dei giochi: per averli tutti servono almeno 26 giorni (con meno se ne perdono alcuni); dal primo giorno di gioco la data non si tocca più (lo dice il database: `data_bloccata`)
   const giorniAlloScambio = giorniMancanti(gruppo.exchange_date);
-  const notaGiochi = !gruppo.exchange_date
-    ? `Con una data lontana almeno ${GIORNI_MINIMI_GIOCHI} giorni (da oggi) ci sono tutti i ${NUMERO_GIOCHI} mini giochi dell'avvento.`
-    : dataBloccata
-      ? "La data è bloccata: i giochi sono iniziati."
-      : giorniAlloScambio !== null && giorniAlloScambio < GIORNI_MINIMI_GIOCHI
-        ? `Mancano meno di ${GIORNI_MINIMI_GIOCHI} giorni: perdete alcuni mini giochi. Dal primo giorno di gioco la data si blocca.`
-        : "Dal primo giorno di gioco la data si blocca.";
   const mancanti = membri.filter((m) => !m.user_id);
   const puoEstrarre =
     modificabile && mancanti.length === 0 && membri.length >= 3;
@@ -160,20 +145,15 @@ function Organizza() {
   ) {
     setGruppo((g) => (g ? { ...g, ...campi } : g));
     setSalvataggio("salvo");
-    // il database ricalcola "giochi_attivi" a ogni cambio di data, e blocca la data quando i giochi stanno per iniziare
-    const { data, error } = await supabase.from("groups").update(campi).eq("id", id).select("giochi_attivi").single();
-    if (data) setGruppo((g) => (g ? { ...g, giochi_attivi: data.giochi_attivi } : g));
+    const { error } = await supabase.from("groups").update(campi).eq("id", id);
     if (error) carica();
-    setErrore(error ? (error.message.includes("bloccata") ? error.message : "Non sono riuscito a salvare. Riprova.") : "");
+    setErrore(error ? "Non sono riuscito a salvare. Riprova." : "");
     setSalvataggio(error ? "" : "salvato");
   }
 
-  // Salva la data: se è a meno di 6 giorni prima si avvisa che i minigiochi non partirebbero
-  function salvaData(senzaGiochi = false) {
+  function salvaData() {
     const g = giorniMancanti(nuovaData || null);
     if (g !== null && g < 0) return setErrore("Il giorno dello scambio è già passato: scegline un altro.");
-    if (dataTroppoVicina(nuovaData) && !senzaGiochi) return setAvvisoData(true);
-    setAvvisoData(false);
     salva({ exchange_date: nuovaData || null });
   }
 
@@ -357,37 +337,31 @@ function Organizza() {
                 type="date"
                 etichetta="Giorno dello scambio"
                 value={nuovaData}
-                disabled={dataBloccata}
-                aiuto={notaGiochi}
                 onChange={(e) => setNuovaData(e.target.value)}
               />
-              {!dataBloccata && (
-                <>
-                  <Tasto
-                    tipo="secondario"
-                    disabled={nuovaData === (gruppo.exchange_date ?? "")}
-                    onClick={() => salvaData()}
-                  >
-                    {gruppo.exchange_date ? "Cambia la data" : "Salva la data"}
-                  </Tasto>
-                  {/* oppure la data si sceglie insieme: si propongono alcuni giorni e ognuno dice in quali c'è */}
-                  <div className="flex flex-col gap-3 border-t-2 border-dashed border-abete/15 pt-5">
-                    <span className="font-medium">Oppure decidetela insieme</span>
-                    <p className="text-sm text-inchiostro/70">
-                      Proponi alcuni giorni: ognuno dirà in quali c&apos;è, tutti vedranno le risposte e alla fine fissi tu la data.
-                      {gruppo.exchange_date ? " La data di adesso viene tolta finché non ne fissi una nuova." : ""}
-                    </p>
-                    <ProponiGiorni
-                      iniziali={[]}
-                      testoTasto="Chiedi la disponibilità al gruppo"
-                      onSalva={(giorni) => {
-                        setNuovaData("");
-                        salva({ giorni_proposti: giorni, exchange_date: null });
-                      }}
-                    />
-                  </div>
-                </>
-              )}
+              <Tasto
+                tipo="secondario"
+                disabled={nuovaData === (gruppo.exchange_date ?? "")}
+                onClick={() => salvaData()}
+              >
+                {gruppo.exchange_date ? "Cambia la data" : "Salva la data"}
+              </Tasto>
+              {/* oppure la data si sceglie insieme: si propongono alcuni giorni e ognuno dice in quali c'è */}
+              <div className="flex flex-col gap-3 border-t-2 border-dashed border-abete/15 pt-5">
+                <span className="font-medium">Oppure decidetela insieme</span>
+                <p className="text-sm text-inchiostro/70">
+                  Proponi alcuni giorni: ognuno dirà in quali c&apos;è, tutti vedranno le risposte e alla fine fissi tu la data.
+                  {gruppo.exchange_date ? " La data di adesso viene tolta finché non ne fissi una nuova." : ""}
+                </p>
+                <ProponiGiorni
+                  iniziali={[]}
+                  testoTasto="Chiedi la disponibilità al gruppo"
+                  onSalva={(giorni) => {
+                    setNuovaData("");
+                    salva({ giorni_proposti: giorni, exchange_date: null });
+                  }}
+                />
+              </div>
             </>
           )}
           <div className="flex flex-col gap-2">
@@ -589,16 +563,6 @@ function Organizza() {
           <Errore>{errore}</Errore>
         </div>
       )}
-
-      <AvvisoDataVicina
-        aperto={avvisoData}
-        data={nuovaData || null}
-        onAltraData={() => {
-          setAvvisoData(false);
-          document.getElementById("data")?.focus();
-        }}
-        onContinua={() => salvaData(true)}
-      />
 
       {/* Per andare alla pagina del gruppo (la tua bacheca, il tuo personaggio…) anche prima dell'estrazione */}
       <TastoLink href={`/gruppo/${id}`} tipo="secondario" className="mt-8">

@@ -3,7 +3,6 @@
 import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { lookDi } from "@/components/avatar";
-import { AvvisoDataVicina, dataTroppoVicina } from "@/components/avviso-data";
 import { Disponibilita, type PersonaDisp } from "@/components/disponibilita";
 import { dataLunga } from "@/lib/disponibilita";
 import { Feltro, TestataInterna, TitoloRiquadro } from "@/components/ui";
@@ -20,7 +19,6 @@ export default function PaginaDisponibilita() {
   const [risposte, setRisposte] = useState<Record<string, string[]>>({});
   const [salvataggio, setSalvataggio] = useState<"" | "salvo" | "salvato">("");
   const [errore, setErrore] = useState("");
-  const [avviso, setAvviso] = useState<string | null>(null); // giorno da fissare, se a meno di 6 giorni
   const ultimoInvio = useRef(0);
 
   const caricaRisposte = useCallback(async () => {
@@ -87,13 +85,11 @@ export default function PaginaDisponibilita() {
     } else setSalvataggio("salvato");
   }
 
-  async function fissa(giorno: string, senzaGiochi = false) {
-    if (dataTroppoVicina(giorno) && !senzaGiochi) return setAvviso(giorno);
-    setAvviso(null);
+  async function fissa(giorno: string) {
     setErrore("");
-    // la data e la chiusura del sondaggio insieme (il database ricalcola i mini giochi)
+    // la data e la chiusura del sondaggio insieme
     const { error } = await clientSoloBrowser().from("groups").update({ exchange_date: giorno, giorni_proposti: null }).eq("id", id);
-    if (error) return setErrore(error.message.includes("bloccata") ? error.message : "Non sono riuscito a fissare la data. Riprova.");
+    if (error) return setErrore("Non sono riuscito a fissare la data. Riprova.");
     carica();
   }
 
@@ -127,7 +123,6 @@ export default function PaginaDisponibilita() {
           </Feltro>
         )}
       </div>
-      <AvvisoDataVicina aperto={avviso !== null} data={avviso} onAltraData={() => setAvviso(null)} onContinua={() => avviso && fissa(avviso, true)} />
     </main>
   );
 }

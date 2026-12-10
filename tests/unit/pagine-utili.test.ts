@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { avantiValido, indirizzoCodice } from "@/lib/codice-recupero";
 import { conteggi, dataLunga, mese, numero, settimana } from "@/lib/disponibilita";
-import { GIORNI_MINIMI_GIOCHI, GIORNO, NUMERO_GIOCHI, aperturaCalendario, benvenutoVisto, giorniAlloScambio, regaliScartati, segnaBenvenuto, segnaScartato } from "@/lib/giochi/avvento";
+import { GIORNO, NUMERO_GIOCHI, aperturaCalendario, benvenutoVisto, regaliScartati, segnaBenvenuto, segnaScartato } from "@/lib/giochi/avvento";
 import { durataBreve, giornoGioco, scartoDa, statoDa } from "@/lib/giochi/ora";
 import { AVVISO_POSTI_SOTTO, gruppoAlCompleto, leggiPosti } from "@/lib/posti";
 import { FILI, NOMI_FILI, VUOTO } from "@/lib/ricamo";
@@ -66,17 +66,8 @@ describe("mini giochi: calendario e orologio", () => {
     vi.useRealTimers();
   });
 
-  it("25 giochi, e servono 26 giorni da oggi allo scambio per averli (come nel database)", () => {
-    expect(NUMERO_GIOCHI).toBe(25);
-    expect(GIORNI_MINIMI_GIOCHI).toBe(26);
-  });
+  it("i mini giochi sono 25 (come nel database: nessun legame con la data dello scambio)", () => expect(NUMERO_GIOCHI).toBe(25));
   it("il calendario si apre un giorno prima del gioco 1", () => expect(aperturaCalendario(10 * GIORNO)).toBe(9 * GIORNO));
-  it("giorniAlloScambio arrotonda per eccesso e non va mai sotto zero", () => {
-    expect(giorniAlloScambio(5 * GIORNO, 0)).toBe(5);
-    expect(giorniAlloScambio(5 * GIORNO, 0.5 * GIORNO)).toBe(5);
-    expect(giorniAlloScambio(5 * GIORNO, 4.2 * GIORNO)).toBe(1);
-    expect(giorniAlloScambio(5 * GIORNO, 9 * GIORNO)).toBe(0);
-  });
   it("i regali scartati si ricordano nel telefono, senza doppioni, per gruppo", () => {
     expect(regaliScartati("g1")).toEqual([]);
     segnaScartato("g1", 2);

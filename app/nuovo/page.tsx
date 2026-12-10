@@ -3,7 +3,6 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ToppaAvatar, LOOK_BASE, type Look } from "@/components/avatar";
-import { AvvisoDataVicina, dataTroppoVicina } from "@/components/avviso-data";
 import { EditorPersonaggio } from "@/components/editor-personaggio";
 import { CampoPassword } from "@/components/scelte";
 import { Campo, Errore, Feltro, Icone, Tasto, TastoTondo, TestataInterna, TitoloRiquadro } from "@/components/ui";
@@ -30,7 +29,6 @@ export default function NuovoGruppo() {
   const [invio, setInvio] = useState(false);
   // ogni gruppo è a sé: personaggio nuovo, nessun premio, password nuova
   const [look, setLook] = useState<Look>(LOOK_BASE);
-  const [avvisoData, setAvvisoData] = useState(false);
   const [giaEstratto, setGiaEstratto] = useState(false);
   const [posti, setPosti] = useState<Posti | null>(null); // posti liberi sul sito (ogni nome scritto ne occupa uno)
 
@@ -55,7 +53,7 @@ export default function NuovoGruppo() {
     setErrore("");
   }
 
-  async function crea(ev?: React.FormEvent, senzaGiochi = false) {
+  async function crea(ev?: React.FormEvent) {
     ev?.preventDefault();
     setErrore("");
     if (!nome.trim()) return setErrore("Dai un nome al gruppo.");
@@ -64,8 +62,6 @@ export default function NuovoGruppo() {
     const problemaPassword = erroreNuovaPassword(password);
     if (problemaPassword) return setErrore(problemaPassword);
     if (data && giorniMancanti(data)! < 0) return setErrore("Il giorno dello scambio è già passato: scegline un altro.");
-    // data a meno di 6 giorni: prima si avvisa che i minigiochi non partirebbero
-    if (dataTroppoVicina(data) && !senzaGiochi) return setAvvisoData(true);
 
     setInvio(true);
     // prima di creare l'accesso: c'è posto? (altrimenti resterebbe un accesso senza gruppo)
@@ -126,7 +122,7 @@ export default function NuovoGruppo() {
               etichetta="Giorno dello scambio"
               value={data}
               onChange={(e) => setData(e.target.value)}
-              aiuto="Puoi sceglierlo anche dopo. Con almeno 26 giorni di anticipo ci sono tutti i 25 minigiochi dell'avvento."
+              aiuto="Puoi sceglierlo anche dopo."
             />
             <div className="flex flex-col gap-2">
               <span className="font-medium">Budget a persona</span>
@@ -231,19 +227,6 @@ export default function NuovoGruppo() {
           {invio ? "Un momento…" : "Crea il gruppo"}
         </Tasto>
       </form>
-
-      <AvvisoDataVicina
-        aperto={avvisoData}
-        data={data || null}
-        onAltraData={() => {
-          setAvvisoData(false);
-          document.getElementById("data")?.focus();
-        }}
-        onContinua={() => {
-          setAvvisoData(false);
-          crea(undefined, true);
-        }}
-      />
     </main>
   );
 }

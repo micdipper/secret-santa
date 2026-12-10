@@ -1,16 +1,16 @@
 -- F8 – Blocco F: 25 mini giochi (PIANO-GIOCHI.md). UNA migrazione, da applicare INSIEME alla pubblicazione del sito.
 --
 -- 1) Numerazione = giorno del calendario: le partite già giocate (game 1-5) diventano 21-25. Doni, classifiche e vincitori restano.
--- 2) Calendario scritto per gruppo (public.group_games: gruppo, gioco, giorno):
---    - data fissata o cambiata: 25 giorni di fila che finiscono il giorno dello scambio, tenendo solo quelli da dopodomani in poi
---      (servono 26 giorni da oggi per averli tutti); la data si blocca per sempre dal primo giorno di gioco;
---    - gruppi che esistono già: i giochi già aperti restano dove sono; gli altri ricevono un giorno da domani in poi, uno al giorno,
---      saltando i giorni occupati (anche chi ha già fatto lo scambio gioca i nuovi); se la data è abbastanza lontana si scrive
---      come per un gruppo nuovo.
+-- 2) Calendario scritto per gruppo (public.group_games: gruppo, gioco, giorno), INDIPENDENTE dalla data dello scambio:
+--    - lo scrive l'organizzatore con public.avvia_giochi: 25 giorni di fila da domani (il primo gioco apre alla mezzanotte,
+--      l'avvio apre solo la sezione); la data dello scambio si cambia sempre e non sposta niente;
+--    - public.giochi_persi_avvio dice quanti giochi non farebbero in tempo prima del tetto del 31 gennaio (per l'avviso all'avvio);
+--    - gruppi che esistono già: chi aveva già aperto i vecchi 5 giochi li tiene (21-25) e riceve gli altri 20 da domani;
+--      gli altri gruppi non hanno giochi finché l'organizzatore non li avvia.
 -- 3) private.regole_gioco 1-25 (stessi valori di REGOLE_SERVER in lib/giochi/elenco.ts), doni dei 25 giochi.
 -- 4) Doni: tolti stellina e fiocco; il dono "ricevi tutti gli altri" (olografici) ora vuole sciarpa, occhiali, super, cuciture.
 --    save_avatar controlla anche i doni nuovi; con simbolo_extra / parola_extra si possono creare 2 toppe personali di quel tipo.
--- 5) Fine del Secret Santa: 10 giorni dopo l'ultimo gioco (o lo scambio, se più tardi); senza data, il 31 gennaio.
+-- 5) Fine del Secret Santa: 10 giorni dopo l'ultimo gioco (o lo scambio, se più tardi) ma MAI dopo il 31 gennaio (tetto del sito); senza data né giochi, il 31 gennaio.
 
 -- ---------------------------------------------------------------------
 -- 1) Rinumerazione delle partite
@@ -32,44 +32,11 @@ create table public.group_games (
 alter table public.group_games enable row level security; -- nessuna regola: si legge solo dalle funzioni
 revoke all on public.group_games from anon, authenticated;
 
--- La data è bloccata dal primo giorno in cui si gioca (anche dopo lo scambio)
-create function private.data_bloccata(p_group uuid)
-returns boolean
-language sql stable security definer set search_path = ''
-as $$
-  select exists (select 1 from public.group_games where group_id = p_group and day <= private.oggi_roma())
-$$;
+-- Il calendario NON dipende dalla data dello scambio (che serve solo a ricordare quando ci si scambia i regali):
+-- lo scrive l'organizzatore con "Avvia i mini giochi" (public.avvia_giochi). I 25 giochi sono 25 giorni di fila a partire
+-- da DOMANI: il primo si apre alla mezzanotte, l'avvio apre solo la sezione. Una volta sola per gruppo.
 
--- Per le pagine del gruppo (solo chi è nel gruppo)
-create function public.data_bloccata(p_group uuid)
-returns boolean
-language sql stable security definer set search_path = ''
-as $$
-  select p_group in (select private.my_group_ids()) and private.data_bloccata(p_group)
-$$;
-
--- Data fissata o cambiata: 25 giorni di fila che finiscono il giorno dello scambio (solo da dopodomani in poi)
-create function private.calendario_data(p_group uuid)
-returns void
-language plpgsql security definer set search_path = ''
-as $$
-declare
-  v_data date;
-  v_oggi date := private.oggi_roma();
-begin
-  select exchange_date into v_data from public.groups where id = p_group;
-  delete from public.group_games where group_id = p_group and day > v_oggi;
-  if v_data is not null then
-    insert into public.group_games (group_id, game, day)
-    select p_group, n, v_data - (25 - n) from generate_series(1, 25) n
-    where v_data - (25 - n) >= v_oggi + 2
-    on conflict do nothing;
-  end if;
-  update public.groups set giochi_attivi = exists (select 1 from public.group_games where group_id = p_group) where id = p_group;
-end;
-$$;
-
--- Giochi che mancano nel calendario: uno al giorno da p_dal in poi, saltando i giorni occupati
+-- Giochi che mancano nel calendario: uno al giorno da p_dal in poi, saltando i giorni occupati (solo per i gruppi che già giocavano)
 create function private.completa_calendario(p_group uuid, p_dal date)
 returns void
 language plpgsql security definer set search_path = ''
@@ -90,61 +57,69 @@ begin
 end;
 $$;
 
--- I gruppi che esistono già
+-- I gruppi che esistono già: chi aveva già aperto i vecchi 5 giochi (nel calendario nuovo sono 21-25) li tiene dove sono e
+-- riceve gli altri 20 da domani, uno al giorno. Gli altri gruppi NON hanno giochi finché l'organizzatore non li avvia.
 do $$
 declare
   g record;
   v_oggi date := private.oggi_roma();
 begin
-  for g in select id, exchange_date, giochi_attivi from public.groups where exchange_date is not null loop
-    -- i vecchi 5 giochi già aperti restano dove sono (nel calendario nuovo sono 21-25)
-    if g.giochi_attivi then
-      insert into public.group_games (group_id, game, day)
-      select g.id, 20 + k, g.exchange_date - (5 - k) from generate_series(1, 5) k
-      where g.exchange_date - (5 - k) <= v_oggi;
-    end if;
-    if not exists (select 1 from public.group_games where group_id = g.id) and g.exchange_date - 24 >= v_oggi + 2 then
-      perform private.calendario_data(g.id);
-    else
+  for g in select id, exchange_date from public.groups where exchange_date is not null and giochi_attivi loop
+    insert into public.group_games (group_id, game, day)
+    select g.id, 20 + k, g.exchange_date - (5 - k) from generate_series(1, 5) k
+    where g.exchange_date - (5 - k) <= v_oggi;
+    if exists (select 1 from public.group_games where group_id = g.id) then
       perform private.completa_calendario(g.id, v_oggi + 1);
     end if;
   end loop;
+  update public.groups set giochi_attivi = exists (select 1 from public.group_games gg where gg.group_id = public.groups.id);
 end;
 $$;
 drop function private.completa_calendario(uuid, date);
 
--- Trigger: blocco della data (prima) e calendario nuovo (dopo)
+-- La data dello scambio non blocca e non tocca più i giochi: via il trigger che la bloccava e ricalcolava i giorni
 drop trigger groups_data_e_giochi on public.groups;
-create or replace function private.groups_data_e_giochi()
-returns trigger
-language plpgsql security definer set search_path = ''
-as $$
-begin
-  if new.exchange_date is distinct from old.exchange_date and private.data_bloccata(old.id) then
-    raise exception 'La data è bloccata: i giochi sono iniziati.';
-  end if;
-  return new;
-end;
-$$;
-create trigger groups_data_e_giochi
-before update of exchange_date on public.groups
-for each row execute function private.groups_data_e_giochi();
+drop function private.groups_data_e_giochi();
 
-create function private.groups_calendario_giochi()
-returns trigger
+-- Il sito chiude il tetto (31 gennaio, impostazione "fine_senza_data"; o 7 giorni dopo il primo avviso, se più tardi):
+-- quanti dei 25 giochi non farebbero in tempo se si avviassero oggi (il primo è domani, l'ultimo è il 25° giorno da oggi).
+create function private.giochi_persi(p_group uuid)
+returns integer
+language sql stable security definer set search_path = ''
+as $$
+  select greatest(0, 25 - (
+    greatest(private.fine_base(null, g.created_at), private.oggi_roma() + private.impostazione('fine_avviso_giorni')) - private.oggi_roma() - 1
+  ))::integer
+  from public.groups g where g.id = p_group
+$$;
+
+-- Per la pagina dei giochi (solo chi è nel gruppo): quanti giochi si perderebbero avviando adesso
+create function public.giochi_persi_avvio(p_group uuid)
+returns integer
+language sql stable security definer set search_path = ''
+as $$
+  select case when p_group in (select private.my_group_ids()) then private.giochi_persi(p_group) end
+$$;
+
+-- "Avvia i mini giochi": solo l'organizzatore, una volta sola. Scrive i 25 giorni (da domani); i giochi dopo il tetto non si giocheranno.
+create function public.avvia_giochi(p_group uuid)
+returns void
 language plpgsql security definer set search_path = ''
 as $$
+declare
+  v_uid uuid := (select auth.uid());
 begin
-  if tg_op = 'UPDATE' and new.exchange_date is not distinct from old.exchange_date then
-    return null;
+  if v_uid is null or not exists (select 1 from public.groups where id = p_group and organizer_id = v_uid) then
+    raise exception 'Solo l''organizzatore può avviare i mini giochi.';
   end if;
-  perform private.calendario_data(new.id);
-  return null;
+  if exists (select 1 from public.group_games where group_id = p_group) then
+    raise exception 'I mini giochi sono già stati avviati.';
+  end if;
+  insert into public.group_games (group_id, game, day)
+  select p_group, n, private.oggi_roma() + n from generate_series(1, 25) n;
+  update public.groups set giochi_attivi = true where id = p_group;
 end;
 $$;
-create trigger groups_calendario_giochi
-after insert or update of exchange_date on public.groups
-for each row execute function private.groups_calendario_giochi();
 
 -- Quando apre e chiude il gioco k (null se il gruppo non ha quel gioco)
 create or replace function private.finestra_gioco(p_group uuid, p_game integer)
@@ -191,9 +166,9 @@ begin
 end;
 $$;
 
-revoke execute on function private.data_bloccata(uuid), private.calendario_data(uuid), private.groups_calendario_giochi() from public, anon, authenticated;
-revoke execute on function public.data_bloccata(uuid) from public, anon;
-grant execute on function public.data_bloccata(uuid) to authenticated;
+revoke execute on function private.giochi_persi(uuid) from public, anon, authenticated;
+revoke execute on function public.giochi_persi_avvio(uuid), public.avvia_giochi(uuid) from public, anon;
+grant execute on function public.giochi_persi_avvio(uuid), public.avvia_giochi(uuid) to authenticated;
 
 -- ---------------------------------------------------------------------
 -- 3) Regole dei giochi 1-25 (= REGOLE_SERVER di lib/giochi/elenco.ts)
@@ -420,19 +395,19 @@ $$;
 -- ---------------------------------------------------------------------
 -- 5) Fine del Secret Santa
 -- ---------------------------------------------------------------------
--- Giorno "di base" del gruppo: con i giochi, 10 giorni dopo l'ultimo gioco o lo scambio (il più tardi); senza data il 31 gennaio.
+-- Il tetto del sito: il 31 gennaio (anche per i gruppi con la data dello scambio e coi giochi)
 update private.impostazioni set valore = 20270131 where chiave = 'fine_senza_data';
 
+-- Giorno "di base" del gruppo: 10 giorni dopo l'ultimo gioco o lo scambio (il più tardi), ma mai oltre il tetto del sito (31 gennaio).
+-- Senza data e senza giochi: il tetto. (greatest e least ignorano i vuoti)
 create function private.fine_base_gruppo(p_group uuid)
 returns date
 language sql stable security definer set search_path = ''
 as $$
-  select case
-    when g.exchange_date is not null then
-      greatest(g.exchange_date, coalesce((select max(gg.day) from public.group_games gg where gg.group_id = g.id), g.exchange_date))
-        + private.impostazione('fine_dopo_giorni')
-    else private.fine_base(null, g.created_at)
-  end
+  select least(
+    private.fine_base(null, g.created_at),
+    greatest(g.exchange_date, (select max(gg.day) from public.group_games gg where gg.group_id = g.id)) + private.impostazione('fine_dopo_giorni')
+  )
   from public.groups g where g.id = p_group
 $$;
 

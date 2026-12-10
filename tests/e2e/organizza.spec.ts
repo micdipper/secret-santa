@@ -40,7 +40,7 @@ async function apri(
       ...o.rpc,
     },
     tabelle: unite({
-      groups: { GET: () => [stato.gruppo], PATCH: (r) => { Object.assign(stato.gruppo, r.corpo); return [{ giochi_attivi: stato.gruppo.giochi_attivi }]; } },
+      groups: { GET: () => [stato.gruppo], PATCH: (r) => { Object.assign(stato.gruppo, r.corpo); return []; } },
       group_members: {
         GET: () => stato.membri,
         POST: (r) => { stato.membri.push({ id: `m-nuovo-${stato.membri.length}`, display_name: (r.corpo as { display_name: string }).display_name, user_id: null }); return null; },
@@ -186,7 +186,7 @@ test.describe("la data dello scambio", () => {
     await page.getByLabel("Giorno dello scambio").fill("");
     await expect(pulsante(page, "Salva la data")).toBeDisabled();
   });
-  test("una data lontana (26 giorni o più) si salva senza avvisi", async ({ page, context }) => {
+  test("una data si salva subito, senza avvisi", async ({ page, context }) => {
     const { chiamate } = await apri(page, context);
     await page.getByLabel("Giorno dello scambio").fill(traGiorni(40));
     await pulsante(page, "Salva la data").click();
@@ -201,49 +201,22 @@ test.describe("la data dello scambio", () => {
     await expect(page.getByText("Il giorno dello scambio è già passato: scegline un altro.")).toBeVisible();
     expect(richiesteA(chiamate, "groups", "PATCH")).toHaveLength(0);
   });
-  test("una data a meno di 26 giorni mostra l'avviso dei giochi e non salva finché non si conferma", async ({ page, context }) => {
+  test("anche una data vicinissima si salva subito, senza avvisi sui giochi", async ({ page, context }) => {
     const { chiamate } = await apri(page, context);
     await page.getByLabel("Giorno dello scambio").fill(traGiorni(3));
     await pulsante(page, "Salva la data").click();
-    await expect(page.getByText(/Con questa data perdete \d+ giochi/)).toBeVisible();
-    expect(richiesteA(chiamate, "groups", "PATCH")).toHaveLength(0);
-    await pulsante(page, "Confermo questa data").click();
-    await expect.poll(() => richiesteA(chiamate, "groups", "PATCH").length).toBe(1);
+    await expect(page.getByText("Salvato ✓")).toBeVisible();
     expect(richiesteA(chiamate, "groups", "PATCH")[0].corpo).toEqual({ exchange_date: traGiorni(3) });
+    await expect(page.getByText(/perdete|mini giochi|si blocca/i)).toHaveCount(0);
   });
-  test("'Scegli un altro giorno' chiude l'avviso senza salvare", async ({ page, context }) => {
-    const { chiamate } = await apri(page, context);
-    await page.getByLabel("Giorno dello scambio").fill(traGiorni(3));
-    await pulsante(page, "Salva la data").click();
-    await pulsante(page, "Scegli un altro giorno").click();
-    await expect(page.getByText(/Con questa data perdete \d+ giochi/)).toHaveCount(0);
-    expect(richiesteA(chiamate, "groups", "PATCH")).toHaveLength(0);
-  });
-  test("con i giochi attivi dice da quando la data si blocca", async ({ page, context }) => {
-    await apri(page, context, { gruppo: { exchange_date: traGiorni(40), giochi_attivi: true } });
-    await expect(page.getByText("Dal primo giorno di gioco la data si blocca.")).toBeVisible();
-    await expect(pulsante(page, "Cambia la data")).toBeVisible();
-  });
-  test("dal primo giorno di gioco la data è bloccata (lo dice il database): campo spento e niente tasto", async ({ page, context }) => {
-    await apri(page, context, { gruppo: { exchange_date: traGiorni(4), giochi_attivi: true }, rpc: { data_bloccata: () => true } });
-    await expect(page.getByLabel("Giorno dello scambio")).toBeDisabled();
-    await expect(page.getByText("La data è bloccata: i giochi sono iniziati.")).toBeVisible();
-    await expect(pulsante(page, "Cambia la data")).toHaveCount(0);
-    await expect(pulsante(page, "Chiedi la disponibilità al gruppo")).toHaveCount(0);
-  });
-  test("senza data spiega cosa serve per avere tutti i mini giochi", async ({ page, context }) => {
-    await apri(page, context);
-    await expect(page.getByText("Con una data lontana almeno 26 giorni (da oggi) ci sono tutti i 25 mini giochi dell'avvento.")).toBeVisible();
-  });
-  test("con meno di 26 giorni dice che si perdono alcuni giochi", async ({ page, context }) => {
-    await apri(page, context, { gruppo: { exchange_date: traGiorni(2), giochi_attivi: false } });
-    await expect(page.getByText("Mancano meno di 26 giorni: perdete alcuni mini giochi. Dal primo giorno di gioco la data si blocca.")).toBeVisible();
-  });
-  test("il database può bloccare la data: il suo messaggio viene mostrato", async ({ page, context }) => {
-    await apri(page, context, { tabelle: { groups: { PATCH: { errore: "La data è bloccata: i giochi stanno per iniziare." } } } });
-    await page.getByLabel("Giorno dello scambio").fill(traGiorni(40));
-    await pulsante(page, "Salva la data").click();
-    await expect(page.getByText("La data è bloccata: i giochi stanno per iniziare.").first()).toBeVisible();
+  test("la data si può sempre cambiare: campo e tasto restano attivi, nessuna nota sui giochi", async ({ page, context }) => {
+    await apri(page, context, { gruppo: { exchange_date: traGiorni(4), giochi_attivi: true } });
+    await expect(page.getByLabel("Giorno dello scambio")).toBeEnabled();
+    await expect(pulsante(page, "Chiedi la disponibilità al gruppo")).toBeVisible();
+    await page.getByLabel("Giorno dello scambio").fill(traGiorni(9));
+    await pulsante(page, "Cambia la data").click();
+    await expect(page.getByText("Salvato ✓")).toBeVisible();
+    await expect(page.getByText(/si blocca|bloccata|perdete/i)).toHaveCount(0);
   });
 });
 

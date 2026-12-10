@@ -93,7 +93,7 @@ export default function ProvaCalendario() {
           onFinito={() => setAnnunci(0)}
         />
       )}
-      <Benvenuto giorni={25 - OGGI} aperto={benvenuto} onChiudi={() => setBenvenuto(false)} />
+      <Benvenuto aperto={benvenuto} onChiudi={() => setBenvenuto(false)} />
     </main>
   );
 }

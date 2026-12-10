@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { randomUUID } from "node:crypto";
-import { admin, come, comeServizio, destinatarioDi, giorno, gruppoConMembri, gruppoEstratto, orario, utenteDelMembro } from "./aiuti";
+import { admin, avviaGiochi, calendarioFinoAl, come, comeServizio, destinatarioDi, giorno, gruppoConMembri, gruppoEstratto, orario, utenteDelMembro } from "./aiuti";
 
 const EP = (n: number | string) => `https://push.esempio.test/ep/${n}-${"x".repeat(30)}`;
 const CHIAVE = "B".repeat(40);
@@ -220,11 +220,11 @@ describe("promemoria dei giochi", () => {
   afterAll(() => manutenzione(1));
   const gruppoGiochi = () => {
     const g = gruppoConMembri(3);
-    const scambio = giorno(30);
-    admin(`update public.groups set exchange_date = '${scambio}' where id='${g.gruppo}'`);
+    avviaGiochi(g);
+    calendarioFinoAl(g.gruppo, giorno(30));
     for (const u of g.utenti) iscrivi(u);
-    // i 5 giochi già sul sito sono il 21-25 del calendario: il k-esimo cade (scambio − (5 − k))
-    const giornoDi = (k: number) => admin(`select ('${scambio}'::date - ${5 - k})::text`);
+    // i 5 giochi già sul sito sono il 21-25 del calendario: il k-esimo cade (giorno 30 − (5 − k))
+    const giornoDi = (k: number) => admin(`select day::text from public.group_games where group_id='${g.gruppo}' and game = ${20 + k}`);
     return { ...g, giornoDi };
   };
   const corpi = (u: string) => admin(`select coalesce(string_agg(corpo, ' // ' order by id), '') from private.push_coda where user_id='${u}'`);
@@ -271,7 +271,18 @@ describe("promemoria dei giochi", () => {
     admin(`set giochi.ora_finta = '${orario(g.giornoDi(2), "19:00:00")}'; select private.push_promemoria()`);
     expect(corpi(g.utenti[0])).toBe("Si è aperto un nuovo gioco: hai 3 tentativi! // Ultime ore: il gioco chiude a mezzanotte e ti restano 3 tentativi");
   });
-  it("un gruppo senza giochi (scambio troppo vicino) non manda niente", () => {
+  it("il primo giorno del calendario arriva «Sono partiti i mini giochi!», non quando l'organizzatore li avvia", () => {
+    const g = gruppoConMembri(3);
+    for (const u of g.utenti) iscrivi(u);
+    avviaGiochi(g); // il calendario parte da domani
+    admin(`set giochi.ora_finta = '${orario(giorno(0), "10:00:00")}'; select private.push_promemoria()`);
+    expect(inCoda(g.gruppo)).toBe("0"); // oggi, il giorno dell'avvio: niente
+    admin(`set giochi.ora_finta = '${orario(giorno(1), "10:00:00")}'; select private.push_promemoria(); select private.push_promemoria()`);
+    for (const u of g.utenti) expect(corpi(u)).toBe("Sono partiti i mini giochi! Il primo è aperto: hai 3 tentativi.");
+    admin(`set giochi.ora_finta = '${orario(giorno(2), "10:00:00")}'; select private.push_promemoria()`);
+    expect(corpi(g.utenti[0])).toBe("Sono partiti i mini giochi! Il primo è aperto: hai 3 tentativi. // Si è aperto un nuovo gioco: hai 3 tentativi!");
+  });
+  it("un gruppo che non ha avviato i giochi non manda niente, qualunque sia la data dello scambio", () => {
     const g = gruppoConMembri(2);
     admin(`update public.groups set exchange_date = '${giorno(3)}' where id='${g.gruppo}'`);
     iscrivi(g.utenti[0]);
