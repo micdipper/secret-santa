@@ -18,6 +18,7 @@ const PROVE = [
   { titolo: "Quando facciamo lo scambio?", testo: "La disponibilità per scegliere il giorno: proponi i giorni, rispondi, guarda gli amici inventati che cambiano idea e fissa la data.", href: "/prove/disponibilita" },
   { titolo: "Mini giochi dell'avvento", testo: "Il calendario coi regali da scartare, il benvenuto e la pagina di ogni gioco con la classifica in diretta (amici inventati).", href: "/prove/giochi" },
   { titolo: "Card e novità del sito", testo: "L'occhio che nasconde il nome di chi hai pescato e il pop-up con le novità dell'ultimo aggiornamento.", href: "/prove/aggiornamenti" },
+  { titolo: "Dono per chi ha donato", testo: "Lo sfondo oro olografico del personaggio e il pop-up di ringraziamento con la transizione dal feltro all'oro.", href: "/prove/dono-oro" },
   { titolo: "Personaggio", testo: "L'editor completo con tutti i doni già ricevuti.", href: "/prove/personaggio" },
   { titolo: "Galleria dello stile", testo: "Personaggi, doni, olografie, tasti e colori del sito.", href: "/stile" },
 ];

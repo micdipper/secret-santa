@@ -1,5 +1,5 @@
 // Avatar originale a mezzobusto, stile feltro, disegnato da noi in SVG.
-import type { ReactNode } from "react";
+import type { ReactNode, Ref } from "react";
 import { BadgeTotem } from "@/components/totem";
 import type { Profilo } from "@/lib/totem";
 
@@ -526,6 +526,17 @@ export function Avatar({ look, className, titolo }: { look: Look; className?: st
 }
 
 // Avatar dentro una toppa rotonda cucita (al posto della vecchia emoji).
+// Sfondo oro olografico di chi ha donato al sito (stili in globals.css). Sta dietro il personaggio.
+export function SfondoOro({ rif }: { rif?: Ref<HTMLSpanElement> }) {
+  return (
+    <span ref={rif} className="oro-strato" aria-hidden>
+      <span className="oro-scintilla" style={{ left: "16%", top: "20%" }} />
+      <span className="oro-scintilla" style={{ left: "70%", top: "34%", animationDelay: "0.9s" }} />
+      <span className="oro-scintilla" style={{ left: "36%", top: "72%", animationDelay: "1.8s" }} />
+    </span>
+  );
+}
+
 export function ToppaAvatar({
   look,
   dimensione = 56,
@@ -533,6 +544,8 @@ export function ToppaAvatar({
   novita = false,
   nome,
   totem,
+  oro = false,
+  oroRif,
 }: {
   look: Look | null;
   dimensione?: number;
@@ -540,9 +553,13 @@ export function ToppaAvatar({
   novita?: boolean;
   nome?: string;
   totem?: { profilo: Profilo; nome: string; immagine?: string | null } | null; // il badge del totem accanto al personaggio
+  oro?: boolean; // sfondo oro olografico (dono per chi ha donato)
+  oroRif?: Ref<HTMLSpanElement>; // solo per il pop-up del dono: lo strato oro, da svelare con la transizione
 }) {
+  const conOro = oro || !!oroRif;
   const toppa = (
-    <span className={`toppa overflow-hidden ${look?.cucitura ? "toppa-senza-cucitura" : ""} ${cliccabile ? "cliccabile stoffa-chiara" : ""}`} style={{ width: dimensione, height: dimensione }}>
+    <span className={`toppa overflow-hidden ${look?.cucitura ? "toppa-senza-cucitura" : ""} ${cliccabile ? "cliccabile stoffa-chiara" : ""} ${conOro ? "toppa-oro" : ""}`} style={{ width: dimensione, height: dimensione }}>
+      {conOro && <SfondoOro rif={oroRif} />}
       {look?.cucitura ? <Cucitura tipo={look.cucitura} dimensione={dimensione} /> : null}
       {look ? (
         <Avatar look={look} titolo={nome} className="relative top-[8%] h-full w-full" />

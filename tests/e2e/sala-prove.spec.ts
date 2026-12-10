@@ -111,3 +111,19 @@ test("estrazione di prova: se il database dà errore lo mostra", async ({ page }
   await page.getByRole("button", { name: "Estrai", exact: true }).click();
   await expect(page.getByText("errore di prova")).toBeVisible();
 });
+
+test("sala prove del dono: il pop-up ringrazia della donazione, il personaggio diventa oro e si chiude", async ({ page }) => {
+  await page.goto("/prove/dono-oro");
+  const popup = page.getByRole("dialog");
+  await expect(popup.getByRole("heading", { name: "Ti ringrazio" })).toBeVisible();
+  await expect(popup).toContainText("Grazie per aver donato");
+  // lo strato oro c'è nel pop-up e, a fine transizione, la maschera lo mostra tutto
+  await expect.poll(() => popup.locator(".oro-strato").evaluate((el) => (el as HTMLElement).style.maskImage), { timeout: 8000 }).toContain("100%");
+  await popup.getByRole("button", { name: "Grazie a te!" }).click();
+  await expect(popup).toBeHidden();
+  // nella pagina: il personaggio con il dono ha lo sfondo oro, quello normale no
+  await expect(page.locator(".toppa .oro-strato")).toHaveCount(1);
+  // si rivede quante volte si vuole
+  await page.getByRole("button", { name: "Rivedi il pop-up" }).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+});
