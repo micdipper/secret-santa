@@ -25,12 +25,12 @@ export const PELLI = ["#f3bf9b", "#e3a47c", "#cc8a5f", "#a9683f", "#7f4c2e", "#5
 export const COLORI_CAPELLI = ["#2b1d14", "#5a3520", "#9a5b2c", "#d9a441", "#e0662a", "#b8442b", "#7c7c7c", "url(#avatar-olografico)", "#ff2bd6", "url(#avatar-brina)"];
 // Gli ultimi maglioni sono premi: vermiglio con GODO bianco a punto croce (gioco 3), nero con le lucine (gioco 18)
 // 8 maglione classico di Natale a motivi nordici (gioco 1; prima era con le palline: il numero e il dono "palline" restano gli stessi, sono salvati nei personaggi e nel database), 9 omino di zenzero (gioco 4), 10 trecce (gioco 13)
-export const MAGLIONI = ["#e5481e", "#2c4a32", "#e9a81c", "#24304a", "#f4a9c4", "#7d3c5a", "#e5481e", "#1c1c1c", "#ece3cc", "#8c5a2f", "#c8b08a"];
+export const MAGLIONI = ["#e5481e", "#2c4a32", "#e9a81c", "#24304a", "#f4a9c4", "#7d3c5a", "#e5481e", "#1c1c1c", "#e2d4b0", "#8c5a2f", "#c8b08a"];
 // 12 e 13 sono premi: Super (Santa Chat) ed Esplosione (gioco 2). I tagli aggiunti dopo vanno IN CODA
 // (il numero è salvato nei personaggi: non si riordina mai), l'editor mostra comunque i premi per ultimi.
 export const NOMI_CAPELLI = ["Corti", "Caschetto", "Lunghi", "Chignon", "Ricci", "Pelato", "Cresta", "Afro", "Ciuffo", "Codini", "Treccia", "Spettinati", "Super", "Esplosione", "Riga in mezzo", "Bigodini",
   // tagli aggiunti dopo i premi (12, 13 e 15): maschili 16-20, femminili 21-25
-  "Mullet riccio", "Onde a tendina", "Man bun", "Frangia dritta", "Sfumato", "Pixie riccio", "Shag a tendina", "Lob a onde", "Coda alta", "Due chignon"];
+  "Mullet riccio", "Pompadour", "Man bun", "Frangia dritta", "Sfumato", "Pixie riccio", "Shag a tendina", "Lob a onde", "Coda alta", "Due chignon"];
 export const NOMI_BARBA = ["Niente", "Barba corta", "Barba folta", "Baffoni", "Pizzetto", "Baffi di panna", "Baffo performativo"];
 export const NOMI_OCCHIALI = ["Niente", "Tondi", "Grandi"];
 
@@ -47,6 +47,7 @@ export const CAPELLI_BIGODINI = 15;
 export const BARBA_PANNA = 5;
 export const MAGLIONE_NATALE = 8;
 export const BARBA_PERFORMATIVO = 6;
+export const BARBA_MANUBRIO = 3; // i baffoni
 // Un solo tasto: a ogni tocco si passa da uno stato al successivo (0 → 1 → 2 → 3 → 0)
 export const NOMI_ORECCHINI = ["Orecchini", "Un orecchino", "L'altro orecchino", "Tutti e due gli orecchini"];
 export const prossimoOrecchini = (stato: number) => (stato + 1) % NOMI_ORECCHINI.length;
@@ -217,23 +218,13 @@ function Barba({ tipo, c }: { tipo: number; c: string }) {
       return <path d="M31 47c0 13 8 20 19 20s19-7 19-20c-2 5-5 9-9 10-3-1-6-1-10-1s-7 0-10 1c-4-1-7-5-9-10z" fill={c} />;
     case 2: // folta
       return <path d="M30 44c-1 18 7 30 20 30s21-12 20-30c-2 7-6 12-10 13-3-1-6-1-10-1s-7 0-10 1c-4-1-8-6-10-13z" fill={c} />;
-    case 3: // baffoni a manubrio
+    case BARBA_MANUBRIO: // baffoni a manubrio (si disegnano dopo il viso, vedi Avatar)
       return <path d="M50 51c-3 0-6 1-8 3-2 2-6 2-7-1-1 4 3 7 7 6 3-1 5-3 8-3s5 2 8 3c4 1 8-2 7-6-1 3-5 3-7 1-2-2-5-3-8-3z" fill={c} />;
     case 4: // pizzetto
       return (
         <g fill={c}>
           <path d="M44 52c2-1 4-2 6-2s4 1 6 2c-2 1-4 1-6 1s-4 0-6-1z" />
           <path d="M46 59c1 4 2 7 4 7s3-3 4-7c-1 1-3 1-4 1s-3 0-4-1z" />
-        </g>
-      );
-    case BARBA_PERFORMATIVO: // barba di due giorni (niente pizzetto); il baffo vero si disegna sopra le guance (BaffoPerformativo)
-      return (
-        <g fill={c}>
-          <g opacity=".5">
-            {[[36, 59], [39, 62], [42.5, 64.5], [46, 66], [50, 67], [54, 66], [57.5, 64.5], [61, 62], [64, 59]].map(([x, y]) => (
-              <circle key={`${x}${y}`} cx={x} cy={y} r=".7" />
-            ))}
-          </g>
         </g>
       );
     default: // (i baffi di panna si disegnano dopo il viso, vedi Avatar)
@@ -478,8 +469,6 @@ function DecoroNatale() {
         </clipPath>
       </defs>
       <g clipPath="url(#clip-natale)">
-        {/* il bordo della spalla: la panna da sola si perderebbe sulla toppa crema */}
-        <path d={SAGOMA_MAGLIA} fill="none" stroke="#8a7a58" strokeWidth="1.6" />
         {/* colletto a coste */}
         <path d="M37 71.4c4 2.4 22 2.4 26 0" fill="none" stroke="#d3c9ae" strokeWidth="2.2" strokeLinecap="round" />
         {/* fascia a zigzag in alto: nero con azzurro sotto */}
@@ -757,9 +746,11 @@ export function Avatar({ look, className, titolo }: { look: Look; className?: st
         <circle cx="69.5" cy="47" r="3.5" />
         <circle cx="50" cy="45" r="20" />
       </g>
-      <g className={classeCapelli} filter={alone}>
-        <Barba tipo={look.barba} c={capelli} />
-      </g>
+      {look.barba !== BARBA_MANUBRIO && (
+        <g className={classeCapelli} filter={alone}>
+          <Barba tipo={look.barba} c={capelli} />
+        </g>
+      )}
       {/* viso */}
       <circle cx="43" cy="47" r="2.2" fill="#1c241d" />
       <circle cx="57" cy="47" r="2.2" fill="#1c241d" />
@@ -768,6 +759,12 @@ export function Avatar({ look, className, titolo }: { look: Look; className?: st
       {/* il sorriso: con la barba piena non si vede (è coperto) */}
       {look.barba !== 1 && look.barba !== 2 && (
         <path d="M46 55c2 2.4 6 2.4 8 0" fill="none" stroke="#1c241d" strokeWidth="1.8" strokeLinecap="round" />
+      )}
+      {/* i baffi veri stanno sopra i rossori e sopra la bocca, che si intravede sotto */}
+      {look.barba === BARBA_MANUBRIO && (
+        <g className={classeCapelli} filter={alone}>
+          <Barba tipo={BARBA_MANUBRIO} c={capelli} />
+        </g>
       )}
       {look.barba === BARBA_PERFORMATIVO && (
         <g className={classeCapelli} filter={alone}>

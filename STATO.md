@@ -4,7 +4,7 @@ Aggiornato al 28/11/2026 (recupero dell'accesso, qui sotto). Prima, al 22/11/202
 **Aggiornarlo a fine blocco** riscrivendo le voci che cambiano, senza aggiungere diari giornalieri.
 
 ## 🔶 Personaggio: tagli, baffo, maglione di Natale, viso (9/12)
-- Fatto: 10 tagli nuovi in coda (16-20 maschili: Mullet riccio, Onde a tendina, Man bun, Frangia dritta, Sfumato · 21-25 femminili: Pixie riccio, Shag a tendina, Lob a onde, Coda alta, Due chignon); barba 6 «Baffo performativo»; lupetto «da restituire» come tondino nella riga dei maglioni; accessori del viso (campi nuovi del look, per tutti, NON doni): `orecchini` 0-3 con un solo tasto (uno → l'altro → tutti e due → niente), `girocollo`, `stellina`.
+- Fatto: 10 tagli nuovi in coda (16-20 maschili: Mullet riccio, Pompadour, Man bun, Frangia dritta, Sfumato · 21-25 femminili: Pixie riccio, Shag a tendina, Lob a onde, Coda alta, Due chignon); barba 6 «Baffo performativo»; lupetto «da restituire» come tondino nella riga dei maglioni; accessori del viso (campi nuovi del look, per tutti, NON doni): `orecchini` 0-3 con un solo tasto (uno → l'altro → tutti e due → niente), `girocollo`, `stellina`.
 - Il maglione con le palline è sostituito dal **maglione di Natale nordico** (panna, renne, fiocco): restano il numero 8 e il dono `palline` nel database (salvati nei personaggi e in `regali_vinti`), cambia solo disegno e nome. Nessuna migrazione.
 - Test: `tests/unit/personaggio.test.ts`, 2 test in `tests/db/bacheca-avatar.test.ts`, 1 e2e in `tests/e2e/sala-prove.spec.ts`. Non coperto: la posizione (destra/sinistra) degli orecchini nel disegno.
 - Da fare: voce in `lib/novita-sito.ts` (testo da far confermare a Marzia); i tagli di capelli stanno ora in `components/avatar-capelli.tsx`.

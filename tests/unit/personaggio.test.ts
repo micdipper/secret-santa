@@ -21,7 +21,7 @@ describe("tagli nuovi", () => {
   it("i 10 tagli nuovi stanno in coda, dopo i premi (i numeri salvati non si spostano)", () => {
     expect(NOMI_CAPELLI).toHaveLength(26);
     expect(NOMI_CAPELLI[CAPELLI_BIGODINI]).toBe("Bigodini");
-    expect(NOMI_CAPELLI.slice(16)).toEqual(["Mullet riccio", "Onde a tendina", "Man bun", "Frangia dritta", "Sfumato", "Pixie riccio", "Shag a tendina", "Lob a onde", "Coda alta", "Due chignon"]);
+    expect(NOMI_CAPELLI.slice(16)).toEqual(["Mullet riccio", "Pompadour", "Man bun", "Frangia dritta", "Sfumato", "Pixie riccio", "Shag a tendina", "Lob a onde", "Coda alta", "Due chignon"]);
   });
   it("sono per tutti: non sono doni", () => {
     for (let i = 16; i < 26; i++) expect(PREMI_TAGLI[i]).toBeUndefined();
@@ -51,7 +51,7 @@ describe("maglione di Natale e lupetto", () => {
     expect(MAGLIONE_NATALE).toBe(8);
     expect(PREMI_MAGLIONI[MAGLIONE_NATALE]).toBe("palline");
     expect(lookConDono(LOOK_BASE, "palline").maglione).toBe(MAGLIONE_NATALE);
-    expect(MAGLIONI[MAGLIONE_NATALE]).toBe("#ece3cc"); // panna: è il fondo del maglione nordico
+    expect(MAGLIONI[MAGLIONE_NATALE]).toBe("#e2d4b0"); // panna: è il fondo del maglione nordico
   });
   it("il lupetto si chiama 'da restituire'", () => {
     expect(ACCESSORI.find((a) => a.id === "sciarpa")?.nome).toBe("Lupetto grigio da restituire");

@@ -100,17 +100,17 @@ export function Capelli({ stile, c, dietro }: { stile: number; c: string; dietro
           <path d="M71 38c3 6 4 16 4 28l1 30-3-4-2 5-2-6-2 4-1-28c0-10-1-19-2-26z" />
         </g>
       );
-    case 14: // riga in mezzo, a tendina: corta e mossa, volume sopra, ciocche fino alle tempie che si aprono sopra le orecchie
+    case 14: // Riga in mezzo (dalla foto di riferimento): onde scompigliate e voluminose, riga al centro, due tende che scendono fino alle sopracciglia lasciando la fronte a V, ciocche che escono ai lati e sulla nuca
       return dietro ? (
-        <path d="M28 42c-1-13 9-24 22-24s23 11 22 24l-1 6H29z" fill={c} />
+        <path d="M23 46c-2-18 9-30 27-30s29 12 27 30l2 5-4 1 2 6-5-2-2 5-4-4H38l-4 4-2-5-5 2 2-6-4-1z" fill={c} />
       ) : (
         <g>
-          <path
-            d="M50 25C45 23 39 26 36 32C34 36 34 40 35 44C32 45 29 47 25.5 46.5C27.5 44.5 27.5 42 27 40C24 34 25 25 31 20C36 15 43 14 50 16C57 14 64 15 69 20C75 25 76 34 73 40C72.5 42 72.5 44.5 74.5 46.5C71 47 68 45 65 44C66 40 66 36 64 32C61 26 55 23 50 25Z"
-            fill={c}
-          />
+          <path d="M50 16C34 14 23 24 24 39C24.5 46 26 52 28.5 57L31 50 29 46C31 43 32.5 41 35 41.4C40 37 45 34 50 31Z" fill={c} />
+          <path d="M50 16C66 14 77 24 76 39C75.5 46 74 52 71.5 57L69 50 71 46C69 43 67.5 41 65 41.4C60 37 55 34 50 31Z" fill={c} />
+          {/* ciocche che escono sui lati */}
+          <path d="M24 40l-3.6 3.6 4.6.4zM76 40l3.6 3.6-4.6.4zM25.4 49l-3 4.4 4.2-.8zM74.6 49l3 4.4-4.2-.8z" fill={c} />
           {/* la riga e le onde (filo più scuro) */}
-          <path d="M50 17c-.6 3-.6 5.5 0 8M44 18c-5 2-9 7-10 13M56 18c5 2 9 7 10 13M37 22c-4 4-6 9-6 15M63 22c4 4 6 9 6 15" fill="none" stroke="#000" strokeOpacity=".2" strokeWidth="1.1" strokeLinecap="round" />
+          <path d="M50 16v15M43 18c-7 2-11 8-13 16M57 18c7 2 11 8 13 16M37 24c-4 4-6 9-6 15M63 24c4 4 6 9 6 15" fill="none" stroke="#000" strokeOpacity=".2" strokeWidth="1.1" strokeLinecap="round" />
         </g>
       );
     case 16: // Mullet riccio (maschile): riccioli sopra con la frangia, ai lati corti, dietro la nuca più lunga
@@ -129,14 +129,11 @@ export function Capelli({ stile, c, dietro }: { stile: number; c: string; dietro
           ))}
         </g>
       );
-    case 17: // Onde a tendina (maschile): riga in mezzo, due tende mosse fino a metà orecchio
-      return dietro ? (
-        <path d="M27 44c0-15 10-25 23-25s23 10 23 25v14c0 3-3 5-6 3-3-2-5-6-5-10H38c0 4-2 8-5 10-3 2-6 0-6-3z" fill={c} />
-      ) : (
+    case 17: // Pompadour (maschile): alto e sollevato sulla fronte con l'onda, ai lati corto
+      return dietro ? null : (
         <g>
-          <path d="M50 22C41 21 32 27 29.5 38C28 44 29 49 31 54C33 49 33.5 46 35 43C38 36 44 31 50 30Z" fill={c} />
-          <path d="M50 22C59 21 68 27 70.5 38C72 44 71 49 69 54C67 49 66.5 46 65 43C62 36 56 31 50 30Z" fill={c} />
-          <path d="M44 25c-5 2-8 6-9 11M56 25c5 2 8 6 9 11M38 32c-2 3-3 6-3 9M62 32c2 3 3 6 3 9" fill="none" stroke="#000" strokeOpacity=".18" strokeWidth="1" strokeLinecap="round" />
+          <path d="M30 41C28 28 36 18 49 15C60 12 70 17 71 29C71.5 33 71 37 70 41C67 35 62 31 56 29C50 28 44 30 40 33C36 35 32 38 30 41Z" fill={c} />
+          <path d="M39 22c4-4 11-6 17-5M44 26c4-2 9-3 14-2" fill="none" stroke="#fff" strokeOpacity=".22" strokeWidth="1.2" strokeLinecap="round" />
         </g>
       );
     case 18: // Man bun (maschile): capelli raccolti in cima in uno chignon con l'elastico
