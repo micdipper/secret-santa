@@ -2,7 +2,7 @@
 
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
-import { ToppaAvatar, PREMI_COLORI, PREMI_MAGLIONI, PREMI_TAGLI, normalizzaLook, premioCucitura, type Look } from "@/components/avatar";
+import { ToppaAvatar, PREMI_BARBE, PREMI_CARD, PREMI_COLORI, PREMI_MAGLIONI, PREMI_TAGLI, normalizzaLook, premioCucitura, type Look } from "@/components/avatar";
 import { EditorPersonaggio } from "@/components/editor-personaggio";
 import { Errore, Tasto, TestataInterna } from "@/components/ui";
 import { clientSoloBrowser } from "@/lib/supabase/client";
@@ -42,6 +42,8 @@ function Profilo() {
         ...l,
         capelli: PREMI_TAGLI[l.capelli] && !ok.includes(PREMI_TAGLI[l.capelli]) ? 0 : l.capelli,
         coloreCapelli: PREMI_COLORI[l.coloreCapelli] && !ok.includes(PREMI_COLORI[l.coloreCapelli]) ? 0 : l.coloreCapelli,
+        barba: PREMI_BARBE[l.barba] && !ok.includes(PREMI_BARBE[l.barba]) ? 0 : l.barba,
+        card: l.card && l.card !== "classica" && !ok.includes(PREMI_CARD[l.card]) ? "classica" : l.card,
         maglione: PREMI_MAGLIONI[l.maglione] && !ok.includes(PREMI_MAGLIONI[l.maglione]) ? 0 : l.maglione,
         cucitura: premioCucitura(l.cucitura ?? 0) && !ok.includes(premioCucitura(l.cucitura ?? 0)!) ? 0 : l.cucitura,
         accessori: l.accessori.filter((a) => ok.includes(a)),

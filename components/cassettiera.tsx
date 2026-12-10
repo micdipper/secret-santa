@@ -315,10 +315,15 @@ function Pomello({ nome, stoffa, gravita, aperta }: { nome: string; stoffa: Stof
   );
 }
 
+const MAX_LETTERE_IN_PILA = 10;
+
 // ---------- il piano della cassettiera con il kit da ricamo appoggiato sopra ----------
 // Visto un po' dall'alto: il bordo dietro è più stretto di quello davanti; gli oggetti hanno l'ombra sul piano.
-function PianoConKit({ onKit }: { onKit: () => void }) {
+function PianoConKit({ onKit, lettere = 0, nuove = false, onLettere }: { onKit: () => void; lettere?: number; nuove?: boolean; onLettere?: () => void }) {
+  const riduci = useReducedMotion();
+  const visibili = Math.min(lettere, MAX_LETTERE_IN_PILA);
   return (
+    <div className="relative">
     <motion.button
       type="button"
       onClick={onKit}
@@ -407,12 +412,44 @@ function PianoConKit({ onKit }: { onKit: () => void }) {
           );
         })}
 
-        {/* matassina di filo con la fascetta di carta, sdraiata */}
-        <ellipse cx="318" cy="96" rx="26" ry="5" fill="url(#ombra-ogg)" />
-        <path d="M296 90c6-6 38-6 44 0 2 4-2 8-22 8s-24-4-22-8z" fill="#f4a9c4" />
-        <path d="M300 88c8 3 28 3 36 0M300 93c8 3 28 3 36 0" stroke="#d47b9f" strokeWidth="1" fill="none" />
-        <path d="M312 86h12l1 11h-14z" fill="#f3e8cf" />
-        <path d="M314 90h8" stroke="#e5481e" strokeWidth="1.4" />
+        {lettere === 0 ? (
+          <>
+            {/* matassina di filo con la fascetta di carta, sdraiata */}
+            <ellipse cx="318" cy="96" rx="26" ry="5" fill="url(#ombra-ogg)" />
+            <path d="M296 90c6-6 38-6 44 0 2 4-2 8-22 8s-24-4-22-8z" fill="#f4a9c4" />
+            <path d="M300 88c8 3 28 3 36 0M300 93c8 3 28 3 36 0" stroke="#d47b9f" strokeWidth="1" fill="none" />
+            <path d="M312 86h12l1 11h-14z" fill="#f3e8cf" />
+            <path d="M314 90h8" stroke="#e5481e" strokeWidth="1.4" />
+          </>
+        ) : (
+          <>
+            {/* le lettere che ho tenuto, accumulate (la pila non supera MAX_LETTERE_IN_PILA); finché non le tocco, il contorno lampeggia piano, color oro */}
+            <ellipse cx="312" cy="106" rx="42" ry="7" fill="url(#ombra-ogg)" />
+            {Array.from({ length: visibili }, (_, i) => (
+              <g key={i} transform={`translate(${312 + (i % 2 ? 3 : -3)} ${102 - i * 3}) rotate(${(i % 3) * 4 - 4})`}>
+                <rect x="-32" y="-10" width="64" height="20" rx="2.5" fill={i % 2 ? "#f3e8cf" : "#fff8e8"} stroke="#c9b690" strokeWidth=".8" />
+                <path d="M-32 -10l32 12 32-12" fill="none" stroke="#c9b690" strokeWidth=".8" />
+                {nuove && i === visibili - 1 && (
+                  <motion.rect
+                    x="-33.5"
+                    y="-11.5"
+                    width="67"
+                    height="23"
+                    rx="3.5"
+                    fill="none"
+                    stroke="#e9b82c"
+                    strokeWidth="2.2"
+                    style={{ filter: "drop-shadow(0 0 3px #f2c94c)" }}
+                    initial={{ opacity: riduci ? 0.9 : 0.15 }}
+                    animate={riduci ? undefined : { opacity: [0.15, 1, 0.15] }}
+                    transition={{ duration: 2.8, repeat: Infinity, ease: [0.45, 0, 0.55, 1] }}
+                  />
+                )}
+              </g>
+            ))}
+            <circle cx="312" cy={102 - (visibili - 1) * 3 + 1} r="3.8" fill="#e5481e" />
+          </>
+        )}
 
         {/* telaio da ricamo appoggiato sul piano (schiacciato dalla prospettiva) */}
         <ellipse cx="160" cy="100" rx="70" ry="14" fill="url(#ombra-ogg)" />
@@ -449,6 +486,8 @@ function PianoConKit({ onKit }: { onKit: () => void }) {
         <rect x="156" y="68" width="8" height="6" rx="1.5" fill="#c9ccd1" />
         <ellipse cx="160" cy="91" rx="62" ry="20" fill="none" stroke="#a8723f" strokeWidth="1" />
 
+        {lettere === 0 && (
+          <>
         {/* forbicine a cicogna, sdraiate davanti a destra */}
         <ellipse cx="262" cy="110" rx="26" ry="4" fill="url(#ombra-ogg)" />
         <g transform="translate(240 104) rotate(-8)">
@@ -458,6 +497,8 @@ function PianoConKit({ onKit }: { onKit: () => void }) {
           <path d="M18 0l22 1-22 3z" fill="#d9dde2" />
           <circle cx="17" cy="1.5" r="1.4" fill="#7e560c" />
         </g>
+          </>
+        )}
 
         {/* ditale e bottoni sparsi */}
         <ellipse cx="96" cy="108" rx="10" ry="3" fill="url(#ombra-ogg)" />
@@ -480,6 +521,15 @@ function PianoConKit({ onKit }: { onKit: () => void }) {
         ))}
       </svg>
     </motion.button>
+    {lettere > 0 && onLettere && (
+      <button
+        type="button"
+        onClick={onLettere}
+        aria-label={`Lettere ricevute: ${lettere}. Tocca per sceglierne una da leggere`}
+        className="absolute right-0 bottom-0 h-[55%] w-[30%] min-h-11 min-w-11 cursor-pointer rounded-xl"
+      />
+    )}
+    </div>
   );
 }
 
@@ -601,6 +651,9 @@ export function Cassettiera({
   onPrendi,
   onKit,
   onScopri,
+  lettere = 0,
+  lettereNuove = false,
+  onLettere,
 }: {
   contenuto: Record<Exclude<Cassetto, "foto">, ContenutoCassetto>;
   azioni?: Partial<Record<Cassetto, React.ReactNode>>; // es. "crea il tuo simbolo", in cima al cassetto
@@ -608,6 +661,9 @@ export function Cassettiera({
   onPrendi: (o: OggettoCassetto) => void;
   onKit: () => void;
   onScopri: (ids: string[]) => void; // doppio fondo aperto: queste toppe ora sono scoperte
+  lettere?: number; // lettere tenute dall'albero: stanno sul piano, in pila (al massimo MAX_LETTERE_IN_PILA disegnate)
+  lettereNuove?: boolean; // ce ne sono che l'utente non ha ancora aperto: il contorno lampeggia
+  onLettere?: () => void;
 }) {
   const riduci = useReducedMotion();
   const [aperto, setAperto] = useState<Cassetto | null>(null);
@@ -636,11 +692,11 @@ export function Cassettiera({
   return (
     <div className="relative mx-auto w-full select-none" onPointerDownCapture={chiediGiroscopio}>
       {/* suggerimento: il kit si tocca */}
-      <div className="pointer-events-none relative flex items-end gap-1 pl-1">
+      <div className="pointer-events-none relative flex items-end pl-1">
         <p className="max-w-[40%] font-titolo text-sm leading-tight text-senape">Tocca il kit per cominciare a ricamare</p>
         <motion.svg
           viewBox="0 0 40 40"
-          className="-mb-6 h-10 w-10 flex-none text-senape"
+          className="-mb-6 -ml-3 h-10 w-10 flex-none text-senape"
           aria-hidden
           animate={riduci ? undefined : { y: [0, 4, 0] }}
           transition={{ duration: 1.6, repeat: Infinity, ease: [0.45, 0, 0.55, 1] }}
@@ -650,7 +706,7 @@ export function Cassettiera({
         </motion.svg>
       </div>
 
-      <PianoConKit onKit={onKit} />
+      <PianoConKit onKit={onKit} lettere={lettere} nuove={lettereNuove} onLettere={onLettere} />
 
       {/* corpo del mobile: i fianchi più scuri danno lo spessore */}
       <div className="cassettiera-corpo -mt-px flex flex-col gap-2 px-3 py-3">

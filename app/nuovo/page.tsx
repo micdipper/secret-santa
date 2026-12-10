@@ -126,7 +126,7 @@ export default function NuovoGruppo() {
               etichetta="Giorno dello scambio"
               value={data}
               onChange={(e) => setData(e.target.value)}
-              aiuto="Puoi sceglierlo anche dopo. Con almeno 6 giorni di anticipo partono i minigiochi dell'avvento."
+              aiuto="Puoi sceglierlo anche dopo. Con almeno 26 giorni di anticipo ci sono tutti i 25 minigiochi dell'avvento."
             />
             <div className="flex flex-col gap-2">
               <span className="font-medium">Budget a persona</span>

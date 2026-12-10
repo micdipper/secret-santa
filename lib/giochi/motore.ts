@@ -178,6 +178,10 @@ export function avviaMotore<S>(
   canvas.addEventListener("pointerup", su);
   canvas.addEventListener("pointercancel", su);
   canvas.addEventListener("contextmenu", niente);
+  // Safari iOS: anche con touch-action:none, un dito che scende può far partire il gesto del browser
+  // (ricarica, tornare indietro dal bordo). Fermare i touch "non passivi" sul canvas lo impedisce.
+  canvas.addEventListener("touchstart", niente, { passive: false });
+  canvas.addEventListener("touchmove", niente, { passive: false });
 
   const pausa = () => {
     if (stato !== "gioco") return;
@@ -252,6 +256,8 @@ export function avviaMotore<S>(
       canvas.removeEventListener("pointerup", su);
       canvas.removeEventListener("pointercancel", su);
       canvas.removeEventListener("contextmenu", niente);
+      canvas.removeEventListener("touchstart", niente);
+      canvas.removeEventListener("touchmove", niente);
       document.removeEventListener("visibilitychange", visibilita);
       window.removeEventListener("pagehide", pausa);
     },

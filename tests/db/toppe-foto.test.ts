@@ -40,7 +40,7 @@ describe("toppe personali (un simbolo e una parola a testa)", () => {
     expect(nuovaToppa(g.utenti[1], g.gruppo, "parola", m).ok).toBe(true);
     const r = nuovaToppa(g.utenti[1], g.gruppo, "simbolo", m);
     expect(r.ok).toBe(false);
-    expect(r.err).toContain("un solo simbolo e una sola parola");
+    expect(r.err).toContain("Hai già creato tutte le toppe");
     expect(nuovaToppa(g.utenti[1], g.gruppo, "parola", m).ok).toBe(false);
   });
   it("nessuno crea toppe a nome di un altro, né in un altro gruppo", () => {

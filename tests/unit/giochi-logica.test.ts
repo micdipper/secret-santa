@@ -5,10 +5,10 @@ import { PESO_REGALO } from "../../lib/giochi/slitta";
 import { MONDI, partita } from "./giochi-bot";
 
 describe("elenco dei 5 giochi", () => {
-  it("sono 5, numerati da 1, con premio diverso e testi pieni", () => {
-    expect(GIOCHI.map((g) => g.n)).toEqual([1, 2, 3, 4, 5]);
+  it("sono 5, numerati da 21 (gli altri 20 sono in GIOCHI_NUOVI), con premio diverso e testi pieni", () => {
+    expect(GIOCHI.map((g) => g.n)).toEqual([21, 22, 23, 24, 25]);
     expect(new Set(GIOCHI.map((g) => g.premio)).size).toBe(5);
-    expect(GIOCHI.map((g) => g.premio)).toEqual(["neon", "pazzo", "godo", "cornici", "cowboy"]);
+    expect(GIOCHI.map((g) => g.premio)).toEqual(["neon", "pazzo", "regalo", "cornici", "cowboy"]);
     for (const g of GIOCHI) {
       expect(g.nome.length).toBeGreaterThan(0);
       expect(g.storia.length).toBeGreaterThan(20);
@@ -29,13 +29,13 @@ describe("elenco dei 5 giochi", () => {
 });
 
 describe("testoPunti", () => {
-  it("di solito è il numero così com'è", () => expect(testoPunti(1, 1234)).toEqual(["1234", ""]));
+  it("di solito è il numero così com'è", () => expect(testoPunti(21, 1234)).toEqual(["1234", ""]));
   it("nella slitta separa regali e metri (un regalo = 10000)", () => {
     expect(PESO_REGALO).toBe(10000);
-    expect(testoPunti(4, 30145)).toEqual(["🎁 3", "145 m"]);
-    expect(testoPunti(4, 0)).toEqual(["🎁 0", "0 m"]);
+    expect(testoPunti(24, 30145)).toEqual(["🎁 3", "145 m"]);
+    expect(testoPunti(24, 0)).toEqual(["🎁 0", "0 m"]);
   });
-  it("un gioco che non esiste dà il numero e basta", () => expect(testoPunti(9, 50)).toEqual(["50", ""]));
+  it("un gioco che non esiste dà il numero e basta", () => expect(testoPunti(99, 50)).toEqual(["50", ""]));
 });
 
 describe("numeri casuali col seme", () => {
@@ -102,7 +102,7 @@ describe("curve di movimento e utilità", () => {
 describe("logica dei giochi con giocatori finti", () => {
   for (const info of GIOCHI) {
     const r = REGOLE_SERVER[info.n];
-    const quante = info.n === 2 || info.n === 4 ? 30 : 120; // campanelli e slitta durano molto
+    const quante = info.n === 22 || info.n === 24 ? 30 : 120; // campanelli e slitta durano molto
     describe(`gioco ${info.n} · ${info.nome}`, () => {
       const risultati = Array.from({ length: quante }, (_, i) => {
         const seme = (i * 2654435761) >>> 0;
@@ -151,7 +151,7 @@ describe("logica dei giochi con giocatori finti", () => {
   }
   it("slitta: il giocatore perfetto non si schianta mai presto (altrimenti il percorso sarebbe impossibile)", () => {
     for (let i = 0; i < 12; i++) {
-      const x = partita(4, (i * 2654435761) >>> 0, MONDI[i % MONDI.length], 1);
+      const x = partita(24, (i * 2654435761) >>> 0, MONDI[i % MONDI.length], 1);
       expect(x.secondi, `seme ${i}`).toBeGreaterThan(150);
     }
   });

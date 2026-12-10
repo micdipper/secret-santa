@@ -190,9 +190,9 @@ describe("disponibilità (sondaggio sulla data)", () => {
 });
 
 describe("data dello scambio e mini giochi", () => {
-  it("con lo scambio a 6 o più giorni i giochi sono attivi, prima no", () => {
+  it("i giochi ci sono finché almeno uno cade da dopodomani in poi (scambio a 2 o più giorni), poi no", () => {
     const g = gruppoConMembri(3);
-    for (const [n, atteso] of [[30, "t"], [6, "t"], [5, "f"], [0, "f"]] as const) {
+    for (const [n, atteso] of [[30, "t"], [6, "t"], [2, "t"], [1, "f"], [0, "f"]] as const) {
       admin(`update public.groups set exchange_date = '${giorno(n)}' where id='${g.gruppo}'`);
       expect(admin(`select giochi_attivi from public.groups where id='${g.gruppo}'`), `a ${n} giorni`).toBe(atteso);
     }
@@ -205,14 +205,15 @@ describe("data dello scambio e mini giochi", () => {
     expect(come(g.organizzatore, `update public.groups set exchange_date = '${giorno(40)}' where id='${g.gruppo}'`).ok).toBe(true);
     expect(admin(`select exchange_date::text from public.groups where id='${g.gruppo}'`)).toBe(giorno(40));
   });
-  it("da 5 giorni prima in poi la data è bloccata se il gruppo ha i giochi", () => {
+  it("dal primo giorno di gioco la data è bloccata", () => {
     const g = gruppoConMembri(3);
-    // gruppo con giochi che è già dentro la finestra: si scrive saltando il controllo, come se la data fosse stata presa tempo fa
-    admin(`set session_replication_role = replica; update public.groups set exchange_date = '${giorno(4)}', giochi_attivi = true where id='${g.gruppo}'`);
+    admin(`update public.groups set exchange_date = '${giorno(30)}' where id='${g.gruppo}'`);
+    // si finge che il primo gioco del calendario sia oggi (il calendario vero parte da dopodomani)
+    admin(`update public.group_games set day = '${giorno(0)}' where group_id='${g.gruppo}' and game = (select min(game) from public.group_games where group_id='${g.gruppo}')`);
     const r = come(g.organizzatore, `update public.groups set exchange_date = '${giorno(40)}' where id='${g.gruppo}'`);
     expect(r.ok).toBe(false);
     expect(r.err).toContain("La data è bloccata");
-    expect(admin(`select exchange_date::text from public.groups where id='${g.gruppo}'`)).toBe(giorno(4));
+    expect(admin(`select exchange_date::text from public.groups where id='${g.gruppo}'`)).toBe(giorno(30));
   });
   it("cambiare nome, budget o tema non è mai bloccato", () => {
     const g = gruppoConMembri(3);
@@ -222,7 +223,7 @@ describe("data dello scambio e mini giochi", () => {
   });
   it("un gruppo senza giochi può cambiare la data anche vicino allo scambio", () => {
     const g = gruppoConMembri(3);
-    admin(`update public.groups set exchange_date = '${giorno(2)}' where id='${g.gruppo}'`);
+    admin(`update public.groups set exchange_date = '${giorno(1)}' where id='${g.gruppo}'`);
     expect(admin(`select giochi_attivi from public.groups where id='${g.gruppo}'`)).toBe("f");
     expect(come(g.organizzatore, `update public.groups set exchange_date = '${giorno(3)}' where id='${g.gruppo}'`).ok).toBe(true);
   });

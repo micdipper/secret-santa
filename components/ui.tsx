@@ -14,8 +14,9 @@ export function Tasto({
   className = "",
   children,
   ...props
-}: ButtonHTMLAttributes<HTMLButtonElement> & { tipo?: "primario" | "secondario" }) {
-  const stoffa = tipo === "primario" ? "stoffa-vermiglio" : "stoffa-chiara";
+}: ButtonHTMLAttributes<HTMLButtonElement> & { tipo?: "primario" | "secondario" | "grigio" }) {
+  // «grigio»: un tasto primario che per ora non si può usare (da usare insieme a `disabled`)
+  const stoffa = tipo === "primario" ? "stoffa-vermiglio" : tipo === "grigio" ? "stoffa-grigia" : "stoffa-chiara";
   return (
     <button className={`tasto cucitura cliccabile ${stoffa} ${className}`} {...props}>
       <span>{children}</span>

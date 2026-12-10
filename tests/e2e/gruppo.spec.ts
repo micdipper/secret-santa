@@ -169,14 +169,16 @@ test.describe("dopo l'estrazione", () => {
     await expect(collegamento(page, "Rivedi la sua card")).toHaveAttribute("href", `/gruppo/${ID}/biglietto`);
     await expect(collegamento(page, "Apri la busta")).toHaveCount(0);
   });
-  test("la card ricorda budget e data dello scambio", async ({ page, context }) => {
+  test("in alto restano budget e data dello scambio", async ({ page, context }) => {
     const data = traGiorni(10);
     await apri(page, context, { gruppo: { status: "estratto", exchange_date: data }, membri: membri({ aperte: { io: true } }), abbinamento: true });
-    await expect(page.getByText(`Acqua in bocca! Budget 30 €, scambio ${dataBreve(data)}.`)).toBeVisible();
+    await expect(page.getByText(`Scambio ${dataBreve(data)}`)).toBeVisible();
+    await expect(page.getByText("budget 30 €")).toBeVisible();
   });
-  test("senza budget né data la card dice solo 'Acqua in bocca!'", async ({ page, context }) => {
+  test("senza budget né data non ci sono le etichette", async ({ page, context }) => {
     await apri(page, context, { gruppo: { status: "estratto", budget_eur: null }, membri: membri({ aperte: { io: true } }), abbinamento: true });
-    await expect(page.getByText("Acqua in bocca!", { exact: true })).toBeVisible();
+    await expect(page.getByText(/^budget /)).toHaveCount(0);
+    await expect(page.getByText(/^Scambio /)).toHaveCount(0);
   });
   test("l'organizzatore dopo l'estrazione ha il riquadro 'Data, budget e tema' e vede quante buste mancano", async ({ page, context }) => {
     await apri(page, context, { organizzo: true, gruppo: { status: "estratto" }, membri: membri({ aperte: { io: true, giulia: true } }) });
@@ -254,20 +256,20 @@ test.describe("Santa Chat e Mini giochi", () => {
     await apri(page, context, { gruppo: { exchange_date: traGiorni(3), giochi_attivi: false } });
     await expect(page.getByText("Niente giochi: lo scambio è troppo vicino")).toBeVisible();
   });
-  test("con i giochi ma la data lontana dice quando si apre il calendario (5 giorni prima)", async ({ page, context }) => {
-    const data = traGiorni(20);
+  test("con i giochi ma la data lontana dice quando si apre il calendario (25 giorni prima)", async ({ page, context }) => {
+    const data = traGiorni(40);
     await apri(page, context, { gruppo: { exchange_date: data, giochi_attivi: true } });
-    await expect(page.getByText(`Il calendario si apre ${dataBreve(giornoPrima(data, 5))}`)).toBeVisible();
+    await expect(page.getByText(`Il calendario si apre ${dataBreve(giornoPrima(data, 25))}`)).toBeVisible();
     await expect(page.getByRole("link", { name: "Mini giochi (ancora bloccata)" })).toBeVisible();
   });
-  test("a 5 giorni dallo scambio il calendario è aperto e i giochi si sbloccano", async ({ page, context }) => {
-    await apri(page, context, { gruppo: { exchange_date: traGiorni(5), giochi_attivi: true } });
+  test("a 25 giorni dallo scambio il calendario è aperto e i giochi si sbloccano", async ({ page, context }) => {
+    await apri(page, context, { gruppo: { exchange_date: traGiorni(25), giochi_attivi: true } });
     await expect(page.getByText("Il calendario è aperto!")).toBeVisible();
     await expect(giochi(page)).toHaveAttribute("aria-label", "Mini giochi");
   });
-  test("da 4 giorni in poi c'è 'un regalo da scartare' oggi", async ({ page, context }) => {
+  test("dal giorno dopo l'apertura c'è 'un regalo da scartare ogni giorno'", async ({ page, context }) => {
     await apri(page, context, { gruppo: { exchange_date: traGiorni(2), giochi_attivi: true } });
-    await expect(page.getByText("Oggi c'è un regalo da scartare")).toBeVisible();
+    await expect(page.getByText("Un regalo da scartare ogni giorno")).toBeVisible();
     await expect(page.getByRole("link", { name: "Mini giochi (ancora bloccata)" })).toHaveCount(0);
   });
   test("il giorno dopo lo scambio i giochi sono finiti: 'guarda chi ha vinto'", async ({ page, context }) => {

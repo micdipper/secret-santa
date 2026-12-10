@@ -66,9 +66,9 @@ describe("mini giochi: calendario e orologio", () => {
     vi.useRealTimers();
   });
 
-  it("5 giochi, e servono 6 giorni da oggi allo scambio per averli (come nel database)", () => {
-    expect(NUMERO_GIOCHI).toBe(5);
-    expect(GIORNI_MINIMI_GIOCHI).toBe(6);
+  it("25 giochi, e servono 26 giorni da oggi allo scambio per averli (come nel database)", () => {
+    expect(NUMERO_GIOCHI).toBe(25);
+    expect(GIORNI_MINIMI_GIOCHI).toBe(26);
   });
   it("il calendario si apre un giorno prima del gioco 1", () => expect(aperturaCalendario(10 * GIORNO)).toBe(9 * GIORNO));
   it("giorniAlloScambio arrotonda per eccesso e non va mai sotto zero", () => {

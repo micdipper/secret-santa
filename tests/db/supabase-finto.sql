@@ -40,3 +40,11 @@ create function storage.foldername(name text) returns text[] language sql immuta
   $$ select string_to_array(name, '/') $$;
 grant select, insert, update, delete on storage.objects to authenticated;
 create publication supabase_realtime;
+
+-- Realtime: la tabella dei messaggi dei canali privati e la funzione che dice a quale canale si sta parlando
+create schema realtime;
+grant usage on schema realtime to anon, authenticated, service_role;
+create table realtime.messages (id uuid primary key default gen_random_uuid(), topic text, extension text, payload jsonb, inserted_at timestamptz default now());
+alter table realtime.messages enable row level security;
+create function realtime.topic() returns text language sql stable as
+  $$ select nullif(current_setting('realtime.topic', true), '') $$;
