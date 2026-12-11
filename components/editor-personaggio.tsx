@@ -5,7 +5,9 @@ import {
   ACCESSORI,
   Avatar,
   CAPPELLI,
+  CAPELLI_HIJAB,
   COLORI_CAPELLI,
+  COLORI_VELO,
   MAGLIONE_GODO,
   MAGLIONE_LUCINE,
   MAGLIONE_NATALE,
@@ -15,6 +17,7 @@ import {
   MAGLIONI,
   NOMI_BARBA,
   NOMI_CAPELLI,
+  ordinaTagli,
   NOMI_CUCITURE,
   premioCucitura,
   prossimoOrecchini,
@@ -73,7 +76,7 @@ export function EditorPersonaggio({
   riquadri?: boolean;
 }) {
   // i tagli premio sempre in fondo (anche se i tagli nuovi hanno un numero più alto)
-  const tagli = visibili(NOMI_CAPELLI, PREMI_TAGLI, sbloccati).sort((a, b) => (PREMI_TAGLI[a.i] ? 1 : 0) - (PREMI_TAGLI[b.i] ? 1 : 0));
+  const tagli = ordinaTagli(visibili(NOMI_CAPELLI, PREMI_TAGLI, sbloccati));
   const colori = visibili(COLORI_CAPELLI, PREMI_COLORI, sbloccati);
   const maglioni = visibili(MAGLIONI, PREMI_MAGLIONI, sbloccati);
   const barbe = visibili(NOMI_BARBA, PREMI_BARBE, sbloccati);
@@ -178,8 +181,17 @@ export function EditorPersonaggio({
                 onScegli: () => onCambia({ capelli: i }),
               }))}
             />
-            <p className="mt-5 font-medium">Colore</p>
-            <Campioni colori={colori} premi={PREMI_COLORI} scelto={look.coloreCapelli} nome="Colore dei capelli" onScegli={(coloreCapelli) => onCambia({ coloreCapelli })} />
+            {look.capelli === CAPELLI_HIJAB ? (
+              <>
+                <p className="mt-5 font-medium">Colore del velo</p>
+                <Campioni colori={COLORI_VELO.map((v, i) => ({ v, i }))} scelto={look.coloreVelo ?? 0} nome="Colore del velo" onScegli={(coloreVelo) => onCambia({ coloreVelo })} />
+              </>
+            ) : (
+              <>
+                <p className="mt-5 font-medium">Colore</p>
+                <Campioni colori={colori} premi={PREMI_COLORI} scelto={look.coloreCapelli} nome="Colore dei capelli" onScegli={(coloreCapelli) => onCambia({ coloreCapelli })} />
+              </>
+            )}
             <NotaDoni visibile={tagli.some(({ i }) => PREMI_TAGLI[i]) || colori.some(({ i }) => PREMI_COLORI[i])} />
           </>
         ),
