@@ -3,6 +3,9 @@ import {
   ACCESSORI,
   BARBA_PERFORMATIVO,
   CAPELLI_BIGODINI,
+  CAPELLI_HIJAB,
+  COLORI_VELO,
+  NOMI_VELO,
   LOOK_BASE,
   MAGLIONE_NATALE,
   MAGLIONI,
@@ -19,22 +22,45 @@ import {
 
 describe("tagli nuovi", () => {
   it("i 10 tagli nuovi stanno in coda, dopo i premi (i numeri salvati non si spostano)", () => {
-    expect(NOMI_CAPELLI).toHaveLength(26);
+    expect(NOMI_CAPELLI).toHaveLength(27);
     expect(NOMI_CAPELLI[CAPELLI_BIGODINI]).toBe("Bigodini");
-    expect(NOMI_CAPELLI.slice(16)).toEqual(["Mullet riccio", "Pompadour", "Man bun", "Frangia dritta", "Sfumato", "Pixie riccio", "Shag a tendina", "Lob a onde", "Coda alta", "Due chignon"]);
+    expect(NOMI_CAPELLI.slice(16)).toEqual(["Mullet riccio", "Pompadour", "Man bun", "Frangia dritta", "Sfumato", "Pixie riccio", "Shag a tendina", "Lob a onde", "Coda alta", "Due chignon", "Hijab"]);
   });
   it("sono per tutti: non sono doni", () => {
-    for (let i = 16; i < 26; i++) expect(PREMI_TAGLI[i]).toBeUndefined();
+    for (let i = 16; i < 27; i++) expect(PREMI_TAGLI[i]).toBeUndefined();
   });
   it("si possono salvare e rileggere", () => {
-    for (let i = 16; i < 26; i++) expect(normalizzaLook({ capelli: i }).capelli).toBe(i);
+    for (let i = 16; i < 27; i++) expect(normalizzaLook({ capelli: i }).capelli).toBe(i);
   });
   it("un numero fuori elenco torna al taglio di partenza", () => {
-    expect(normalizzaLook({ capelli: 26 }).capelli).toBe(LOOK_BASE.capelli);
+    expect(normalizzaLook({ capelli: 27 }).capelli).toBe(LOOK_BASE.capelli);
     expect(normalizzaLook({ capelli: -1 }).capelli).toBe(LOOK_BASE.capelli);
   });
   it("il personaggio iniziale non pesca mai un taglio premio o nuovo non scelto", () => {
     for (const seme of ["a", "Giulia", "Marco", "zzz", "123"]) expect(lookIniziale(seme).capelli).toBeLessThan(12);
+  });
+});
+
+describe("hijab", () => {
+  it("è l'ultimo taglio, per tutti, e ha un colore del velo per ogni nome", () => {
+    expect(NOMI_CAPELLI[CAPELLI_HIJAB]).toBe("Hijab");
+    expect(CAPELLI_HIJAB).toBe(NOMI_CAPELLI.length - 1);
+    expect(NOMI_VELO).toHaveLength(COLORI_VELO.length);
+  });
+  it("il colore del velo si salva e si rilegge; un numero fuori elenco torna al primo", () => {
+    expect(normalizzaLook({ capelli: CAPELLI_HIJAB, coloreVelo: 3 }).coloreVelo).toBe(3);
+    expect(normalizzaLook({ coloreVelo: COLORI_VELO.length }).coloreVelo).toBe(0);
+    expect(normalizzaLook({ coloreVelo: -1 }).coloreVelo).toBe(0);
+    expect(normalizzaLook({}).coloreVelo).toBe(0);
+  });
+  it("si disegna col colore scelto e senza gli effetti dei capelli", async () => {
+    const { renderToStaticMarkup } = await import("react-dom/server");
+    const { createElement } = await import("react");
+    const { Avatar } = await import("@/components/avatar");
+    const look = normalizzaLook({ capelli: CAPELLI_HIJAB, coloreVelo: 4, coloreCapelli: 7 });
+    const html = renderToStaticMarkup(createElement(Avatar, { look }));
+    expect(html).toContain(`fill="${COLORI_VELO[4]}"`);
+    expect(html).not.toContain("capelli-olografici");
   });
 });
 

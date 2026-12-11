@@ -5,7 +5,9 @@ import {
   ACCESSORI,
   Avatar,
   CAPPELLI,
+  CAPELLI_HIJAB,
   COLORI_CAPELLI,
+  COLORI_VELO,
   MAGLIONE_GODO,
   MAGLIONE_LUCINE,
   MAGLIONE_NATALE,
@@ -178,8 +180,17 @@ export function EditorPersonaggio({
                 onScegli: () => onCambia({ capelli: i }),
               }))}
             />
-            <p className="mt-5 font-medium">Colore</p>
-            <Campioni colori={colori} premi={PREMI_COLORI} scelto={look.coloreCapelli} nome="Colore dei capelli" onScegli={(coloreCapelli) => onCambia({ coloreCapelli })} />
+            {look.capelli === CAPELLI_HIJAB ? (
+              <>
+                <p className="mt-5 font-medium">Colore del velo</p>
+                <Campioni colori={COLORI_VELO.map((v, i) => ({ v, i }))} scelto={look.coloreVelo ?? 0} nome="Colore del velo" onScegli={(coloreVelo) => onCambia({ coloreVelo })} />
+              </>
+            ) : (
+              <>
+                <p className="mt-5 font-medium">Colore</p>
+                <Campioni colori={colori} premi={PREMI_COLORI} scelto={look.coloreCapelli} nome="Colore dei capelli" onScegli={(coloreCapelli) => onCambia({ coloreCapelli })} />
+              </>
+            )}
             <NotaDoni visibile={tagli.some(({ i }) => PREMI_TAGLI[i]) || colori.some(({ i }) => PREMI_COLORI[i])} />
           </>
         ),

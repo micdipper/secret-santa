@@ -9,6 +9,7 @@ export type Look = {
   pelle: number;
   capelli: number;
   coloreCapelli: number;
+  coloreVelo?: number; // colore del velo (taglio Hijab), indice in COLORI_VELO
   barba: number;
   occhiali: number;
   maglione: number;
@@ -30,7 +31,13 @@ export const MAGLIONI = ["#e5481e", "#2c4a32", "#e9a81c", "#24304a", "#f4a9c4", 
 // (il numero è salvato nei personaggi: non si riordina mai), l'editor mostra comunque i premi per ultimi.
 export const NOMI_CAPELLI = ["Corti", "Caschetto", "Lunghi", "Chignon", "Ricci", "Pelato", "Cresta", "Afro", "Ciuffo", "Codini", "Treccia", "Spettinati", "Super", "Esplosione", "Riga in mezzo", "Bigodini",
   // tagli aggiunti dopo i premi (12, 13 e 15): maschili 16-20, femminili 21-25
-  "Mullet riccio", "Pompadour", "Man bun", "Frangia dritta", "Sfumato", "Pixie riccio", "Shag a tendina", "Lob a onde", "Coda alta", "Due chignon"];
+  "Mullet riccio", "Pompadour", "Man bun", "Frangia dritta", "Sfumato", "Pixie riccio", "Shag a tendina", "Lob a onde", "Coda alta", "Due chignon",
+  // 26: velo hijab, il colore si sceglie tra quelli di COLORI_VELO
+  "Hijab"];
+// Colori del velo: la palette del sito (il primo è l'antracite del disegno di riferimento). Niente crema/kraft: sparirebbero sulla toppa.
+export const COLORI_VELO = ["#3a3d40", "#e5481e", "#2c4a32", "#e9a81c", "#f4a9c4", "#24304a", "#7d3c5a"];
+export const NOMI_VELO = ["Antracite", "Vermiglio", "Abete", "Senape", "Rosa", "Blu notte", "Prugna"];
+export const CAPELLI_HIJAB = 26;
 export const NOMI_BARBA = ["Niente", "Barba corta", "Barba folta", "Baffoni", "Pizzetto", "Baffi di panna", "Baffo performativo"];
 export const NOMI_OCCHIALI = ["Niente", "Tondi", "Grandi"];
 
@@ -144,6 +151,7 @@ export function normalizzaLook(l: unknown, seme = ""): Look {
     pelle: n(x.pelle, PELLI.length, base.pelle),
     capelli: n(x.capelli, NOMI_CAPELLI.length, base.capelli),
     coloreCapelli: n(x.coloreCapelli, COLORI_CAPELLI.length, base.coloreCapelli),
+    coloreVelo: n(x.coloreVelo, COLORI_VELO.length, 0),
     barba: n(x.barba, NOMI_BARBA.length, 0),
     occhiali: n(x.occhiali, NOMI_OCCHIALI.length, 0),
     maglione: n(x.maglione, MAGLIONI.length, base.maglione),
@@ -637,10 +645,13 @@ export function Avatar({ look, className, titolo }: { look: Look; className?: st
   const maglia = MAGLIONI[look.maglione];
   const filo = look.maglione === 2 || look.maglione === 4 ? "#2c4a32" : "#f3e8cf";
   const ha = (a: string) => look.accessori.includes(a);
+  const hijab = look.capelli === CAPELLI_HIJAB;
+  // il velo ha un colore suo: gli effetti dei capelli (olografico, neon, brina) non lo toccano
   const olografico = look.coloreCapelli === COLORE_OLOGRAFICO;
-  const neon = look.coloreCapelli === COLORE_NEON;
-  const brina = look.coloreCapelli === COLORE_BRINA;
-  const classeCapelli = olografico ? "capelli-olografici" : undefined;
+  const neon = look.coloreCapelli === COLORE_NEON && !hijab;
+  const brina = look.coloreCapelli === COLORE_BRINA && !hijab;
+  const coloreChioma = hijab ? COLORI_VELO[look.coloreVelo ?? 0] : capelli;
+  const classeCapelli = olografico && !hijab ? "capelli-olografici" : undefined;
   const alone = neon ? "url(#alone-neon)" : undefined; // filtro SVG (Safari non applica i filtri CSS dentro gli SVG)
   const godo = look.maglione === MAGLIONE_GODO;
   const lucine = look.maglione === MAGLIONE_LUCINE;
@@ -691,7 +702,7 @@ export function Avatar({ look, className, titolo }: { look: Look; className?: st
       )}
       {/* capelli dietro */}
       <g className={classeCapelli} clipPath={taglio} filter={alone}>
-        <Capelli stile={look.capelli} c={capelli} dietro />
+        <Capelli stile={look.capelli} c={coloreChioma} dietro />
       </g>
       {/* spalle e maglione (o il lupetto grigio, se indossato) */}
       {ha("sciarpa") ? (
@@ -776,7 +787,7 @@ export function Avatar({ look, className, titolo }: { look: Look; className?: st
       {ha("occhiali") || ha("occhiali_olo") ? <OcchialiVeloci olografici={ha("occhiali_olo")} /> : ha("mezzaluna") ? <OcchialiMezzaluna /> : <Occhiali tipo={look.occhiali} />}
       {/* capelli davanti */}
       <g className={classeCapelli} clipPath={taglio} filter={alone}>
-        <Capelli stile={look.capelli} c={capelli} dietro={false} />
+        <Capelli stile={look.capelli} c={coloreChioma} dietro={false} />
       </g>
       <Orecchini stato={look.orecchini ?? 0} />
       {brina && look.capelli !== 5 && <CristalliBrina />}

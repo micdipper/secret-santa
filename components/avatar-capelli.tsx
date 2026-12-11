@@ -221,6 +221,25 @@ export function Capelli({ stile, c, dietro }: { stile: number; c: string; dietro
           <circle cx="63.5" cy="27.5" r="2" fill="#e5481e" />
         </g>
       );
+    case 26: // Hijab (femminile): velo che incornicia il viso e cade sulle spalle; il colore è quello del velo (COLORI_VELO), non dei capelli
+      return dietro ? null : (
+        <g>
+          <path
+            fillRule="evenodd"
+            fill={c}
+            d="M50 15C34 15 24 27 24 44c0 11-3 19-9 25-4 5-4 15 1 21 14 6 54 6 68 0 5-6 5-16 1-21-6-6-9-14-9-25 0-17-10-29-26-29zM50 26c-11 0-17 9-17 20 0 11 7 19 17 19s17-8 17-19c0-11-6-20-17-20z"
+          />
+          {/* ombra sotto il mento e spessore del velo attorno al viso */}
+          <path d="M35 62c4 9 26 9 30 0-3 4-8 6-15 6s-12-2-15-6z" fill="#000" opacity=".22" />
+          <path d="M50 26c-11 0-17 9-17 20 0 11 7 19 17 19s17-8 17-19c0-11-6-20-17-20z" fill="none" stroke="#000" strokeOpacity=".28" strokeWidth="1.4" />
+          <path d="M34 40c1-8 7-14 16-14s15 6 16 14" fill="none" stroke="#000" strokeOpacity=".12" strokeWidth="3" strokeLinecap="round" />
+          {/* pieghe della stoffa sulle spalle e luce sulla testa */}
+          <g fill="none" strokeLinecap="round" strokeWidth="1.6">
+            <path d="M38 70c-6 3-12 8-16 16M62 70c6 3 12 8 16 16M46 74c-4 5-8 10-10 18M54 74c4 5 8 10 10 18" stroke="#000" strokeOpacity=".22" />
+            <path d="M41 71c-6 3-11 8-15 15M59 71c6 3 11 8 15 15M31 33c3-9 10-14 19-14" stroke="#fff" strokeOpacity=".2" />
+          </g>
+        </g>
+      );
     case 15: // Bigodini (premio: CAPELLI_BIGODINI in avatar.tsx)
       return dietro ? null : <Bigodini c={c} />;
     default: // super (premio): punte enormi a ventaglio
