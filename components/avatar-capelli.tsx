@@ -221,22 +221,25 @@ export function Capelli({ stile, c, dietro }: { stile: number; c: string; dietro
           <circle cx="63.5" cy="27.5" r="2" fill="#e5481e" />
         </g>
       );
-    case 26: // Hijab (femminile): velo sottile e aderente alla testa, drappeggiato sotto il mento e sulle spalle; il colore è quello del velo (COLORI_VELO), non dei capelli
+    case 26: // Hijab (femminile): velo aderente al viso che copre un po' la fronte; il drappeggio parte da sopra le spalle (punte in alto ai lati) e scende a U sul busto, con un lembo che passa in diagonale sul petto. Il colore è quello del velo (COLORI_VELO), non dei capelli
       return dietro ? null : (
         <g>
+          {/* testa e spalle: un'unica sagoma, con l'apertura sul viso */}
           <path
             fillRule="evenodd"
             fill={c}
-            d="M50 19C37 19 27 28 27 43c0 9 3 17 9 24-7 3-14 9-19 19-1 4 2 7 7 7 14-3 40-3 54 0 5 0 8-3 7-7-5-10-12-16-19-19 6-7 9-15 9-24 0-15-10-24-23-24zM50 28c-10 0-16 8-16 18 0 11 6 18 16 18s16-7 16-18c0-10-6-18-16-18z"
+            d="M50 19C37 19 28 28 28 42c0 10 3 18 7 24C27 69 19 73 13 79c-2 3 0 5 3 6 3 6 16 12 34 12s31-6 34-12c3-1 5-3 3-6-6-6-14-10-22-13 4-6 7-14 7-24 0-14-9-23-22-23zM50 30c-10 0-17 6-17 16 0 11 7 18 17 18s17-7 17-18c0-10-7-16-17-16z"
           />
-          {/* bordo attorno al viso e ombra sotto il mento */}
-          <path d="M50 28c-10 0-16 8-16 18 0 11 6 18 16 18s16-7 16-18c0-10-6-18-16-18z" fill="none" stroke="#000" strokeOpacity=".22" strokeWidth="1.2" />
-          <path d="M37 62c3 6 23 6 26 0-3 3-8 4-13 4s-10-1-13-4z" fill="#000" opacity=".2" />
-          {/* lembo che si incrocia sotto il mento, pieghe morbide e luce sulla testa */}
-          <g fill="none" strokeLinecap="round" strokeWidth="1.3">
-            <path d="M36 68c8 7 20 9 31 6M64 68c-4 6-12 10-22 12" stroke="#000" strokeOpacity=".2" />
-            <path d="M26 88c4-8 8-13 13-16M74 88c-4-8-8-13-13-16" stroke="#000" strokeOpacity=".16" />
-            <path d="M33 31c3-7 9-10 17-10M24 84c3-6 6-10 10-13" stroke="#fff" strokeOpacity=".22" />
+          {/* lembo in diagonale sul petto, con la sua ombra */}
+          <path d="M34 67C44 76 58 75 67 70c8 3 15 8 19 16-5 7-18 11-34 11-12 0-23-5-30-12 5-5 9-11 12-14z" fill="#000" opacity=".2" transform="translate(0 1.6)" />
+          <path d="M34 67C44 76 58 75 67 70c8 3 15 8 19 16-5 7-18 11-34 11-12 0-23-5-30-12 5-5 9-11 12-14z" fill={c} />
+          {/* bordo del viso, ombra sotto il mento, luce sulla fronte */}
+          <path d="M50 30c-10 0-17 6-17 16 0 11 7 18 17 18s17-7 17-18c0-10-7-16-17-16z" fill="none" stroke="#000" strokeOpacity=".3" strokeWidth="1.2" />
+          <path d="M36 62c4 8 24 8 28 0v3c-6 5-22 5-28 0z" fill="#000" opacity=".3" />
+          {/* pieghe a U e luci sulle spalle */}
+          <g fill="none" strokeLinecap="round">
+            <path d="M36 70C46 79 60 79 72 74M24 83c5 8 15 12 26 12s21-4 27-11M42 77c-3 6-8 11-13 14M58 79c3 5 8 9 14 11" stroke="#000" strokeOpacity=".22" strokeWidth="1.1" />
+            <path d="M40 72c6 4 14 5 22 3M17 79c4-5 10-8 16-9M83 79c-4-5-10-8-16-9M36 27c4-5 9-7 14-7" stroke="#fff" strokeOpacity=".3" strokeWidth="1" />
           </g>
         </g>
       );
