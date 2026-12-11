@@ -228,18 +228,18 @@ export function Capelli({ stile, c, dietro }: { stile: number; c: string; dietro
           <path
             fillRule="evenodd"
             fill={c}
-            d="M50 19C36 19 26 28 26 43c0 9 3 17 9 23C28 65 19 64 14 71c-3 4-2 8 1 9 3 6 16 17 35 17s32-11 35-17c3-1 4-5 1-9-5-7-14-6-21-5 4-6 9-14 9-23 0-14-10-24-24-24zM50 30c-10 0-17 6-17 16 0 11 7 18 17 18s17-7 17-18c0-10-7-16-17-16z"
+            d="M50 19C36 19 26 28 26 43c0 9 3 17 9 23C30 68 24 72 20 79c-2 3-1 6 2 7C25 93 37 98 50 98s25-5 28-12c3-1 4-4 2-7C76 72 70 69 65 66c4-6 9-14 9-23 0-14-10-24-24-24zM50 30c-10 0-17 6-17 16 0 11 7 18 17 18s17-7 17-18c0-10-7-16-17-16z"
           />
           {/* lembo in diagonale sul petto, con la sua ombra */}
-          <path d="M34 67C44 76 58 75 66 69c9 2 16 5 19 10-3 9-17 18-35 18-14 0-26-6-33-14 5-4 12-12 17-16z" fill="#000" opacity=".2" transform="translate(0 1.6)" />
-          <path d="M34 67C44 76 58 75 66 69c9 2 16 5 19 10-3 9-17 18-35 18-14 0-26-6-33-14 5-4 12-12 17-16z" fill={c} />
+          <path d="M34 67C44 76 58 75 66 69c6 2 10 5 12 9-2 9-14 20-28 20-12 0-22-6-27-14 4-4 7-12 11-17z" fill="#000" opacity=".2" transform="translate(0 1.6)" />
+          <path d="M34 67C44 76 58 75 66 69c6 2 10 5 12 9-2 9-14 20-28 20-12 0-22-6-27-14 4-4 7-12 11-17z" fill={c} />
           {/* bordo del viso, ombra sotto il mento, luce sulla fronte */}
           <path d="M50 30c-10 0-17 6-17 16 0 11 7 18 17 18s17-7 17-18c0-10-7-16-17-16z" fill="none" stroke="#000" strokeOpacity=".3" strokeWidth="1.2" />
           <path d="M36 62c4 8 24 8 28 0v3c-6 5-22 5-28 0z" fill="#000" opacity=".3" />
           {/* pieghe a U e luci sulle spalle */}
           <g fill="none" strokeLinecap="round">
-            <path d="M36 70C46 79 60 79 72 74M22 80c5 9 16 14 28 14s23-5 28-14M42 77c-3 6-8 11-13 14M58 79c3 5 8 9 14 11" stroke="#000" strokeOpacity=".22" strokeWidth="1.1" />
-            <path d="M40 72c6 4 14 5 22 3M18 72c4-3 9-4 15-4M82 72c-4-3-9-4-15-4M36 27c4-5 9-7 14-7" stroke="#fff" strokeOpacity=".3" strokeWidth="1" />
+            <path d="M36 70C46 79 60 79 72 74M27 83c5 8 14 12 23 12s18-4 23-12M42 77c-3 6-8 11-13 14M58 79c3 5 8 9 14 11" stroke="#000" strokeOpacity=".22" strokeWidth="1.1" />
+            <path d="M40 72c6 4 14 5 22 3M23 77c3-4 8-6 13-6M77 77c-3-4-8-6-13-6M36 27c4-5 9-7 14-7" stroke="#fff" strokeOpacity=".3" strokeWidth="1" />
           </g>
         </g>
       );
