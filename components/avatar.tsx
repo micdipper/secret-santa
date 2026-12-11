@@ -789,7 +789,8 @@ export function Avatar({ look, className, titolo }: { look: Look; className?: st
       <g className={classeCapelli} clipPath={taglio} filter={alone}>
         <Capelli stile={look.capelli} c={coloreChioma} dietro={false} />
       </g>
-      <Orecchini stato={look.orecchini ?? 0} />
+      {/* col velo le orecchie sono coperte: niente orecchini */}
+      <Orecchini stato={hijab ? 0 : (look.orecchini ?? 0)} />
       {brina && look.capelli !== 5 && <CristalliBrina />}
       {ha("paraorecchie") && <Paraorecchie />}
       {cowboy && <CappelloCowboy />}

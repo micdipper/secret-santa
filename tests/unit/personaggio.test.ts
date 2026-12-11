@@ -62,6 +62,17 @@ describe("hijab", () => {
     expect(html).toContain(`fill="${COLORI_VELO[4]}"`);
     expect(html).not.toContain("capelli-olografici");
   });
+  it("copre le orecchie: gli orecchini non si disegnano sopra il velo", async () => {
+    const { renderToStaticMarkup } = await import("react-dom/server");
+    const { createElement } = await import("react");
+    const { Avatar } = await import("@/components/avatar");
+    const conVelo = renderToStaticMarkup(createElement(Avatar, { look: normalizzaLook({ capelli: CAPELLI_HIJAB, orecchini: 3 }) }));
+    const senza = renderToStaticMarkup(createElement(Avatar, { look: normalizzaLook({ capelli: CAPELLI_HIJAB, orecchini: 0 }) }));
+    const conCapelli = renderToStaticMarkup(createElement(Avatar, { look: normalizzaLook({ capelli: 0, orecchini: 3 }) }));
+    const senzaCapelli = renderToStaticMarkup(createElement(Avatar, { look: normalizzaLook({ capelli: 0, orecchini: 0 }) }));
+    expect(conVelo).toBe(senza);
+    expect(conCapelli).not.toBe(senzaCapelli);
+  });
 });
 
 describe("baffo performativo", () => {
