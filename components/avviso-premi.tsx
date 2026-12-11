@@ -4,7 +4,7 @@ import confetti from "canvas-confetti";
 import { AnimatePresence, motion } from "framer-motion";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
-import { ACCESSORI, lookConDono, normalizzaLook, type Look } from "@/components/avatar";
+import { ACCESSORI, SFONDO_ORO, lookConDono, normalizzaLook, type Look } from "@/components/avatar";
 import { ImmagineDono } from "@/components/dono";
 import { Tasto, TitoloRiquadro } from "@/components/ui";
 import { clientSoloBrowser } from "@/lib/supabase/client";
@@ -83,7 +83,8 @@ export function AvvisoPremi() {
       } catch {}
       return;
     }
-    const nuovo = ora.find((p) => !visti!.includes(p));
+    // lo sfondo oro ha il suo pop-up di ringraziamento (components/dono-donazione.tsx)
+    const nuovo = ora.find((p) => p !== SFONDO_ORO && !visti!.includes(p));
     if (!nuovo) return;
     try {
       localStorage.setItem(chiave, JSON.stringify([...visti, nuovo]));

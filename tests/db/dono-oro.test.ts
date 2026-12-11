@@ -36,4 +36,53 @@ describe("dono per chi ha donato (group_members.dono_oro)", () => {
     const r = come(org, `insert into public.group_members (group_id, display_name, dono_oro) values ('${g.gruppo}', 'Furbo', true)`);
     expect(r.ok).toBe(false);
   });
+
+  describe("sfondo oro nel guardaroba", () => {
+    const g2 = gruppoConMembri(3);
+    const [a, b] = g2.utenti;
+    const mA = idMembroDi(g2.gruppo, a);
+    const salva = (u: string, look: object) => come(u, `select public.save_avatar('${JSON.stringify(look)}'::jsonb)`);
+    const accessori = (u: string) => admin(`select coalesce(look->'accessori', '[]'::jsonb)::text from public.profiles where user_id='${u}'`);
+    const doni = (u: string) => come(u, `select array_to_string(public.my_unlocked_accessories(), ',')`).out.split(",");
+    const base = { pelle: 1, capelli: 0, coloreCapelli: 1, barba: 0, occhiali: 0, maglione: 0 };
+
+    it("senza il dono non si può mettere", () => {
+      expect(doni(a)).not.toContain("sfondo_oro");
+      const r = salva(a, { ...base, accessori: ["sfondo_oro"] });
+      expect(r.ok).toBe(false);
+      expect(r.err).toContain("non è ancora sbloccato");
+    });
+
+    it("assegnando il dono lo sfondo è già acceso nel personaggio e compare tra i doni", () => {
+      admin(`insert into public.profiles (user_id, look) values ('${a}', '{"pelle":1,"accessori":["occhiali"]}') on conflict (user_id) do update set look = excluded.look`);
+      admin(`update public.group_members set dono_oro = true where id='${mA}'`);
+      expect(accessori(a)).toContain("sfondo_oro");
+      expect(accessori(a)).toContain("occhiali"); // gli altri accessori restano
+      expect(doni(a)).toContain("sfondo_oro");
+    });
+
+    it("si può togliere e rimettere dal guardaroba", () => {
+      expect(salva(a, { ...base, accessori: [] }).ok).toBe(true);
+      expect(accessori(a)).not.toContain("sfondo_oro");
+      expect(doni(a)).toContain("sfondo_oro"); // il dono resta suo
+      expect(salva(a, { ...base, accessori: ["sfondo_oro"] }).ok).toBe(true);
+      expect(accessori(a)).toContain("sfondo_oro");
+    });
+
+    it("assegnarlo di nuovo non rimette lo sfondo a chi l'ha tolto", () => {
+      salva(a, { ...base, accessori: [] });
+      admin(`update public.group_members set dono_oro = true where id='${mA}'`);
+      expect(accessori(a)).not.toContain("sfondo_oro");
+    });
+
+    it("gli altri del gruppo non lo hanno e non possono metterselo", () => {
+      expect(doni(b)).not.toContain("sfondo_oro");
+      expect(salva(b, { ...base, accessori: ["sfondo_oro"] }).ok).toBe(false);
+    });
+
+    it("tutto il gruppo vede lo sfondo nel personaggio di chi lo porta", () => {
+      salva(a, { ...base, accessori: ["sfondo_oro"] });
+      expect(come(b, `select look->'accessori' from public.profiles where user_id='${a}'`).out).toContain("sfondo_oro");
+    });
+  });
 });

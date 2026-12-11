@@ -30,6 +30,7 @@ import {
   PREMI_COLORI,
   PREMI_MAGLIONI,
   PREMI_TAGLI,
+  SFONDO_ORO,
   ToppaAvatar,
   type Look,
 } from "@/components/avatar";
@@ -97,6 +98,7 @@ export function EditorPersonaggio({
     );
 
   const senza = (ids: string[]) => look.accessori.filter((a) => !ids.includes(a));
+  const portaOro = look.accessori.includes(SFONDO_ORO);
 
   // Occhiali: Tondi e Grandi sono di serie; gli occhiali dono prendono il loro posto (uno solo alla volta).
   const occhialiDono = OCCHIALI_VELOCI.filter((id) => doni.some((a) => a.id === id));
@@ -262,6 +264,35 @@ export function EditorPersonaggio({
           </>
         ),
       })}
+
+      {sbloccati.includes(SFONDO_ORO) &&
+        parte({
+          titolo: "Sfondo della toppa",
+          children: (
+            <>
+              <div role="radiogroup" aria-label="Sfondo della toppa" className="mt-4 grid grid-cols-2 gap-3">
+                {[
+                  { chiave: "feltro", nome: "Feltro", oro: false },
+                  { chiave: "oro", nome: "Oro olografico", oro: true },
+                ].map((v) => (
+                  <button
+                    key={v.chiave}
+                    type="button"
+                    role="radio"
+                    aria-checked={portaOro === v.oro}
+                    onClick={() => onCambia({ accessori: v.oro ? [...senza([SFONDO_ORO]), SFONDO_ORO] : senza([SFONDO_ORO]) })}
+                    className={`cliccabile stoffa-chiara relative flex flex-col items-center gap-1 rounded-[20px] p-2 text-sm text-inchiostro ${portaOro === v.oro ? "outline-3 outline-offset-2 outline-vermiglio" : ""}`}
+                  >
+                    {v.oro && <SimboloDono />}
+                    <ToppaAvatar look={{ ...look, accessori: v.oro ? [SFONDO_ORO] : [] }} dimensione={64} />
+                    {v.nome}
+                  </button>
+                ))}
+              </div>
+              <NotaDoni visibile />
+            </>
+          ),
+        })}
 
       {(sbloccati.includes("cuciture") || sbloccati.includes("cornici") || sbloccati.includes("cornice_lucine") || sbloccati.includes("cornice_caramelle")) &&
         parte({

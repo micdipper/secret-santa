@@ -91,7 +91,11 @@ export const ACCESSORI: { id: string; nome: string; comeSbloccarlo: string }[] =
   { id: "capotreno", nome: "Berretto da capotreno", comeSbloccarlo: "Vinci il gioco Il trenino." },
   { id: "regalo", nome: "Cappello regalo", comeSbloccarlo: "Vinci il gioco Impila i regali." },
   { id: "detective", nome: "Cappello da detective", comeSbloccarlo: "Vinci il gioco Trova l'intruso." },
+  // Dono per chi ha donato al sito (assegnato a mano: group_members.dono_oro). Non si disegna nel personaggio:
+  // è lo sfondo oro olografico della toppa, in ogni posto dove compare (ToppaAvatar).
+  { id: "sfondo_oro", nome: "Sfondo oro olografico", comeSbloccarlo: "Dono di ringraziamento per chi ha donato al sito." },
 ];
+export const SFONDO_ORO = "sfondo_oro";
 // Copricapo (categoria dell'editor): uno solo alla volta. Il cerchietto con le corna e i paraorecchie sono copricapo come i cappelli.
 export const CAPPELLI = ["cowboy", "natale", "corna", "paraorecchie", "capotreno", "regalo", "detective"];
 // Tutti i gruppi di doni che non si indossano insieme (un dono può stare in più gruppi)
@@ -854,7 +858,7 @@ export function ToppaAvatar({
   oro?: boolean; // sfondo oro olografico (dono per chi ha donato)
   oroRif?: Ref<HTMLSpanElement>; // solo per il pop-up del dono: lo strato oro, da svelare con la transizione
 }) {
-  const conOro = oro || !!oroRif;
+  const conOro = oro || !!oroRif || !!look?.accessori?.includes(SFONDO_ORO);
   const toppa = (
     <span className={`toppa overflow-hidden ${look?.cucitura ? "toppa-senza-cucitura" : ""} ${cliccabile ? "cliccabile stoffa-chiara" : ""} ${conOro ? "toppa-oro" : ""}`} style={{ width: dimensione, height: dimensione }}>
       {conOro && <SfondoOro rif={oroRif} />}
