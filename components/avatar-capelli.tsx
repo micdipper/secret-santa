@@ -221,26 +221,29 @@ export function Capelli({ stile, c, dietro }: { stile: number; c: string; dietro
           <circle cx="63.5" cy="27.5" r="2" fill="#e5481e" />
         </g>
       );
-    case 26: // Hijab (femminile): velo aderente al viso che copre un po' la fronte; il drappeggio parte da sopra le spalle (punte in alto ai lati) e scende a U sul busto, con un lembo che passa in diagonale sul petto. Il colore è quello del velo (COLORI_VELO), non dei capelli
-      return dietro ? null : (
+    case 26: // Hijab (femminile): il velo è infilato nel maglione. Dietro (sotto il maglione) c'è la stoffa che cade sulle spalle, che si vede solo sopra il bordo del maglione; davanti la fascia aderente al viso, che copre un po' la fronte e le orecchie. Il colore è quello del velo (COLORI_VELO), non dei capelli
+      return dietro ? (
         <g>
-          {/* testa e spalle: un'unica sagoma, con l'apertura sul viso */}
+          <path
+            fill={c}
+            d="M50 19C36 19 26 28 26 43c0 9 3 17 9 23C28 68 21 73 17 80c-2 4-1 8 2 10 6 5 18 8 31 8s25-3 31-8c3-2 4-6 2-10-4-7-11-12-18-14 6-6 9-14 9-23 0-15-10-24-24-24z"
+          />
+          {/* pieghe e luci sulle spalle */}
+          <path d="M31 70c-4 3-8 7-10 12M69 70c4 3 8 7 10 12" fill="none" stroke="#000" strokeOpacity=".22" strokeWidth="1.1" strokeLinecap="round" />
+          <path d="M33 68c-5 2-10 6-13 11M67 68c5 2 10 6 13 11" fill="none" stroke="#fff" strokeOpacity=".3" strokeWidth="1" strokeLinecap="round" />
+        </g>
+      ) : (
+        <g>
           <path
             fillRule="evenodd"
             fill={c}
-            d="M50 19C36 19 26 28 26 43c0 9 3 17 9 23C30 68 24 72 20 79c-2 3-1 6 2 7C25 93 37 98 50 98s25-5 28-12c3-1 4-4 2-7C76 72 70 69 65 66c4-6 9-14 9-23 0-14-10-24-24-24zM50 30c-10 0-17 6-17 16 0 11 7 18 17 18s17-7 17-18c0-10-7-16-17-16z"
+            d="M50 19C36 19 26 28 26 43c0 9 3 17 9 23 4 5 9 8 15 8s11-3 15-8c6-6 9-14 9-23 0-15-10-24-24-24zM50 30c-10 0-17 6-17 16 0 11 7 18 17 18s17-7 17-18c0-10-7-16-17-16z"
           />
-          {/* lembo in diagonale sul petto, con la sua ombra */}
-          <path d="M34 67C44 76 58 75 66 69c6 2 10 5 12 9-2 9-14 20-28 20-12 0-22-6-27-14 4-4 7-12 11-17z" fill="#000" opacity=".2" transform="translate(0 1.6)" />
-          <path d="M34 67C44 76 58 75 66 69c6 2 10 5 12 9-2 9-14 20-28 20-12 0-22-6-27-14 4-4 7-12 11-17z" fill={c} />
-          {/* bordo del viso, ombra sotto il mento, luce sulla fronte */}
+          {/* bordo del viso, ombra sotto il mento, pieghe e luce sulla fronte */}
           <path d="M50 30c-10 0-17 6-17 16 0 11 7 18 17 18s17-7 17-18c0-10-7-16-17-16z" fill="none" stroke="#000" strokeOpacity=".3" strokeWidth="1.2" />
           <path d="M36 62c4 8 24 8 28 0v3c-6 5-22 5-28 0z" fill="#000" opacity=".3" />
-          {/* pieghe a U e luci sulle spalle */}
-          <g fill="none" strokeLinecap="round">
-            <path d="M36 70C46 79 60 79 72 74M27 83c5 8 14 12 23 12s18-4 23-12M42 77c-3 6-8 11-13 14M58 79c3 5 8 9 14 11" stroke="#000" strokeOpacity=".22" strokeWidth="1.1" />
-            <path d="M40 72c6 4 14 5 22 3M23 77c3-4 8-6 13-6M77 77c-3-4-8-6-13-6M36 27c4-5 9-7 14-7" stroke="#fff" strokeOpacity=".3" strokeWidth="1" />
-          </g>
+          <path d="M38 70c4 4 8 5 12 5s8-1 12-5" fill="none" stroke="#000" strokeOpacity=".22" strokeWidth="1.1" strokeLinecap="round" />
+          <path d="M36 27c4-5 9-7 14-7" fill="none" stroke="#fff" strokeOpacity=".3" strokeWidth="1" strokeLinecap="round" />
         </g>
       );
     case 15: // Bigodini (premio: CAPELLI_BIGODINI in avatar.tsx)
