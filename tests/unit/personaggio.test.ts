@@ -6,6 +6,7 @@ import {
   CAPELLI_HIJAB,
   COLORI_VELO,
   NOMI_VELO,
+  ordinaTagli,
   LOOK_BASE,
   MAGLIONE_NATALE,
   MAGLIONI,
@@ -46,6 +47,20 @@ describe("hijab", () => {
     expect(NOMI_CAPELLI[CAPELLI_HIJAB]).toBe("Hijab");
     expect(CAPELLI_HIJAB).toBe(NOMI_CAPELLI.length - 1);
     expect(NOMI_VELO).toHaveLength(COLORI_VELO.length);
+  });
+  it("niente velo nero: i colori sono quelli della palette", () => {
+    expect(COLORI_VELO).not.toContain("#3a3d40");
+    expect(COLORI_VELO).toEqual(["#e5481e", "#2c4a32", "#e9a81c", "#f4a9c4", "#24304a", "#7d3c5a"]);
+  });
+  it("nell'editor sta in mezzo agli altri tagli, i premi restano in fondo; il numero salvato non cambia", () => {
+    const voci = NOMI_CAPELLI.map((v, i) => ({ v, i })).filter(({ i }) => !PREMI_TAGLI[i] || i === 12);
+    const ordine = ordinaTagli(voci).map((t) => t.i);
+    const pos = ordine.indexOf(CAPELLI_HIJAB);
+    expect(pos).toBeGreaterThan(3);
+    expect(pos).toBeLessThan(ordine.length - 4);
+    expect(ordine[ordine.length - 1]).toBe(12);
+    expect([...ordine].sort((a, b) => a - b)).toEqual(voci.map((t) => t.i).sort((a, b) => a - b));
+    expect(CAPELLI_HIJAB).toBe(26);
   });
   it("il colore del velo si salva e si rilegge; un numero fuori elenco torna al primo", () => {
     expect(normalizzaLook({ capelli: CAPELLI_HIJAB, coloreVelo: 3 }).coloreVelo).toBe(3);

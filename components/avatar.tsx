@@ -34,10 +34,19 @@ export const NOMI_CAPELLI = ["Corti", "Caschetto", "Lunghi", "Chignon", "Ricci",
   "Mullet riccio", "Pompadour", "Man bun", "Frangia dritta", "Sfumato", "Pixie riccio", "Shag a tendina", "Lob a onde", "Coda alta", "Due chignon",
   // 26: velo hijab, il colore si sceglie tra quelli di COLORI_VELO
   "Hijab"];
-// Colori del velo: la palette del sito (il primo è l'antracite del disegno di riferimento). Niente crema/kraft: sparirebbero sulla toppa.
-export const COLORI_VELO = ["#3a3d40", "#e5481e", "#2c4a32", "#e9a81c", "#f4a9c4", "#24304a", "#7d3c5a"];
-export const NOMI_VELO = ["Antracite", "Vermiglio", "Abete", "Senape", "Rosa", "Blu notte", "Prugna"];
+// Colori del velo: la palette del sito (niente nero, niente crema/kraft: sparirebbe sulla toppa)
+export const COLORI_VELO = ["#e5481e", "#2c4a32", "#e9a81c", "#f4a9c4", "#24304a", "#7d3c5a"];
+export const NOMI_VELO = ["Vermiglio", "Abete", "Senape", "Rosa", "Blu notte", "Prugna"];
 export const CAPELLI_HIJAB = 26;
+// Nell'editor l'Hijab sta in mezzo agli altri tagli (non in fondo, come se fosse esclusivo); il numero salvato resta 26.
+// I tagli premio vanno sempre per ultimi.
+export function ordinaTagli<T extends { i: number }>(voci: T[]): T[] {
+  const normali = voci.filter((t) => !PREMI_TAGLI[t.i] && t.i !== CAPELLI_HIJAB);
+  const premi = voci.filter((t) => PREMI_TAGLI[t.i]);
+  const hijab = voci.filter((t) => t.i === CAPELLI_HIJAB);
+  const meta = Math.floor(normali.length / 2);
+  return [...normali.slice(0, meta), ...hijab, ...normali.slice(meta), ...premi];
+}
 export const NOMI_BARBA = ["Niente", "Barba corta", "Barba folta", "Baffoni", "Pizzetto", "Baffi di panna", "Baffo performativo"];
 export const NOMI_OCCHIALI = ["Niente", "Tondi", "Grandi"];
 

@@ -17,6 +17,7 @@ import {
   MAGLIONI,
   NOMI_BARBA,
   NOMI_CAPELLI,
+  ordinaTagli,
   NOMI_CUCITURE,
   premioCucitura,
   prossimoOrecchini,
@@ -75,7 +76,7 @@ export function EditorPersonaggio({
   riquadri?: boolean;
 }) {
   // i tagli premio sempre in fondo (anche se i tagli nuovi hanno un numero più alto)
-  const tagli = visibili(NOMI_CAPELLI, PREMI_TAGLI, sbloccati).sort((a, b) => (PREMI_TAGLI[a.i] ? 1 : 0) - (PREMI_TAGLI[b.i] ? 1 : 0));
+  const tagli = ordinaTagli(visibili(NOMI_CAPELLI, PREMI_TAGLI, sbloccati));
   const colori = visibili(COLORI_CAPELLI, PREMI_COLORI, sbloccati);
   const maglioni = visibili(MAGLIONI, PREMI_MAGLIONI, sbloccati);
   const barbe = visibili(NOMI_BARBA, PREMI_BARBE, sbloccati);
