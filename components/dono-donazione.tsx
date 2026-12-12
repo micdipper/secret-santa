@@ -65,7 +65,6 @@ export function DonoDonazione({ memberId, look, prova = false }: { memberId: str
         Grazie per aver donato qualcosa al sito: mi aiuta a tenerlo in piedi e a farlo crescere. Per ringraziarti ho preparato un dono tutto tuo: il fondo del tuo
         personaggio diventa oro olografico, e nessun altro ce l&apos;ha. Lo trovi nel guardaroba: puoi metterlo e toglierlo quando vuoi.
       </p>
-      <p className="mt-3 font-titolo text-xl text-vermiglio">Marzia</p>
       <motion.div
         className="mt-6 flex justify-center"
         initial={{ scale: 0.7, rotate: -8, opacity: 0 }}
