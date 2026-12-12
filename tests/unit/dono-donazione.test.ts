@@ -15,3 +15,15 @@ describe("pop-up del dono: transizione feltro → oro", () => {
     expect(chiaveDonoVisto("a")).not.toBe(chiaveDonoVisto("b"));
   });
 });
+
+describe("sfondo oro come dono del guardaroba", () => {
+  it("è tra i doni e si chiama sfondo oro olografico", async () => {
+    const { ACCESSORI, SFONDO_ORO } = await import("@/components/avatar");
+    expect(ACCESSORI.find((a) => a.id === SFONDO_ORO)?.nome).toBe("Sfondo oro olografico");
+  });
+  it("normalizzaLook lo tiene (così arriva in post, chat e classifiche) e non è esclusivo con gli altri accessori", async () => {
+    const { normalizzaLook, SFONDO_ORO } = await import("@/components/avatar");
+    const l = normalizzaLook({ accessori: [SFONDO_ORO, "cowboy", "occhiali"] });
+    expect(l.accessori).toEqual([SFONDO_ORO, "cowboy", "occhiali"]);
+  });
+});

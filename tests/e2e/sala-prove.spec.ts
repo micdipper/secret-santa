@@ -166,3 +166,15 @@ test("personaggio: un solo tasto per gli orecchini (uno → l'altro → tutti e 
   await expect(page.getByRole("button", { name: "Maglione di Natale" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Baffo performativo" })).toBeVisible();
 });
+
+test("personaggio: lo sfondo oro olografico si mette e si toglie dal guardaroba", async ({ page }) => {
+  await page.goto("/prove/personaggio");
+  const gruppo = page.getByRole("radiogroup", { name: "Sfondo della toppa" });
+  const anteprima = page.locator(".toppa:has(svg[aria-label='Personaggio di prova'])");
+  await gruppo.getByRole("radio", { name: "Feltro" }).click();
+  await expect(gruppo.getByRole("radio", { name: "Feltro" })).toHaveAttribute("aria-checked", "true");
+  await expect(anteprima.locator(".oro-strato")).toHaveCount(0);
+  await gruppo.getByRole("radio", { name: "Oro olografico" }).click();
+  await expect(gruppo.getByRole("radio", { name: "Oro olografico" })).toHaveAttribute("aria-checked", "true");
+  await expect(anteprima.locator(".oro-strato")).toHaveCount(1);
+});
