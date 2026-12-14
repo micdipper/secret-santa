@@ -6,7 +6,8 @@ import { calcolaRighe, type Partita, type Persona } from "@/components/giochi/cl
 import { PaginaGioco, type Avvio } from "@/components/giochi/pagina-gioco";
 import type { Esito } from "@/components/giochi/partita";
 import { caricaGiochi, caricaPersone, type DatiGiochi } from "@/lib/giochi/dati";
-import { GIOCHI } from "@/lib/giochi/elenco";
+import { infoGioco } from "@/lib/giochi/elenco";
+import { NUMERO_GIOCHI } from "@/lib/giochi/avvento";
 import { scartoDa, statoDa, useOraServer } from "@/lib/giochi/ora";
 import { clientSoloBrowser } from "@/lib/supabase/client";
 
@@ -15,7 +16,7 @@ export default function PaginaGiocoVera() {
   const params = useParams<{ id: string; n: string }>();
   const id = params.id;
   const n = Number(params.n);
-  const info = GIOCHI[n - 1];
+  const info = infoGioco(n);
   const router = useRouter();
   const [nomeGruppo, setNomeGruppo] = useState("");
   const [giochi, setGiochi] = useState<DatiGiochi | null>(null);
@@ -38,7 +39,7 @@ export default function PaginaGiocoVera() {
       caricaPersone(supabase, id),
       caricaPartite(),
     ]);
-    if (!g.data || !dati || !info || !dati.attivi || !dati.giochi[n - 1]) return router.replace(`/gruppo/${id}/giochi`);
+    if (!g.data || !dati || !info || !dati.attivi || !dati.giochi.some((x) => x.n === n)) return router.replace(`/gruppo/${id}/giochi`);
     setNomeGruppo(g.data.name);
     setGiochi(dati);
     setScarto(scartoDa(dati.ora_server));
@@ -68,7 +69,7 @@ export default function PaginaGiocoVera() {
   }, [id, n, caricaTutto, caricaPartite]);
 
   const ora = useOraServer(scarto);
-  const g = giochi?.giochi[n - 1];
+  const g = giochi?.giochi.find((x) => x.n === n);
   const apre = g ? new Date(g.apre_alle).getTime() : 0;
   const chiude = g ? new Date(g.chiude_alle).getTime() : 0;
   const stato = g ? statoDa(apre, chiude, ora) : null;
@@ -117,7 +118,7 @@ export default function PaginaGiocoVera() {
     <PaginaGioco
       info={info}
       gruppo={id}
-      contesto={`${nomeGruppo} · gioco ${n} di 5`}
+      contesto={`${nomeGruppo} · gioco ${n} di ${NUMERO_GIOCHI}`}
       indietro={`/gruppo/${id}/giochi`}
       etichettaIndietro="Torna al calendario"
       apre={apre}
