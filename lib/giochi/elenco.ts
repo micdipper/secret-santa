@@ -1,7 +1,7 @@
 // I giochi del calendario: nomi, regole, premi e limiti (gli stessi di private.regole_gioco nel database).
 // NUMERAZIONE = giorno del calendario a 25 giorni (PIANO-GIOCHI.md sezione 11): 1-15 nuovi (GIOCHI_NUOVI), 16-20 blocco E,
-// 21-25 i 5 già sul sito (GIOCHI). ⚠ Nel database i 5 di oggi sono ancora 1-5 fino alla migrazione F8: le pagine vere
-// li cercano per posizione (GIOCHI[n-1], n = numero del database) e `vittorieDa` (lib/giochi/dati.ts) aggiunge 20.
+// 21-25 i 5 già sul sito (GIOCHI); anche nel database ora sono 21-25 (migrazione del 4/12): le pagine
+// vanno cercate col numero vero, sempre con `infoGioco(n)` (mai per posizione in GIOCHI).
 import { NUMERO_GIOCHI } from "./avvento.ts";
 import type { Gioco } from "./base.ts";
 import { barattolo } from "./barattolo.ts";

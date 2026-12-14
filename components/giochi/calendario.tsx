@@ -9,7 +9,7 @@ import { StellaNordica } from "@/components/ornamenti";
 import { Tasto, TitoloRiquadro } from "@/components/ui";
 import { fraseVincitore } from "@/lib/giochi/frasi";
 import { GIORNO, aperturaCalendario, regaliScartati, segnaScartato } from "@/lib/giochi/avvento";
-import { GIOCHI } from "@/lib/giochi/elenco";
+import { infoGioco } from "@/lib/giochi/elenco";
 import { durataBreve, statoDa } from "@/lib/giochi/ora";
 import { suoni } from "@/lib/suoni";
 
@@ -94,7 +94,7 @@ function GiornoGioco({ f, ora, href, scartato, onScarta, sempreAperte, scambio }
   const stato = statoDa(f.apre, f.chiude, ora);
   const riduci = useReducedMotion();
   const [fase, setFase] = useState<"ferma" | "trema" | "apre">("ferma");
-  const info = GIOCHI[f.n - 1];
+  const info = infoGioco(f.n);
 
   // giorno passato: spento, come un tasto disattivato (in sala prove si apre lo stesso)
   if (stato === "chiuso") {
@@ -103,7 +103,7 @@ function GiornoGioco({ f, ora, href, scartato, onScarta, sempreAperte, scambio }
         <Pacchetto n={f.n} fase="aperto" className="size-full" />
       </div>
     );
-    const vince = f.vincitore ? fraseVincitore(f.vincitore.mio ? "vinto" : f.mieiTentativi > 0 ? "perso" : "neutro", f.n, f.vincitore.nome, GIOCHI[f.n - 1]?.nome) : f.deciso ? "nessun vincitore" : "si decide…";
+    const vince = f.vincitore ? fraseVincitore(f.vincitore.mio ? "vinto" : f.mieiTentativi > 0 ? "perso" : "neutro", f.n, f.vincitore.nome, infoGioco(f.n)?.nome) : f.deciso ? "nessun vincitore" : "si decide…";
     return (
       <Casella giorno={f.apre} scambio={scambio} piedino={vince}>
         {sempreAperte ? (
@@ -130,9 +130,9 @@ function GiornoGioco({ f, ora, href, scartato, onScarta, sempreAperte, scambio }
   // scartato: pacchetto aperto in rilievo, porta al gioco
   if (scartato) {
     return (
-      <Casella giorno={f.apre} scambio={scambio} piedino={<span className="font-medium text-abete">{info.nome}</span>}>
+      <Casella giorno={f.apre} scambio={scambio} piedino={<span className="font-medium text-abete">{info?.nome ?? `Gioco ${f.n}`}</span>}>
         <motion.div className="size-full" initial={fase === "apre" ? false : { scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}>
-          <Link href={href} className="cliccabile block size-full rounded-[12px]" aria-label={`Gioca: ${info.nome}`} data-suono="tasto">
+          <Link href={href} className="cliccabile block size-full rounded-[12px]" aria-label={`Gioca: ${info?.nome ?? `Gioco ${f.n}`}`} data-suono="tasto">
             <Pacchetto n={f.n} fase="aperto" className="size-full" />
           </Link>
         </motion.div>
