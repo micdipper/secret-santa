@@ -58,6 +58,13 @@ const tastoNotifiche = (page: Page) => page.getByRole("button", { name: /^(Attiv
 const collegamento = (page: Page, nome: string | RegExp) => page.getByRole("link", { name: nome });
 
 test.describe("intestazione", () => {
+  test("in alto a sinistra il tasto indietro porta alla home con l'elenco dei gruppi e \"Crea un gruppo\"", async ({ page, context }) => {
+    await apri(page, context);
+    const indietro = collegamento(page, "I miei gruppi");
+    await expect(indietro).toBeVisible();
+    await expect(indietro).toHaveAttribute("href", "/");
+  });
+
   test("nome del gruppo, data, budget e tema", async ({ page, context }) => {
     const data = traGiorni(20);
     await apri(page, context, { gruppo: { exchange_date: data, theme: "Regali fatti a mano" } });
@@ -337,13 +344,16 @@ test.describe("pop-up del codice di recupero", () => {
 });
 
 test.describe("tasto notifiche in alto", () => {
-  test("c'è sempre, da sinistra fino al tasto dell'audio, e non resta fisso scorrendo", async ({ page, context }) => {
+  test("c'è sempre, dopo il tasto indietro fino al tasto dell'audio, e non resta fisso scorrendo", async ({ page, context }) => {
     await apri(page, context);
     const t = tastoNotifiche(page);
     await expect(t).toBeVisible();
     const prima = (await t.boundingBox())!;
     const audio = (await page.getByRole("button", { name: /musica e suoni/ }).boundingBox())!;
-    expect(prima.x).toBeGreaterThanOrEqual(20 - 1); // margine del sito
+    const indietro = (await collegamento(page, "I miei gruppi").boundingBox())!;
+    expect(indietro.x).toBeGreaterThanOrEqual(20 - 1); // margine del sito
+    expect(prima.x).toBeGreaterThanOrEqual(indietro.x + indietro.width + 12 - 1); // dopo il tasto indietro
+    expect(prima.y).toBeCloseTo(indietro.y, 0);
     expect(prima.x + prima.width).toBeLessThanOrEqual(audio.x - 8);
     expect(prima.y).toBeCloseTo(audio.y, 0); // alla stessa altezza dell'audio
     await page.evaluate(() => window.scrollTo(0, 600));

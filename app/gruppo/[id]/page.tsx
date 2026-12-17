@@ -131,6 +131,12 @@ export default async function PaginaGruppo({ params }: { params: Promise<{ id: s
   return (
     <main className="relative mx-auto flex w-full max-w-md flex-1 flex-col px-5 pb-16">
       <TastoNotifiche groupId={id} />
+      {/* in alto a sinistra, specchio del tasto dell'audio: porta alla home con "Crea un gruppo" e l'elenco dei miei gruppi */}
+      <div className="absolute left-5 top-[calc(env(safe-area-inset-top)+24px)] z-[55]">
+        <Link href="/" aria-label="I miei gruppi" title="I miei gruppi" className="tasto-tondo cucitura cliccabile stoffa-chiara">
+          {Icone.indietro}
+        </Link>
+      </div>
       <KnitBand className="relative z-20 mt-[calc(env(safe-area-inset-top)+96px)]" />
       <header className="relative pt-8">
         {/* (in alto a destra c'è il tasto dell'audio, uguale in ogni schermata) */}
