@@ -151,8 +151,8 @@ export function TastoNotifiche({ groupId }: { groupId: string }) {
   }
 
   return (
-    // alla stessa altezza del tasto dell'audio; a destra si ferma a 56 px + 12 px di distanza dal bordo
-    <div className="absolute top-[calc(env(safe-area-inset-top)+24px)] right-[88px] left-5 z-30">
+    // alla stessa altezza del tasto dell'audio; a sinistra parte dopo il tasto indietro (56 + 12 px), a destra si ferma prima dell'audio
+    <div className="absolute top-[calc(env(safe-area-inset-top)+24px)] right-[88px] left-[88px] z-30">
       <button
         type="button"
         onClick={tocca}
