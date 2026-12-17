@@ -1,6 +1,6 @@
 // Gioco 7 · IL TRENINO (PIANO-GIOCHI.md sezione 11)
 // Il trenino corre da solo sulla neve: striscia il dito per fargli girare (su, giù, destra, sinistra).
-// Raccoglie i vagoni-regalo e si allunga; sempre più veloce. Si perde sbattendo contro il bordo, contro se stesso
+// Raccoglie i vagoni-regalo e si allunga (i punti vengono SOLO dai regali: vagare non vale niente); sempre più veloce. Si perde sbattendo contro il bordo, contro se stesso
 // o contro i mucchi di neve (ne compare uno ogni 3 vagoni). Il vagone dorato scade in fretta ma vale il triplo.
 import { casuale, limita, stile, type Evento, type Gioco, type Mondo, type Tocco } from "./base.ts";
 
@@ -297,7 +297,7 @@ function avanza(s: StatoTrenino, g: ReturnType<typeof geometria>) {
     s.oro = null;
     s.eventi.push({ tipo: "oro", x: p.x, y: p.y, testo: `+${PUNTI_ORO}` });
   }
-  s.punti = s.conti.vagoni * PUNTI_VAGONE + s.conti.ori * PUNTI_ORO + Math.floor(s.passi / 8);
+  s.punti = s.conti.vagoni * PUNTI_VAGONE + s.conti.ori * PUNTI_ORO; // niente punti per il solo vagare: contano solo i regali presi
 }
 
 function regalo(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, colore: string, nastro: string) {
