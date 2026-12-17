@@ -3,6 +3,9 @@
 Aggiornato al 28/11/2026 (recupero dell'accesso, qui sotto). Prima, al 22/11/2026 (blocchi 1-5 dei giochi fatti = tutti e 5 i giochi + annuncio del vincitore; prossimo il blocco 6 = collaudo completo; in più le richieste di Marzia del 15/11 sera, qui sotto). Da leggere insieme a `CLAUDE.md` (brief e regole). Qui c'è solo **come stanno le cose oggi**: la cronologia completa delle giornate è nella storia di git (la versione lunga di questo file è nel commit `8fd57b6`).
 **Aggiornarlo a fine blocco** riscrivendo le voci che cambiano, senza aggiungere diari giornalieri.
 
+## 🔶 Tasto «I miei gruppi» (17/12)
+- Nella pagina principale del gruppo, in alto a sinistra (specchio del tasto audio), tasto tondo con la freccia → `/` (elenco dei gruppi + «Crea un gruppo»). Test e2e in `tests/e2e/gruppo.spec.ts` (non eseguito in questo container: mancano le dipendenze). Non pubblicato.
+
 ## 🔶 Taglio "Hijab" (richiesta di Marzia dell'11/12) — fatto nel codice, in `main` solo dopo la PR; non pubblicato
 - Nuovo taglio n. **26 "Hijab"** (numero in coda, per tutti, non è un dono; nell'editor sta in mezzo agli altri tagli, `ordinaTagli`): velo che incornicia il viso e cade sulle spalle, disegnato in SVG (`components/avatar-capelli.tsx`). Il colore è un campo nuovo del personaggio, `coloreVelo` (indice in `COLORI_VELO`, palette del sito: vermiglio, abete, senape, rosa, blu notte, prugna; niente nero né crema/kraft: sparirebbero sulla toppa). Nell'editor, scelto l'Hijab, al posto di "Colore" dei capelli compare "Colore del velo". Nessuna migrazione: il look è un jsonb libero e `save_avatar` non controlla questo campo.
 - Il velo ignora gli effetti dei capelli (olografico, neon, brina).

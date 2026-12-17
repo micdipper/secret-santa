@@ -58,6 +58,13 @@ const tastoNotifiche = (page: Page) => page.getByRole("button", { name: /^(Attiv
 const collegamento = (page: Page, nome: string | RegExp) => page.getByRole("link", { name: nome });
 
 test.describe("intestazione", () => {
+  test("in alto a sinistra il tasto indietro porta alla home con l'elenco dei gruppi e \"Crea un gruppo\"", async ({ page, context }) => {
+    await apri(page, context);
+    const indietro = collegamento(page, "I miei gruppi");
+    await expect(indietro).toBeVisible();
+    await expect(indietro).toHaveAttribute("href", "/");
+  });
+
   test("nome del gruppo, data, budget e tema", async ({ page, context }) => {
     const data = traGiorni(20);
     await apri(page, context, { gruppo: { exchange_date: data, theme: "Regali fatti a mano" } });
