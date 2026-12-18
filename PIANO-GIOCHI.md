@@ -7,7 +7,7 @@ Le regole di interfaccia di CLAUDE.md valgono sempre (mobile first, tre tipi di 
 Cancellare dati (anche di test), unire in `main`/pubblicare e aprire una PR si confermano caso per caso. **Ogni SQL sul database vero chiede la conferma di Marzia.**
 
 ## 1. Decisioni di Marzia (valide)
-- Giochi **semplici da capire ma già mediamente difficili dal primo**, poi sempre più difficili; belli, senza errori, **stessa cura in tutti**; punteggi a grana fine (niente parimerito: a parità vince chi ha finito prima). Niente giochi di ritmo.
+- Giochi **semplici da capire ma già mediamente difficili dal primo**, poi sempre più difficili; belli, senza errori, **stessa cura in tutti**; punteggi a grana fine (per evitare i pareggi; se capitano sono **ex aequo**, vedi sezione 2). Niente giochi di ritmo.
 - **25 giochi**, uno al giorno, si aprono a mezzanotte (Europa/Roma) e si chiudono alla mezzanotte dopo. **Indipendenti dalla data dello scambio** (10/12): li avvia l'organizzatore dalla sezione Mini giochi; la sezione si apre subito per tutti, il primo gioco parte alla mezzanotte, poi uno al giorno per 25 giorni (anche dopo lo scambio). **3 tentativi** a testa, conta il migliore; classifica in diretta; vincitore annunciato alla chiusura.
 - Premio (dono) per il **solo vincitore**, mai detto in anticipo (solo un indizio). Non esagerare con la quantità di doni; doni coerenti col gioco; stellina e fiocco non esistono più. Un solo copricapo alla volta (cappelli, corna e paraorecchie).
 - **Numerazione = giorno del calendario** (gioco 1 = 1° giorno … 25 = 25° giorno dall'avvio).
@@ -21,7 +21,7 @@ Cancellare dati (anche di test), unire in `main`/pubblicare e aprire una PR si c
 ## 2. Regole precise
 - Finestra di ogni gioco: sempre dal database (`private.finestra_gioco`, tabella `group_games`) con `at time zone 'Europe/Rome'`.
 - **Tentativo**: inizia con "Gioca" (il server crea la partita); una partita iniziata conta anche se si chiude la pagina (abbandonata = 0); si finisce entro durata massima + 60 s. Il punteggio arriva dal telefono e il server controlla che sia plausibile (`private.regole_gioco`: durata minima/massima, punteggio massimo, punti al secondo).
-- **Vincitore**: miglior punteggio > 0; pareggio → chi ha finito prima. Nessuno ha giocato o tutti a 0 → nessun vincitore. Il gioco è "deciso" a chiusura avvenuta e senza partite ancora in corso.
+- **Vincitore** (ex aequo dal 18/12, `private.vincitori_gioco`): miglior punteggio > 0; **a pari punteggio vincono tutti** (stessa posizione 1, 1, 3, 4…, nessuno spareggio per chi ha finito prima). Il dono del personaggio è lo stesso per tutti i pari merito; i doni dell'albero (palline, luci, tinsel) hanno la posizione condivisa ma l'estrazione a sorte è separata per ognuno (stesso tipo di premio, non per forza le stesse cose); la decima vittoria (luci arcobaleno) conta anche se il 1° posto è diviso. `get_giochi` dà `vincitori_member_ids` (e `vincitore_member_id` = il primo, per compatibilità). Nessuno ha giocato o tutti a 0 → nessun vincitore. Il gioco è "deciso" a chiusura avvenuta e senza partite ancora in corso.
 - I doni sono legati alla **persona** (un dono ricevuto resta per sempre: `private.regali_vinti`).
 - Chi gioca: i membri con `user_id`; non serve l'estrazione; chi entra a giochi in corso gioca quelli rimasti.
 

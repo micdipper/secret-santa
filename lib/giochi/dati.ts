@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { lookDi } from "@/components/avatar";
 import type { Persona } from "@/components/giochi/classifica";
 import type { Finestra } from "@/components/giochi/calendario";
+import { unisciNomi } from "@/lib/giochi/frasi";
 
 type GiocoServer = {
   n: number;
@@ -11,6 +12,7 @@ type GiocoServer = {
   miei_tentativi: number;
   deciso: boolean;
   vincitore_member_id: string | null;
+  vincitori_member_ids?: string[]; // ex aequo: tutti i pari merito (se manca c'è solo vincitore_member_id)
 };
 export type DatiGiochi = { attivi: boolean; ora_server: string; mio_member_id: string; giochi: GiocoServer[] };
 
@@ -31,20 +33,28 @@ export async function caricaPersone(supabase: SupabaseClient, groupId: string): 
   return elenco.map((m) => ({ memberId: m.id, nome: m.display_name, look: lookDi(profili, m.user_id) }));
 }
 
+// Ex aequo: i vincitori sono tutti i pari merito. `vincitore` è quello "in vetrina" (nome = tutti i nomi, look del primo,
+// mio = ci sono anch'io), `pari` sono gli altri con il loro personaggio.
 export function finestreDa(dati: DatiGiochi, persone: Persona[]): Finestra[] {
   return dati.giochi.map((g) => {
-    const v = persone.find((p) => p.memberId === g.vincitore_member_id);
+    const ids = g.vincitori_member_ids ?? (g.vincitore_member_id ? [g.vincitore_member_id] : []);
+    const vincitori = ids.flatMap((id) => persone.filter((p) => p.memberId === id));
+    const v = vincitori[0];
     return {
       n: g.n,
       apre: new Date(g.apre_alle).getTime(),
       chiude: new Date(g.chiude_alle).getTime(),
       deciso: g.deciso,
-      vincitore: v ? { nome: v.nome, look: v.look, mio: v.memberId === dati.mio_member_id } : null,
+      vincitore: v
+        ? { nome: unisciNomi(vincitori.map((x) => x.nome)), look: v.look, mio: vincitori.some((x) => x.memberId === dati.mio_member_id), pari: vincitori.slice(1).map((x) => ({ nome: x.nome, look: x.look })) }
+        : null,
       mieiTentativi: g.miei_tentativi,
     };
   });
 }
 
-// I vincitori da annunciare (giochi chiusi con un vincitore deciso).
+// I vincitori da annunciare (giochi chiusi con almeno un vincitore deciso).
 export const vittorieDa = (finestre: Finestra[]) =>
-  finestre.flatMap((f) => (f.deciso && f.vincitore ? [{ n: f.n, nome: f.vincitore.nome, look: f.vincitore.look, mio: !!f.vincitore.mio }] : []));
+  finestre.flatMap((f) =>
+    f.deciso && f.vincitore ? [{ n: f.n, nome: f.vincitore.nome, look: f.vincitore.look, mio: !!f.vincitore.mio, pari: f.vincitore.pari }] : [],
+  );

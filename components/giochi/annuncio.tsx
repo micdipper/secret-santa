@@ -13,7 +13,8 @@ import { infoGioco } from "@/lib/giochi/elenco";
 import { leggi, scrivi } from "@/lib/memoria";
 import { suoni } from "@/lib/suoni";
 
-export type Vittoria = { n: number; nome: string; look: Look | null; mio: boolean };
+// ex aequo: `nome` = tutti i vincitori, `look` = il primo, `pari` = gli altri (stesso dono per tutti)
+export type Vittoria = { n: number; nome: string; look: Look | null; mio: boolean; pari?: { nome: string; look: Look | null }[] };
 
 const chiave = (gruppo: string) => `vincitori-visti:${gruppo}`;
 const visti = (gruppo: string) => leggi<number[]>(chiave(gruppo), []);
@@ -82,7 +83,7 @@ export function AnnunciVincitori({ gruppo, vittorie, onFinito }: { gruppo: strin
               <p className="text-sm text-inchiostro/70">
                 Gioco {ora.n} · {info.nome}
               </p>
-              <TitoloRiquadro className="mt-1">{ora.mio ? "Hai vinto tu!" : `Ha vinto ${ora.nome}!`}</TitoloRiquadro>
+              <TitoloRiquadro className="mt-1">{ora.pari?.length ? (ora.mio ? "Avete vinto a pari merito!" : `Hanno vinto ${ora.nome}!`) : ora.mio ? "Hai vinto tu!" : `Ha vinto ${ora.nome}!`}</TitoloRiquadro>
               <motion.span
                 className="mt-4 inline-flex"
                 initial={{ scale: 0.5, rotate: -10 }}
@@ -91,12 +92,18 @@ export function AnnunciVincitori({ gruppo, vittorie, onFinito }: { gruppo: strin
               >
                 {DONI_NON_INDOSSABILI.includes(info.premio) ? (
                   <ImmagineDono dono={info.premio} look={ora.look} dimensione={128} />
+                ) : ora.pari?.length ? (
+                  <span className="flex flex-wrap justify-center gap-2">
+                    {[{ nome: ora.nome, look: ora.look }, ...ora.pari].slice(0, 4).map((v, i) => (
+                      <ToppaAvatar key={i} look={v.look && lookConDono(v.look, info.premio)} dimensione={88} nome={v.nome} />
+                    ))}
+                  </span>
                 ) : (
                   <ToppaAvatar look={ora.look && lookConDono(ora.look, info.premio)} dimensione={128} nome={ora.nome} />
                 )}
               </motion.span>
               <p className="mt-4">
-                {ora.mio ? "Ricevi in dono:" : "Riceve in dono:"}{" "}
+                {ora.pari?.length ? (ora.mio ? "Ricevete in dono:" : "Ricevono in dono:") : ora.mio ? "Ricevi in dono:" : "Riceve in dono:"}{" "}
                 <span className="etichetta-stoffa bg-senape font-titolo text-inchiostro">{info.nomePremio}</span>
               </p>
               {ora.mio ? (

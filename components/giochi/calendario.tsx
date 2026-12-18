@@ -18,7 +18,7 @@ export type Finestra = {
   apre: number;
   chiude: number;
   deciso: boolean;
-  vincitore: { nome: string; look: Look | null; mio?: boolean } | null;
+  vincitore: { nome: string; look: Look | null; mio?: boolean; pari?: { nome: string; look: Look | null }[] } | null; // ex aequo: nome = tutti i vincitori, look = il primo, pari = gli altri
   mieiTentativi: number;
 };
 
