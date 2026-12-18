@@ -7,6 +7,14 @@ export type NotaSito = { versione: string; voci: { titolo: string; testo: string
 
 export const NOVITA_SITO: NotaSito[] = [
   {
+    versione: "2026-12-18",
+    voci: [
+      { titolo: "Statistiche dei mini giochi", testo: "Tocca un giorno passato nel calendario: trovi la classifica, chi ha vinto e i doni che hai ricevuto." },
+      { titolo: "Come ottenere i doni", testo: "Una nuova pagina nei mini giochi: con che probabilità arriva ogni dono e come sbloccare le luci arcobaleno." },
+      { titolo: "Post", testo: "Il tasto per creare un post ora sta in alto: non devi più scorrere per trovarlo." },
+    ],
+  },
+  {
     versione: "2026-12-11",
     voci: [{ titolo: "Mini giochi", testo: "Ora li avvia l'organizzatore quando vuole, e non c'entra più la data dello scambio." }],
   },

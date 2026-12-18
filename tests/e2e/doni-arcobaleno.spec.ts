@@ -1,36 +1,64 @@
 import { expect, test } from "@playwright/test";
 
-// Sala prove dei giochi: i doni arrivano un pop-up per gioco; la decima vittoria ha in più il pop-up delle luci arcobaleno.
-test("la decima vittoria: dopo i doni normali compare il pop-up delle luci arcobaleno con il motivo", async ({ page }) => {
+// Sala prove dei giochi: UN pop-up per gioco, con tutti i doni di quel gioco a schede (si scorre verso destra);
+// la 7ª vittoria ha in più la scheda delle luci arcobaleno. Chiuso un pop-up compare quello del gioco dopo.
+async function apri(page: import("@playwright/test").Page, tasto: RegExp) {
   await page.goto("/prove/giochi");
   await page.getByRole("button", { name: "Si gioca!" }).click({ timeout: 3000 }).catch(() => {});
-  await page.getByRole("button", { name: /Doni: albero cresciuto/ }).click();
-  // i giochi 8, 9 e 10 hanno ognuno il suo pop-up dei doni (le luci arcobaleno non sono tra le schede normali)
-  for (const gioco of [8, 9, 10]) {
-    const dono = page.getByRole("dialog", { name: `Doni del gioco ${gioco}` });
-    await expect(dono).toBeVisible();
-    await expect(dono.getByText("Luci arcobaleno")).toHaveCount(0);
-    await dono.getByRole("button", { name: "Chiudi" }).click();
-    await expect(dono).toBeHidden();
-  }
-  const speciale = page.getByRole("dialog", { name: "Dono speciale: luci arcobaleno" });
-  await expect(speciale).toBeVisible();
-  await expect(speciale.getByText("Hai vinto 10 giochi!")).toBeVisible();
-  await expect(speciale.getByText(/primo posto in 10 minigiochi/)).toBeVisible();
-  await expect(speciale.getByRole("button", { name: "Vai all'albero" })).toBeEnabled();
-  await speciale.getByRole("button", { name: "Chiudi" }).click();
-  await expect(speciale).toBeHidden();
+  await page.getByRole("button", { name: tasto }).click();
+  const dono = page.getByRole("dialog", { name: "Doni dei mini giochi" });
+  await expect(dono).toBeVisible();
+  return dono;
+}
+
+test("un pop-up per gioco: tutti i doni del gioco insieme, uno dopo l'altro, con le luci arcobaleno ultima scheda", async ({ page }) => {
+  const dono = await apri(page, /Doni: albero cresciuto/);
+  // gioco 8: 3 cose per l'albero in un solo pop-up
+  await expect(dono.getByText("Gioco 8")).toBeVisible();
+  await expect(dono.getByText("Hai ricevuto 3 doni!")).toBeVisible();
+  await expect(dono.getByText("Scorri verso destra per vederli tutti.")).toBeVisible();
+  await expect(dono.locator('[aria-label^="Dono "]')).toHaveCount(3);
+  await expect(page.getByRole("dialog")).toHaveCount(1);
+  await dono.getByLabel("Dono 3 di 3").scrollIntoViewIfNeeded();
+  await expect(dono.getByRole("button", { name: "Vai all'albero" })).toBeEnabled();
+  await dono.getByRole("button", { name: "Chiudi" }).first().click();
+  // gioco 9: un solo dono
+  await expect(dono.getByText("Gioco 9")).toBeVisible();
+  await expect(dono.getByText("Hai ricevuto un dono!")).toBeVisible();
+  await dono.getByRole("button", { name: "Chiudi" }).first().click();
+  // gioco 10: dono + luci arcobaleno
+  await expect(dono.getByText("Gioco 10")).toBeVisible();
+  await expect(dono.getByText("Hai ricevuto 2 doni!")).toBeVisible();
+  await expect(dono.locator('[aria-label^="Dono "]')).toHaveCount(2);
+  const ultima = dono.getByLabel("Dono 2 di 2");
+  await ultima.scrollIntoViewIfNeeded();
+  await expect(ultima.getByText("Luci arcobaleno")).toBeVisible();
+  await expect(ultima.getByText(/hai vinto 7 giochi/)).toBeVisible();
+  await expect(dono.getByRole("button", { name: "Vai all'albero" })).toBeEnabled();
+  await dono.getByRole("button", { name: "Chiudi" }).first().click();
+  await expect(dono).toBeHidden();
 });
 
-test("con l'albero non ancora sbloccato il tasto «Vai all'albero» del dono speciale è spento", async ({ page }) => {
-  await page.goto("/prove/giochi");
-  await page.getByRole("button", { name: "Si gioca!" }).click({ timeout: 3000 }).catch(() => {});
-  await page.getByRole("button", { name: /Doni: albero non ancora sbloccato/ }).click();
-  for (const gioco of [8, 9, 10]) {
-    const dono = page.getByRole("dialog", { name: `Doni del gioco ${gioco}` });
-    await expect(dono).toBeVisible();
-    await dono.getByRole("button", { name: "Chiudi" }).click();
-    await expect(dono).toBeHidden();
-  }
-  await expect(page.getByRole("dialog", { name: "Dono speciale: luci arcobaleno" }).getByRole("button", { name: "Vai all'albero" })).toBeDisabled();
+test("le schede normali non contengono le luci arcobaleno", async ({ page }) => {
+  const dono = await apri(page, /Doni: albero cresciuto/);
+  for (let i = 1; i <= 3; i++) await expect(dono.getByLabel(`Dono ${i} di 3`).getByText("Luci arcobaleno")).toHaveCount(0);
+});
+
+test("con l'albero non ancora sbloccato il tasto «Vai all'albero» è spento", async ({ page }) => {
+  const dono = await apri(page, /Doni: albero non ancora sbloccato/);
+  await expect(dono.getByRole("button", { name: "Vai all'albero" })).toBeDisabled();
+});
+
+test("vincitori: un pop-up per ogni gioco, con il tasto giusto per ciascuno", async ({ page }) => {
+  const dono = await apri(page, /Prova i doni con i vincitori/);
+  await expect(page.getByRole("dialog")).toHaveCount(1);
+  // gioco 1: ha vinto un altro, nessuna azione, solo «Chiudi»
+  await expect(dono.getByText("Gioco 1")).toBeVisible();
+  await expect(dono.getByText(/^Ha vinto .+: riceve questo dono\.$/)).toBeVisible();
+  await expect(dono.getByRole("button", { name: "Vai al guardaroba" })).toHaveCount(0);
+  await dono.getByRole("button", { name: "Chiudi" }).first().click();
+  // gioco 5: ho vinto io, tasto per il guardaroba
+  await expect(dono.getByText("Gioco 5")).toBeVisible();
+  await expect(dono.getByText("Hai vinto tu! Ricevi questo dono.")).toBeVisible();
+  await expect(dono.getByRole("button", { name: "Vai al guardaroba" })).toBeVisible();
 });

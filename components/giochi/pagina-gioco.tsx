@@ -8,7 +8,8 @@ import { Classifica, Pallini, posizioni, type Riga } from "@/components/giochi/c
 import { Partita, type Esito } from "@/components/giochi/partita";
 import { PopUp } from "@/components/pop-up";
 import { Errore, Feltro, Tasto, TestataInterna, TitoloRiquadro } from "@/components/ui";
-import { TENTATIVI, testoPunti, type InfoGioco } from "@/lib/giochi/elenco";
+import { TENTATIVI, infoGioco, testoPunti, type InfoGioco } from "@/lib/giochi/elenco";
+import { nomeVoce, voceDaChiave } from "@/components/albero/scatolone";
 import { unisciNomi } from "@/lib/giochi/frasi";
 import { durataBreve, giornoGioco, statoDa } from "@/lib/giochi/ora";
 import { suoni } from "@/lib/suoni";
@@ -34,6 +35,7 @@ export function PaginaGioco({
   ora,
   deciso,
   vincitoriIds,
+  mieiDoni,
   righe,
   io,
   mieiTentativi,
@@ -49,6 +51,7 @@ export function PaginaGioco({
   chiude: number;
   ora: number; // ora del server
   deciso: boolean; // chiuso e senza partite ancora in corso: il vincitore è definitivo
+  mieiDoni?: { posizione: number; chiavi: string[]; bonus: number } | null; // i doni dell'albero che ho già riscosso per questo gioco (null = non ancora)
   vincitoriIds?: string[]; // dal database, tutti i pari merito (se manca li calcolo dalla classifica: sala prove)
   righe: Riga[];
   io: string | null;
@@ -167,9 +170,20 @@ export function PaginaGioco({
           ))}
       </Feltro>
 
+      {stato === "chiuso" && deciso && io && (
+        <RisultatoMio
+          righe={righe}
+          io={io}
+          n={info.n}
+          vinto={vincitori.some((v) => v.memberId === io)}
+          nomePremio={info.nomePremio}
+          doni={mieiDoni ?? null}
+        />
+      )}
+
       <section className="mt-8">
         <div className="flex items-center gap-2">
-          <h2 className="font-titolo text-2xl">Classifica</h2>
+          <h2 className="font-titolo text-2xl">{stato === "chiuso" ? "Classifica finale" : "Classifica"}</h2>
           {stato === "aperto" && (
             <span className="ml-auto flex items-center gap-2 text-sm text-crema/80">
               <span className="size-2 animate-pulse rounded-full bg-vermiglio" /> in diretta
@@ -209,5 +223,47 @@ export function PaginaGioco({
         />
       )}
     </main>
+  );
+}
+
+// Com'è andata a me in un gioco già chiuso: posizione, punteggio e doni ricevuti (si trova qui anche nei giorni passati)
+function RisultatoMio({ righe, io, n, vinto, nomePremio, doni }: { righe: Riga[]; io: string; n: number; vinto: boolean; nomePremio: string; doni: { posizione: number; chiavi: string[]; bonus: number } | null }) {
+  const mia = righe.find((r) => r.memberId === io);
+  const pos = posizioni(righe)[io];
+  const giocatori = righe.filter((r) => r.migliore !== null).length;
+  const cose = doni ? doni.chiavi.map((c) => nomeVoce(voceDaChiave("x", c))) : [];
+  return (
+    <Feltro className="mt-6">
+      <TitoloRiquadro>Il tuo risultato</TitoloRiquadro>
+      {mia?.migliore == null || pos == null ? (
+        <p className="mt-2">Non hai giocato a questo gioco, quindi niente doni.</p>
+      ) : (
+        <>
+          <p className="mt-2">
+            Sei in posizione <strong>{pos}</strong> su {giocatori}, con {testoPunti(n, mia.migliore).filter(Boolean).join(" · ")}
+            {infoGioco(n)?.formatta ? "" : " punti"}.
+          </p>
+          {(vinto || cose.length > 0 || (doni?.bonus ?? 0) > 0) && (
+            <ul className="mt-3 flex flex-col gap-2">
+              {vinto && (
+                <li>
+                  <span className="etichetta-stoffa bg-senape font-titolo text-inchiostro">{nomePremio}</span> <span className="text-sm text-inchiostro/80">dono per il tuo personaggio</span>
+                </li>
+              )}
+              {cose.map((c, i) => (
+                <li key={i}>
+                  <span className="etichetta-stoffa bg-abete font-titolo text-crema">{c}</span> <span className="text-sm text-inchiostro/80">per l&apos;albero</span>
+                </li>
+              ))}
+              {(doni?.bonus ?? 0) > 0 && (
+                <li>
+                  <span className="etichetta-stoffa bg-abete font-titolo text-crema">{doni!.bonus === 1 ? "Un'annaffiata bonus" : `${doni!.bonus} annaffiate bonus`}</span>
+                </li>
+              )}
+            </ul>
+          )}
+        </>
+      )}
+    </Feltro>
   );
 }
