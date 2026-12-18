@@ -120,7 +120,7 @@ export default function PaginaCalendario() {
           <TitoloRiquadro>Come ottenere i doni</TitoloRiquadro>
           <p className="mt-2">Palline, luci, tinsel e doni per il personaggio: scopri con che probabilità arrivano e come sbloccare le luci arcobaleno.</p>
           <TastoLink href={`/gruppo/${id}/giochi/doni`} tipo="secondario" className="mt-5">
-            Guarda le probabilità
+            Scopri tutti i doni
           </TastoLink>
         </Feltro>
       )}
