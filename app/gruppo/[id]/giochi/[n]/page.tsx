@@ -23,6 +23,7 @@ export default function PaginaGiocoVera() {
   const [persone, setPersone] = useState<Persona[]>([]);
   const [partite, setPartite] = useState<Partita[]>([]);
   const [scarto, setScarto] = useState(0); // ora del server − ora del telefono
+  const [mieiDoni, setMieiDoni] = useState<{ posizione: number; chiavi: string[]; bonus: number } | null>(null);
 
   const caricaPartite = useCallback(async () => {
     const { data } = await clientSoloBrowser().from("game_runs").select("member_id, score, started_at, finished_at").eq("group_id", id).eq("game", n);
@@ -33,17 +34,20 @@ export default function PaginaGiocoVera() {
     const supabase = clientSoloBrowser();
     const { data: s } = await supabase.auth.getSession();
     if (!s.session) return router.replace("/");
-    const [g, dati, gente] = await Promise.all([
+    const [g, dati, gente, , doni] = await Promise.all([
       supabase.from("groups").select("name").eq("id", id).maybeSingle(),
       caricaGiochi(supabase, id),
       caricaPersone(supabase, id),
       caricaPartite(),
+      // i doni dell'albero che ho già riscosso per questo gioco (la regola del database mostra solo i miei)
+      supabase.from("albero_doni").select("posizione, chiavi, bonus").eq("group_id", id).eq("gioco", n).maybeSingle(),
     ]);
     if (!g.data || !dati || !info || !dati.attivi || !dati.giochi.some((x) => x.n === n)) return router.replace(`/gruppo/${id}/giochi`);
     setNomeGruppo(g.data.name);
     setGiochi(dati);
     setScarto(scartoDa(dati.ora_server));
     setPersone(gente);
+    setMieiDoni((doni.data as { posizione: number; chiavi: string[]; bonus: number } | null) ?? null);
   }, [id, n, info, router, caricaPartite]);
 
   // dati + diretta (Realtime) + rete di sicurezza: ricarico ogni 8 s e al ritorno sull'app (l'iPhone chiude i collegamenti)
@@ -125,6 +129,7 @@ export default function PaginaGiocoVera() {
       chiude={chiude}
       ora={ora}
       deciso={g.deciso}
+      mieiDoni={mieiDoni}
       vincitoriIds={g.vincitori_member_ids ?? (g.vincitore_member_id ? [g.vincitore_member_id] : [])}
       righe={righe}
       io={io}

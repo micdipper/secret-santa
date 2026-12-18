@@ -8,7 +8,7 @@ import { AnnunciVincitori } from "@/components/giochi/annuncio";
 import { Benvenuto, type Finestra } from "@/components/giochi/calendario";
 import { CalendarioAvvento, type GiornoAvvento } from "@/components/giochi/calendario-avvento";
 import { infoGioco } from "@/lib/giochi/elenco";
-import { Feltro, TestataInterna, TitoloRiquadro } from "@/components/ui";
+import { Feltro, TastoLink, TestataInterna, TitoloRiquadro } from "@/components/ui";
 import { caricaGiochi, caricaPersone, finestreDa, vittorieDa } from "@/lib/giochi/dati";
 import { benvenutoVisto, GIORNO, segnaBenvenuto } from "@/lib/giochi/avvento";
 import { scartoDa, statoDa, useOraServer } from "@/lib/giochi/ora";
@@ -115,6 +115,15 @@ export default function PaginaCalendario() {
           </Feltro>
         )}
       </div>
+      {aperto && (
+        <Feltro className="mt-6">
+          <TitoloRiquadro>Come ottenere i doni</TitoloRiquadro>
+          <p className="mt-2">Palline, luci, tinsel e doni per il personaggio: scopri con che probabilità arrivano e come sbloccare le luci arcobaleno.</p>
+          <TastoLink href={`/gruppo/${id}/giochi/doni`} tipo="secondario" className="mt-5">
+            Guarda le probabilità
+          </TastoLink>
+        </Feltro>
+      )}
       <AvvisoStella groupId={id} pronta={stellaPronta && !benvenuto} />
       {/* chi ha vinto i giochi chiusi (dopo il benvenuto, se c'è) */}
       {!benvenuto && <AnnunciVincitori gruppo={id} vittorie={vittorieDa(dati.finestre)} />}

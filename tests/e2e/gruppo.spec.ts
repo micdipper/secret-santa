@@ -57,6 +57,30 @@ async function apri(
 const tastoNotifiche = (page: Page) => page.getByRole("button", { name: /^(Attiva notifiche|Notifiche attive)$/ });
 const collegamento = (page: Page, nome: string | RegExp) => page.getByRole("link", { name: nome });
 
+test.describe("novità e doni dei giochi", () => {
+  test("«Crea un nuovo post» sta in alto nelle Novità, prima di «Tutte le novità», e porta alla pagina con il campo già pronto", async ({ page, context }) => {
+    await apri(page, context);
+    const crea = collegamento(page, "Crea un nuovo post");
+    await expect(crea).toBeVisible();
+    await expect(crea).toHaveAttribute("href", `/gruppo/${ID}/novita?scrivi=1`);
+    const tutte = collegamento(page, /Tutte le novità/);
+    await expect(tutte).toBeVisible();
+    expect((await crea.boundingBox())!.y).toBeLessThan((await tutte.boundingBox())!.y);
+  });
+  test("«Come ottenere i doni»: la pagina ha probabilità, luci arcobaleno (7 vittorie) e i 25 doni del personaggio", async ({ page, context }) => {
+    await apri(page, context);
+    await page.goto(`/gruppo/${ID}/giochi/doni`);
+    await expect(page.getByRole("heading", { name: "Come ottenere i doni", level: 1 })).toBeVisible();
+    for (const posizione of ["1° posto", "2° posto", "3° posto", "Dal 4° posto in poi"]) await expect(page.getByRole("heading", { name: posizione })).toBeVisible();
+    await expect(page.getByText("40%", { exact: true })).toBeVisible();
+    await expect(page.getByText(/primi in 7 giochi/)).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Per il tuo personaggio" })).toBeVisible();
+    await expect(page.getByRole("list").last().getByRole("listitem")).toHaveCount(25);
+    // il dono non dice da quale gioco arriva
+    await expect(page.getByText(/Gioco \d/)).toHaveCount(0);
+  });
+});
+
 test.describe("intestazione", () => {
   test("in alto a sinistra il tasto indietro porta alla home con l'elenco dei gruppi e \"Crea un gruppo\"", async ({ page, context }) => {
     await apri(page, context);

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { normalizzaLook } from "@/components/avatar";
 import { AnnunciVincitori } from "@/components/giochi/annuncio";
-import { DoniAlbero, type DonoAlbero, type StatoAlbero } from "@/components/giochi/doni-albero";
+import { type DonoAlbero, type StatoAlbero } from "@/components/giochi/doni-albero";
 import { Benvenuto } from "@/components/giochi/calendario";
 import { CalendarioAvvento, type GiornoAvvento } from "@/components/giochi/calendario-avvento";
 import { GIORNO } from "@/lib/giochi/avvento";
@@ -41,11 +41,11 @@ function giorniFinti(): GiornoAvvento[] {
   });
 }
 
-// doni di prova: il 1° posto del gioco 8 (3 cose + 3 annaffiate bonus) il 5° del gioco 9 (una pallina) e il 1° del gioco 10 (decima vittoria: luci arcobaleno)
+// doni di prova: il 1° posto del gioco 8 (3 cose + 3 annaffiate bonus) il 5° del gioco 9 (una pallina) e il 1° del gioco 10 (7ª vittoria: luci arcobaleno)
 const DONI_PROVA: DonoAlbero[] = [
   { gioco: 8, posizione: 1, oggetti: ["p|fiocco|brina|", "l|oro", "t|argento"], bonus: 3 },
   { gioco: 9, posizione: 5, oggetti: ["p|goccia|verde-oro|stelline"], bonus: 0 },
-  // la decima vittoria: oltre ai soliti doni, le luci arcobaleno (pop-up a parte)
+  // la 7ª vittoria: oltre ai soliti doni, le luci arcobaleno (una scheda in più)
   { gioco: 10, posizione: 1, oggetti: ["p|goccia|verde-oro|stelline", "l|arcobaleno"], bonus: 3 },
 ];
 const STATI_PROVA: { stato: StatoAlbero; testo: string }[] = [
@@ -74,18 +74,19 @@ export default function ProvaCalendario() {
         <CalendarioAvvento giorni={giorni} gruppo={null} sempreAperti />
       </div>
       <Tasto tipo="secondario" className="mt-6" onClick={() => setAnnunci((a) => a + 1)}>
-        Prova l&apos;annuncio dei vincitori
+        Prova i doni con i vincitori
       </Tasto>
       {STATI_PROVA.map((x) => (
         <Tasto key={x.stato} tipo="secondario" className="mt-3" onClick={() => setDoni((d) => ({ n: (d?.n ?? 0) + 1, stato: x.stato }))}>
           {x.testo}
         </Tasto>
       ))}
-      {doni && <DoniAlbero key={doni.n} gruppo={null} prova={{ doni: DONI_PROVA, stato: doni.stato }} />}
+      {doni && <AnnunciVincitori key={`d${doni.n}`} gruppo={null} vittorie={[]} prova={{ doni: DONI_PROVA, stato: doni.stato }} />}
       {annunci > 0 && (
         <AnnunciVincitori
           key={annunci}
           gruppo={null}
+          prova={{ doni: DONI_PROVA, stato: "cresce" }}
           vittorie={[
             { n: 1, nome: NOMI_PROVA[0], look: normalizzaLook(null, NOMI_PROVA[0]), mio: false },
             { n: 5, nome: "Tu", look: normalizzaLook(null, "tu-prova"), mio: true },

@@ -335,6 +335,8 @@ export const GIOCHI_NUOVI: InfoGioco[] = [
 // Qualsiasi gioco dal suo numero nel database (numero = giorno del calendario)
 export const infoGioco = (n: number) => [...GIOCHI, ...GIOCHI_NUOVI].find((g) => g.n === n);
 
+// Luci arcobaleno: si ricevono con la 7ª vittoria (1° posto, anche a pari merito) in giochi qualsiasi, in un solo gruppo (il numero sta anche nel database: riscuoti_doni)
+export const VITTORIE_ARCOBALENO = 7;
 export const TENTATIVI = 3;
 
 // Gli stessi controlli di private.regole_gioco (per i test con Node)

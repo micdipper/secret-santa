@@ -374,7 +374,7 @@ function RispostePost({
 }
 
 // Riquadro per scrivere un post: max 100 caratteri e/o una foto.
-export function ComponiPost({ onPubblica }: { onPubblica: (testo: string, foto: File | null) => Promise<{ errore?: string; nota?: string }> }) {
+export function ComponiPost({ onPubblica, focus = false }: { onPubblica: (testo: string, foto: File | null) => Promise<{ errore?: string; nota?: string }>; focus?: boolean }) {
   const [testo, setTesto] = useState("");
   const [foto, setFoto] = useState<File | null>(null);
   const [anteprima, setAnteprima] = useState<string | null>(null);
@@ -419,6 +419,7 @@ export function ComponiPost({ onPubblica }: { onPubblica: (testo: string, foto: 
         <div className="campo-cucito">
           <textarea
             id="post"
+            autoFocus={focus}
             rows={2}
             maxLength={MAX_POST}
             value={testo}

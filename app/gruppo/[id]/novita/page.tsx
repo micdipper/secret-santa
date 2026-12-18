@@ -7,8 +7,9 @@ import { utenteCollegato } from "@/lib/supabase/server";
 export const dynamic = "force-dynamic";
 
 // Tutte le novità del gruppo, con il riquadro per scrivere un post.
-export default async function PaginaNovita({ params }: { params: Promise<{ id: string }> }) {
+export default async function PaginaNovita({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ scrivi?: string }> }) {
   const { id } = await params;
+  const { scrivi } = await searchParams;
   const { supabase, userId } = await utenteCollegato();
   if (!userId) return null; // il layout del gruppo pensa all'accesso
 
@@ -33,6 +34,7 @@ export default async function PaginaNovita({ params }: { params: Promise<{ id: s
           persone={Object.fromEntries(membri.map((m) => [m.id, { nome: m.display_name, look: lookDi(profili, m.user_id) }]))}
           totem={Object.fromEntries((nomiTotem ?? []).map((t) => [t.profilo, { nome: t.nome, immagine: t.immagine }]))}
           conComponi
+          scrivi={scrivi === "1"}
         />
       </div>
     </main>

@@ -28,6 +28,7 @@ export function FeedGruppo({
   totem,
   limite,
   conComponi = false,
+  scrivi = false,
 }: {
   groupId: string;
   io: string | null;
@@ -35,6 +36,7 @@ export function FeedGruppo({
   totem: TotemNomi;
   limite?: number;
   conComponi?: boolean;
+  scrivi?: boolean; // si arriva da «Crea un nuovo post»: il cursore è già nel campo
 }) {
   const [voci, setVoci] = useState<Voce[] | null>(null);
   const [reazioni, setReazioni] = useState<Reazione[]>([]);
@@ -157,7 +159,11 @@ export function FeedGruppo({
   if (!voci) return <div className="h-24" />;
   return (
     <div className="flex flex-col gap-4">
-      {conComponi && io && <ComponiPost onPubblica={pubblica} />}
+      {/* nella pagina del gruppo il tasto per scrivere sta in alto, prima di tutti i post: niente scorrimento per trovarlo */}
+      {limite && io && (
+        <TastoLink href={`/gruppo/${groupId}/novita?scrivi=1`}>Crea un nuovo post</TastoLink>
+      )}
+      {conComponi && io && <ComponiPost onPubblica={pubblica} focus={scrivi} />}
       {voci.length === 0 && <p className="text-crema/75">Ancora niente: le novità del gruppo compariranno qui.</p>}
       <ElencoFeed
         voci={voci}

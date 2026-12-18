@@ -43,12 +43,21 @@ const mese = (t: number) => new Date(t + GIORNO / 2).toLocaleDateString("it-IT",
 function PacchettoGiorno({ g, scartato, onScarta, sempreAperti }: { g: GiornoAvvento; scartato: boolean; onScarta: () => void; sempreAperti: boolean }) {
   const riduci = useReducedMotion();
   const [fase, setFase] = useState<"ferma" | "trema" | "apre">("ferma");
-  if (g.stato === "passato" && !sempreAperti)
-    return (
-      <div className="size-full opacity-45 grayscale" aria-disabled>
+  // giorno passato: pacchetto aperto e un po' spento, ma si tocca: porta ai risultati di quel giorno (classifica, vincitori, i miei doni)
+  if (g.stato === "passato" && !sempreAperti) {
+    const spento = (
+      <div className="size-full opacity-70 saturate-50">
         <Pacchetto n={g.n} fase="aperto" className="size-full" />
       </div>
     );
+    return g.href ? (
+      <Link href={g.href} className="cliccabile block size-full rounded-[12px]" aria-label={`Risultati: ${g.nome}`} data-suono="tasto">
+        {spento}
+      </Link>
+    ) : (
+      spento
+    );
+  }
   if (g.stato === "futuro" && !sempreAperti) return <Pacchetto n={g.n} fase="chiuso" className="size-full" />;
   if (scartato) {
     const aperto = <Pacchetto n={g.n} fase="aperto" className="size-full" />;
@@ -97,7 +106,13 @@ function PacchettoGiorno({ g, scartato, onScarta, sempreAperti }: { g: GiornoAvv
 
 function piedino(g: GiornoAvvento, oggi: number, scartato: boolean) {
   if (scartato) return <span className="font-medium text-abete">{g.href ? g.nome : `${g.nome} · presto`}</span>;
-  if (g.stato === "passato") return fraseVincitore(g.esito, g.n, g.vincitore, g.nome);
+  if (g.stato === "passato")
+    return (
+      <>
+        {fraseVincitore(g.esito, g.n, g.vincitore, g.nome)}
+        {g.href && <span className="mt-1 block font-medium text-abete">Vedi i risultati</span>}
+      </>
+    );
   if (g.stato === "oggi") return <span className="font-medium text-vermiglio-scuro">Oggi! Scartami</span>;
   return `tra ${g.tra ?? g.n - oggi} g`;
 }
