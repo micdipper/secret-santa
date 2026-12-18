@@ -71,13 +71,49 @@ export function geometria(m: Mondo) {
 const libera = (s: StatoTrenino, c: number, r: number) =>
   c >= 0 && c < COLONNE && r >= 0 && r < RIGHE && !s.corpo.some((p) => p[0] === c && p[1] === r) && !s.sassi.some((p) => p[0] === c && p[1] === r);
 
-function cellaLibera(s: StatoTrenino, lontanoDallaTesta = 0): Cella | null {
+// Regola di giustizia: la neve non deve mai creare un vicolo cieco né chiudere una zona del campo.
+// Ogni casella senza neve deve avere almeno 2 vicine senza neve (così nessun regalo, nemmeno negli angoli,
+// finisce in un buco da cui si esce solo perdendo) e tutte le caselle senza neve devono restare collegate.
+// Conta solo la neve (fissa): il corpo del trenino si muove ed è affare del giocatore.
+export function campoGiusto(sassi: readonly Cella[]): boolean {
+  const neve = new Set(sassi.map(([c, r]) => c * RIGHE + r));
+  const dentro = (c: number, r: number) => c >= 0 && c < COLONNE && r >= 0 && r < RIGHE && !neve.has(c * RIGHE + r);
+  let prima: Cella | null = null;
+  let quante = 0;
+  for (let c = 0; c < COLONNE; c++)
+    for (let r = 0; r < RIGHE; r++) {
+      if (neve.has(c * RIGHE + r)) continue;
+      quante++;
+      prima ??= [c, r];
+      let vicine = 0;
+      for (let d = 0; d < 4; d++) if (dentro(c + DX[d], r + DY[d])) vicine++;
+      if (vicine < 2) return false;
+    }
+  if (!prima) return false;
+  const visti = new Set([prima[0] * RIGHE + prima[1]]);
+  const da: Cella[] = [prima];
+  while (da.length) {
+    const [c, r] = da.pop()!;
+    for (let d = 0; d < 4; d++) {
+      const nc = c + DX[d];
+      const nr = r + DY[d];
+      if (dentro(nc, nr) && !visti.has(nc * RIGHE + nr)) {
+        visti.add(nc * RIGHE + nr);
+        da.push([nc, nr]);
+      }
+    }
+  }
+  return visti.size === quante;
+}
+
+function cellaLibera(s: StatoTrenino, lontanoDallaTesta = 0, comeNeve = false): Cella | null {
   const [hc, hr] = s.corpo[0];
   for (let prova = 0; prova < 200; prova++) {
     const c = Math.floor(s.caso() * COLONNE);
     const r = Math.floor(s.caso() * RIGHE);
     if (!libera(s, c, r) || (s.vagone && s.vagone[0] === c && s.vagone[1] === r) || (s.oro && s.oro.c === c && s.oro.r === r)) continue;
     if (Math.abs(c - hc) + Math.abs(r - hr) < lontanoDallaTesta) continue;
+    if (comeNeve && !campoGiusto([...s.sassi, [c, r]])) continue;
     return [c, r];
   }
   return null;
@@ -114,7 +150,7 @@ export const trenino: Gioco<StatoTrenino> = {
     s.colore = Math.floor(s.caso() * COLORI_REGALO.length);
     // qualche mucchio di neve già sul campo, lontano dal trenino e senza chiudere la strada
     for (let i = 0; i < NEVE_INIZIALE; i++) {
-      const n = cellaLibera(s, 5);
+      const n = cellaLibera(s, 5, true);
       if (n && !(Math.abs(n[0] - 5) <= 1)) s.sassi.push(n);
     }
     return s;
@@ -280,7 +316,7 @@ function avanza(s: StatoTrenino, g: ReturnType<typeof geometria>) {
     s.colore = Math.floor(s.caso() * COLORI_REGALO.length);
     s.eventi.push({ tipo: "vagone", x: p.x, y: p.y, testo: `+${PUNTI_VAGONE}`, livello: Math.min(s.presi, 12) });
     if (s.presi % OGNI_NEVE === 0) {
-      const n = cellaLibera(s, 5);
+      const n = cellaLibera(s, 7, true); // lontana dalla testa: chi corre veloce deve avere il tempo di vederla
       if (n) {
         s.sassi.push(n);
         s.eventi.push({ tipo: "neve" });
