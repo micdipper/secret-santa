@@ -3,6 +3,9 @@
 Aggiornato al 28/11/2026 (recupero dell'accesso, qui sotto). Prima, al 22/11/2026 (blocchi 1-5 dei giochi fatti = tutti e 5 i giochi + annuncio del vincitore; prossimo il blocco 6 = collaudo completo; in più le richieste di Marzia del 15/11 sera, qui sotto). Da leggere insieme a `CLAUDE.md` (brief e regole). Qui c'è solo **come stanno le cose oggi**: la cronologia completa delle giornate è nella storia di git (la versione lunga di questo file è nel commit `8fd57b6`).
 **Aggiornarlo a fine blocco** riscrivendo le voci che cambiano, senza aggiungere diari giornalieri.
 
+## 🔶 Trenino: niente punti per il solo vagare (17/12)
+- Prima davano 1 punto ogni 8 passi anche senza prendere regali. Ora i punti vengono SOLO dai regali (10 il vagone, 30 il dorato), in `lib/giochi/trenino.ts`. Test: `tests/unit/trenino.test.ts` (fallisce col vecchio calcolo). Il bot (`test-e2e/giochi-logica.ts`) resta nei limiti.
+
 ## 🔶 Tasto «I miei gruppi» (17/12)
 - Nella pagina principale del gruppo, in alto a sinistra (specchio del tasto audio), tasto tondo con la freccia → `/` (elenco dei gruppi + «Crea un gruppo»). Test e2e in `tests/e2e/gruppo.spec.ts` (non eseguito in questo container: mancano le dipendenze). Non pubblicato.
 
