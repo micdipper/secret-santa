@@ -324,7 +324,7 @@ describe("regole dei 5 giochi (durata minima e massima, punteggio massimo, punti
 
 describe("vincitore e premio (dopo la chiusura del gioco)", () => {
   const vincitore = (g: G, gioco: number, ora: string) =>
-    (JSON.parse(comeAlle(ora, g.utenti[1], `select public.get_giochi('${g.gruppo}')`).out).giochi as { n: number; deciso: boolean; vincitore_member_id: string | null }[]).find((x) => x.n === gioco + DB)!;
+    (JSON.parse(comeAlle(ora, g.utenti[1], `select public.get_giochi('${g.gruppo}')`).out).giochi as { n: number; deciso: boolean; vincitore_member_id: string | null; vincitori_member_ids: string[] }[]).find((x) => x.n === gioco + DB)!;
 
   it("finché il gioco è aperto nessuno ha vinto", () => {
     const g = gruppoGiochi(3);
@@ -342,7 +342,7 @@ describe("vincitore e premio (dopo la chiusura del gioco)", () => {
     expect(v.deciso).toBe(true);
     expect(v.vincitore_member_id).toBe(idMembroDi(g.gruppo, g.utenti[1]));
   });
-  it("a parità vince chi ha finito per primo", () => {
+  it("ex aequo: a pari punteggio vincono tutti, senza spareggio per chi ha finito prima", () => {
     const g = gruppoGiochi(3);
     admin(`select 1`);
     const inizio = g.mezzogiorno(1);
@@ -350,7 +350,32 @@ describe("vincitore e premio (dopo la chiusura del gioco)", () => {
     const b = idPartita(inizia(g, g.utenti[2], 1, inizio));
     finisci(g.utenti[2], b, 2000, piuSecondi(inizio, 20)); // finisce prima
     finisci(g.utenti[1], a, 2000, piuSecondi(inizio, 40));
-    expect(vincitore(g, 1, g.mezzogiorno(2)).vincitore_member_id).toBe(idMembroDi(g.gruppo, g.utenti[2]));
+    gioca(g, g.utenti[0], 1, 30, 1000);
+    const v = vincitore(g, 1, g.mezzogiorno(2));
+    expect([...v.vincitori_member_ids].sort()).toEqual([idMembroDi(g.gruppo, g.utenti[1]), idMembroDi(g.gruppo, g.utenti[2])].sort());
+    expect(v.vincitore_member_id).toBe(idMembroDi(g.gruppo, g.utenti[2])); // il "primo" (compatibilità) è chi ha finito prima
+  });
+  it("ex aequo: tutti i pari merito ricevono lo stesso dono del gioco (il vestiario è uguale), gli altri no", () => {
+    const g = gruppoGiochi(3);
+    gioca(g, g.utenti[0], 1, 30, 3000);
+    gioca(g, g.utenti[1], 1, 30, 5000);
+    gioca(g, g.utenti[2], 1, 30, 5000);
+    const doni = (u: string) => comeAlle(g.mezzogiorno(2), u, `select array_to_string(public.my_unlocked_accessories(), ',')`).out;
+    expect(doni(g.utenti[1])).toContain("neon");
+    expect(doni(g.utenti[2])).toContain("neon");
+    expect(doni(g.utenti[0])).not.toContain("neon");
+  });
+  it("ex aequo: i pari merito hanno la stessa posizione e chi viene dopo salta (1, 1, 3); ognuno estrae da sé i doni dell'albero", () => {
+    const g = gruppoGiochi(4);
+    gioca(g, g.utenti[0], 1, 30, 5000);
+    gioca(g, g.utenti[1], 1, 30, 5000);
+    gioca(g, g.utenti[2], 1, 30, 4000);
+    gioca(g, g.utenti[3], 1, 30, 1000);
+    const riscuoti = (u: string) => JSON.parse(comeAlle(g.mezzogiorno(2), u, `select public.riscuoti_doni('${g.gruppo}', ${1 + DB})`).out) as { posizione: number; oggetti: string[]; bonus: number };
+    const r = g.utenti.map(riscuoti);
+    expect(r.map((x) => x.posizione)).toEqual([1, 1, 3, 4]);
+    for (const x of r) expect(x.oggetti.length).toBeGreaterThan(0); // l'estrazione è a sorte, separata per ognuno: stesso tipo di premio, non per forza le stesse cose
+    expect(r.map((x) => x.bonus)).toEqual([3, 3, 1, 0]); // la scorta del podio segue la posizione
   });
   it("chi fa 0 punti non vince mai; se fanno tutti 0 non c'è vincitore", () => {
     const g = gruppoGiochi(3);

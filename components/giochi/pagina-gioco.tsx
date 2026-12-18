@@ -9,6 +9,7 @@ import { Partita, type Esito } from "@/components/giochi/partita";
 import { PopUp } from "@/components/pop-up";
 import { Errore, Feltro, Tasto, TestataInterna, TitoloRiquadro } from "@/components/ui";
 import { TENTATIVI, testoPunti, type InfoGioco } from "@/lib/giochi/elenco";
+import { unisciNomi } from "@/lib/giochi/frasi";
 import { durataBreve, giornoGioco, statoDa } from "@/lib/giochi/ora";
 import { suoni } from "@/lib/suoni";
 
@@ -32,7 +33,7 @@ export function PaginaGioco({
   chiude,
   ora,
   deciso,
-  vincitoreId,
+  vincitoriIds,
   righe,
   io,
   mieiTentativi,
@@ -48,7 +49,7 @@ export function PaginaGioco({
   chiude: number;
   ora: number; // ora del server
   deciso: boolean; // chiuso e senza partite ancora in corso: il vincitore è definitivo
-  vincitoreId?: string | null; // dal database (se manca lo calcolo dalla classifica: sala prove)
+  vincitoriIds?: string[]; // dal database, tutti i pari merito (se manca li calcolo dalla classifica: sala prove)
   righe: Riga[];
   io: string | null;
   mieiTentativi: number;
@@ -92,7 +93,13 @@ export function PaginaGioco({
     if (!partita) posPrima.current = pos;
   }, [pos, partita]);
 
-  const vincitore = !deciso ? undefined : vincitoreId !== undefined ? righe.find((r) => r.memberId === vincitoreId) : righe.find((r) => (r.migliore ?? 0) > 0);
+  // ex aequo: i vincitori sono tutti quelli col punteggio migliore (> 0)
+  const vincitori = !deciso
+    ? []
+    : vincitoriIds !== undefined
+      ? righe.filter((r) => vincitoriIds.includes(r.memberId))
+      : righe.filter((r) => (r.migliore ?? 0) > 0 && r.migliore === righe[0].migliore);
+  const vincitore = vincitori[0];
 
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col px-5 pb-16">
@@ -139,10 +146,14 @@ export function PaginaGioco({
             </>
           ) : vincitore ? (
             <div className="flex items-center gap-4">
-              <ToppaAvatar look={vincitore.look} dimensione={72} nome={vincitore.nome} />
+              <span className="flex flex-none -space-x-4">
+                {vincitori.slice(0, 3).map((v) => (
+                  <ToppaAvatar key={v.memberId} look={v.look} dimensione={vincitori.length > 1 ? 56 : 72} nome={v.nome} />
+                ))}
+              </span>
               <div className="min-w-0">
-                <p className="text-sm text-inchiostro/70">Ha vinto</p>
-                <TitoloRiquadro>{vincitore.nome}</TitoloRiquadro>
+                <p className="text-sm text-inchiostro/70">{vincitori.length > 1 ? "Hanno vinto a pari merito" : "Ha vinto"}</p>
+                <TitoloRiquadro>{unisciNomi(vincitori.map((v) => v.nome))}</TitoloRiquadro>
                 <p className="text-sm text-inchiostro/80">
                   {testoPunti(info.n, vincitore.migliore ?? 0).filter(Boolean).join(" · ")}{info.formatta ? "" : " punti"} · dono: <strong>{info.nomePremio}</strong>
                 </p>
@@ -170,7 +181,12 @@ export function PaginaGioco({
         </div>
       </section>
 
-      {vincitore && <AnnunciVincitori gruppo={gruppo} vittorie={[{ n: info.n, nome: vincitore.nome, look: vincitore.look, mio: vincitore.memberId === io }]} />}
+      {vincitore && (
+        <AnnunciVincitori
+          gruppo={gruppo}
+          vittorie={[{ n: info.n, nome: unisciNomi(vincitori.map((v) => v.nome)), look: vincitore.look, mio: vincitori.some((v) => v.memberId === io), pari: vincitori.slice(1).map((v) => ({ nome: v.nome, look: v.look })) }]}
+        />
+      )}
 
       <PopUp aperto={manutenzione} etichetta="manutenzione-titolo" tipo="alertdialog">
         <TitoloRiquadro>

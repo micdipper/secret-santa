@@ -57,3 +57,18 @@ describe("luci arcobaleno: dono speciale della decima vittoria", () => {
     expect(admin(`select count(*) from (select unnest(private.estrai_premio(1)) c from generate_series(1, 1500)) x where c in ('l|blu','l|viola','l|arcobaleno')`)).toBe("0");
   });
 });
+
+describe("luci arcobaleno con gli ex aequo", () => {
+  it("un 1° posto condiviso conta come vittoria: la decima, anche pari merito, dà l'arcobaleno a tutti e due", () => {
+    const g = gruppo(0);
+    admin(`update public.game_runs set score = 300 where group_id='${g.gruppo}'`); // tutti i giochi pari: 300 a 300
+    const per = (u: string, k: number) => riscuoti(u, g.gruppo, k);
+    for (let k = 1; k <= 9; k++) {
+      expect(per(g.utenti[0], k).posizione).toBe(1);
+      expect(per(g.utenti[1], k).posizione).toBe(1);
+    }
+    expect(per(g.utenti[0], 10).oggetti).toContain("l|arcobaleno");
+    expect(per(g.utenti[1], 10).oggetti).toContain("l|arcobaleno");
+  });
+});
+

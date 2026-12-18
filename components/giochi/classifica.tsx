@@ -8,7 +8,7 @@ export type Persona = { memberId: string; nome: string; look: Look | null };
 export type Partita = { member_id: string; score: number | null; started_at: string; finished_at: string | null };
 export type Riga = Persona & {
   migliore: number | null; // null = non ha ancora giocato
-  quando: string | null; // quando ha fatto il punteggio migliore (a parità vince chi l'ha fatto prima)
+  quando: string | null; // quando ha fatto il punteggio migliore (a parità solo l'ordine della lista: la posizione è la stessa)
   tentativi: number;
   staGiocando: boolean;
 };
@@ -34,13 +34,13 @@ export function calcolaRighe(persone: Persona[], partite: Partita[], ora: number
   });
 }
 
-// Posizione di ognuno (pari punteggio e pari momento = stessa posizione; chi non ha giocato non ce l'ha)
+// Posizione di ognuno: ex aequo, a pari punteggio stessa posizione (1, 1, 3, 4…); chi non ha giocato non ce l'ha
 export function posizioni(righe: Riga[]) {
   const pos: Record<string, number | null> = {};
   righe.forEach((r, i) => {
     const prima = righe[i - 1];
     if (r.migliore === null) pos[r.memberId] = null;
-    else if (prima && prima.migliore === r.migliore && prima.quando === r.quando) pos[r.memberId] = pos[prima.memberId];
+    else if (prima && prima.migliore === r.migliore) pos[r.memberId] = pos[prima.memberId];
     else pos[r.memberId] = i + 1;
   });
   return pos;

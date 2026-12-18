@@ -3,6 +3,11 @@
 Aggiornato al 28/11/2026 (recupero dell'accesso, qui sotto). Prima, al 22/11/2026 (blocchi 1-5 dei giochi fatti = tutti e 5 i giochi + annuncio del vincitore; prossimo il blocco 6 = collaudo completo; in più le richieste di Marzia del 15/11 sera, qui sotto). Da leggere insieme a `CLAUDE.md` (brief e regole). Qui c'è solo **come stanno le cose oggi**: la cronologia completa delle giornate è nella storia di git (la versione lunga di questo file è nel commit `8fd57b6`).
 **Aggiornarlo a fine blocco** riscrivendo le voci che cambiano, senza aggiungere diari giornalieri.
 
+## 🔶 Ex aequo nei mini giochi (richiesta di Marzia, 18/12)
+- Decisione: a pari punteggio stessa posizione (**1, 1, 3, 4…**, come nello sport), niente più spareggio per chi ha finito prima. Tutti i pari merito del 1° posto ricevono il dono del gioco (vestiario identico); palline/luci/tinsel seguono le regole di sempre per la posizione condivisa, estratte a sorte separatamente per ognuno. Decima vittoria (arcobaleno) anche se il 1° posto è diviso. La stella luminosa non cambia (conta la somma dei punteggi).
+- Fatto: migrazione `20261218100000_ex_aequo.sql` (`private.vincitori_gioco`, `get_giochi` con `vincitori_member_ids`, `premi_giochi`, `riscuoti_doni` con `rank()`); sito: classifica (stessa posizione), pagina del gioco, annuncio (più avatar, «Hanno vinto…»), calendario (nome con tutti). Il sito funziona anche col database vecchio.
+- Test: `tests/db/giochi.test.ts` (3 test nuovi, quello dello spareggio riscritto), `tests/db/albero-arcobaleno.test.ts`, `tests/unit/ex-aequo.test.ts`. Non coperto: e2e dell'annuncio con più vincitori.
+
 ## 🔶 Trenino: campo giusto (18/12)
 - La neve non può più creare vicoli ciechi (regalo nell'angolo con neve attaccata = impossibile da prendere) né chiudere zone del campo: `campoGiusto` in `lib/giochi/trenino.ts` (ogni casella senza neve ha ≥2 vicine senza neve e tutte restano collegate); vale per la neve iniziale e per quella che compare. La neve nuova compare ad almeno 7 caselle dalla testa (prima 5), per dare il tempo di vederla. Test in `tests/unit/trenino.test.ts` (60 partite con un bot che prende i regali).
 

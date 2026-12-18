@@ -71,6 +71,11 @@ const DEL_GIOCO: Record<string, { vinto: string[]; perso: string[] }> = {
 };
 
 // Il numero decide in modo fisso quale frase esce (non cambia ricaricando); circa 2 volte su 3 una che parla del gioco, se ce n'è.
+// "Anna", "Anna e Marco", "Anna, Marco e Sara"
+export function unisciNomi(nomi: string[]): string {
+  return nomi.length <= 1 ? (nomi[0] ?? "") : `${nomi.slice(0, -1).join(", ")} e ${nomi[nomi.length - 1]}`;
+}
+
 export function fraseVincitore(esito: Esito, n: number, nome: string | null, gioco?: string): string {
   if (!nome) return "nessun vincitore";
   const primo = nome.split(" ")[0];

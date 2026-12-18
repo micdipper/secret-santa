@@ -125,7 +125,7 @@ export default function PaginaGiocoVera() {
       chiude={chiude}
       ora={ora}
       deciso={g.deciso}
-      vincitoreId={g.vincitore_member_id}
+      vincitoriIds={g.vincitori_member_ids ?? (g.vincitore_member_id ? [g.vincitore_member_id] : [])}
       righe={righe}
       io={io}
       mieiTentativi={mieiTentativi}
