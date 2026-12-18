@@ -27,12 +27,12 @@ type Scheda =
   | { tipo: "arcobaleno"; n: number };
 
 /*
-  I doni dei mini giochi arrivano TUTTI INSIEME in un solo pop-up, a schede che si scorrono verso destra col dito
-  (o con i pallini): per ogni gioco chiuso non ancora visto, il vincitore col dono del personaggio, le cose per l'albero
-  (palline, luci, tinsel, annaffiate bonus) e, alla 7ª vittoria, le luci arcobaleno.
+  I doni di un gioco arrivano TUTTI INSIEME in UN pop-up (uno per gioco), a schede che si scorrono verso destra col dito
+  (o con i pallini): il vincitore col dono del personaggio, le cose per l'albero (palline, luci, tinsel, annaffiate bonus)
+  e, alla 7ª vittoria, le luci arcobaleno. Il tasto in basso cambia con la scheda che si vede. Più giochi chiusi: un pop-up dopo l'altro, dal più vecchio.
   Le cose già mostrate sono ricordate nel telefono (vincitori-visti:<gruppo> e doni-visti:<gruppo>; l'arcobaleno come gioco + 1000);
   gruppo = null (sala prove) = non si ricorda niente (e `prova` dà i doni finti).
-  REGOLE FISSE DI DISPOSIZIONE: ogni scheda ha le stesse misure (gioco 20, figura 176, nome 56, nota 48), i tasti stanno sotto la corsia
+  REGOLE FISSE DI DISPOSIZIONE: ogni scheda ha le stesse misure (figura 176, nome 56, nota 48), i tasti stanno sotto la corsia
   e non cambiano mai posto: scorrendo non si sposta e non si ridimensiona niente.
 */
 export function AnnunciVincitori({
@@ -75,8 +75,8 @@ export function AnnunciVincitori({
     };
   }, [gruppo]);
 
-  // le schede da mostrare, gioco dopo gioco (dal più vecchio)
-  const schede = useMemo(() => {
+  // tutte le schede da mostrare, gioco dopo gioco (dal più vecchio)
+  const tutte = useMemo(() => {
     if (!visti || !doni) return [];
     const out: Scheda[] = [];
     const giochi = new Set<number>([...vittorie.map((v) => v.n), ...doni.map((d) => d.gioco)]);
@@ -90,6 +90,9 @@ export function AnnunciVincitori({
     return out;
   }, [visti, doni, vittorie, stato]);
 
+  // UN pop-up per gioco: le schede del primo gioco non ancora visto (quando lo chiudi compare quello del gioco dopo)
+  const gioco = tutte[0]?.n ?? null;
+  const schede = useMemo(() => tutte.filter((s) => s.n === gioco), [tutte, gioco]);
   const aperto = !chiuso && schede.length > 0;
   const miei = schede.filter((s) => (s.tipo === "vincitore" ? s.v.mio : true)).length;
 
@@ -98,7 +101,7 @@ export function AnnunciVincitori({
     if (!aperto) return;
     suoni.fanfara();
     confetti({ particleCount: 110, spread: 90, origin: { y: 0.4 }, colors: ["#e5481e", "#e9a81c", "#f3e8cf", "#2c4a32"], zIndex: 80 });
-  }, [aperto]);
+  }, [aperto, gioco]);
 
   function chiudi() {
     if (gruppo) {
@@ -107,8 +110,14 @@ export function AnnunciVincitori({
       // chi ha vinto vede il dono qui: il pop-up "Hai ricevuto un dono!" del guardaroba non serve più
       for (const s of schede) if (s.tipo === "vincitore" && s.v.mio) segnaPremioVisto(infoGioco(s.n)!.premio);
     }
-    setChiuso(true);
-    onFinito?.();
+    // il gioco dopo (se c'è) ha il suo pop-up, dalla prima scheda
+    setCorrente(0);
+    const resto = tutte.some((s) => s.n !== gioco);
+    if (resto) setVisti((v) => (v ? { vinc: [...v.vinc, ...(gioco !== null ? [gioco] : [])], doni: [...v.doni, ...(gioco !== null ? [gioco, gioco + SPECIALE] : [])] } : v));
+    else {
+      setChiuso(true);
+      onFinito?.();
+    }
   }
 
   const attuale = schede[Math.min(corrente, schede.length - 1)];
@@ -130,7 +139,7 @@ export function AnnunciVincitori({
     <AnimatePresence>
       {aperto && attuale && (
         <motion.div
-          key="doni-giochi"
+          key={`doni-giochi-${gioco}`}
           className="fixed inset-0 z-[70] flex items-center justify-center bg-inchiostro/60 px-5"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
@@ -146,7 +155,11 @@ export function AnnunciVincitori({
             exit={{ scale: 0.8, opacity: 0 }}
             transition={{ type: "spring", stiffness: 220, damping: 16 }}
           >
-            <TitoloRiquadro>{miei === 0 ? "Novità dai mini giochi" : miei === 1 ? "Hai ricevuto un dono!" : `Hai ricevuto ${miei} doni!`}</TitoloRiquadro>
+            <p className="text-sm text-inchiostro/70">
+              Gioco {gioco}
+              {infoGioco(gioco ?? 0) ? ` · ${infoGioco(gioco ?? 0)!.nome}` : ""}
+            </p>
+            <TitoloRiquadro className="mt-1">{miei === 0 ? "Novità dai mini giochi" : miei === 1 ? "Hai ricevuto un dono!" : `Hai ricevuto ${miei} doni!`}</TitoloRiquadro>
             {schede.length > 1 && <p className="mt-1 text-sm text-inchiostro/70">Scorri verso destra per vederli tutti.</p>}
             <div
               className="-mx-6 mt-3 flex snap-x snap-mandatory overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
@@ -190,22 +203,15 @@ export function AnnunciVincitori({
   );
 }
 
-// Una scheda: gioco (20) · figura (176) · nome del dono (56) · nota (48)
+// Una scheda: figura (176) · nome del dono (56) · nota (48)
 function SchedaDono({ s, stato }: { s: Scheda; stato: StatoAlbero }) {
   const info = infoGioco(s.n);
-  const gioco = (
-    <p className="flex h-5 items-center justify-center text-sm text-inchiostro/70">
-      Gioco {s.n}
-      {info ? ` · ${info.nome}` : ""}
-    </p>
-  );
   if (s.tipo === "vincitore") {
     const { v } = s;
     const premio = info?.premio ?? "";
     const gente = [{ nome: v.nome, look: v.look }, ...(v.pari ?? [])].slice(0, 4);
     return (
       <>
-        {gioco}
         <motion.span className="flex h-44 items-center justify-center" initial={{ scale: 0.5, rotate: -10 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: "spring", stiffness: 300, damping: 11, delay: 0.15 }}>
           {DONI_NON_INDOSSABILI.includes(premio) ? (
             <ImmagineDono dono={premio} look={v.look} dimensione={128} />
@@ -237,7 +243,6 @@ function SchedaDono({ s, stato }: { s: Scheda; stato: StatoAlbero }) {
   if (s.tipo === "arcobaleno")
     return (
       <>
-        {gioco}
         <FiguraAlbero chiave={ARCOBALENO} />
         <div className="flex h-14 items-center justify-center">
           <span className="etichetta-stoffa bg-senape font-titolo leading-tight text-inchiostro">Luci arcobaleno</span>
@@ -249,7 +254,6 @@ function SchedaDono({ s, stato }: { s: Scheda; stato: StatoAlbero }) {
     );
   return (
     <>
-      {gioco}
       <FiguraAlbero chiave={s.s.tipo === "cosa" ? s.s.chiave : undefined} bonus={s.s.tipo === "bonus" ? s.s.n : undefined} />
       <div className="flex h-14 items-center justify-center">
         <span className="etichetta-stoffa bg-senape font-titolo leading-tight text-inchiostro">{s.s.nome}</span>
