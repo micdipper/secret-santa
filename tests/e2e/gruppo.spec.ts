@@ -78,6 +78,9 @@ test.describe("novità e doni dei giochi", () => {
     await expect(page.getByRole("list").last().getByRole("listitem")).toHaveCount(25);
     // il dono non dice da quale gioco arriva
     await expect(page.getByText(/Gioco \d/)).toHaveCount(0);
+    // i doni sono cerchi con il disegno, senza nome scritto
+    await expect(page.getByText("Cappello da cowboy")).toHaveCount(0);
+    await expect(page.getByRole("list").last().getByRole("listitem").first().locator("svg").first()).toBeVisible();
   });
 });
 
