@@ -7,6 +7,7 @@ Richiesta di Marzia del 3/12/2026. Stato: **codice scritto e provato in locale; 
 |---|---|---|---|
 | Santa Chat | subito, a ogni messaggio (le notifiche dello stesso gruppo si sostituiscono) | «Il tuo Babbo Segreto ti ha scritto» / «Ti ha risposto la persona a cui fai il regalo» | solo l'altra persona della conversazione |
 | Novità | quando qualcuno scrive un **post** (non per le voci automatiche) | «Marco ha postato nelle Novità» | tutto il gruppo tranne chi scrive |
+| Novità: risposte | quando qualcuno risponde a un post (19/12) | «Tizio ha risposto al tuo post» (all'autore) / «Tizio ha risposto al post di Caio» (agli altri) | tutto il gruppo tranne chi risponde; mai il testo; stesso interruttore delle Novità; migrazione `20261219100000_push_risposte_ai_post.sql` |
 | Mini giochi: inizio | il giorno in cui un gioco si apre, dalle 9 alle 18 | «Si è aperto un nuovo gioco: hai 3 tentativi!» | tutti |
 | Mini giochi: fine | dalle 18, il giorno del gioco | «Ultime ore: il gioco chiude a mezzanotte e ti restano N tentativi» | solo chi ha ancora tentativi |
 | Albero: mattina | dalle 9 alle 18, finché l'albero cresce | «L'albero ha sete: oggi puoi annaffiarlo 2 volte» | chi oggi non ha ancora annaffiato |
