@@ -1,4 +1,5 @@
 import { KnitBand, Scribble } from "@/components/carta";
+import { EntraInGruppo } from "@/components/entra-in-gruppo";
 import { ElencoGruppi } from "@/components/elenco-gruppi";
 import { Stellina } from "@/components/ornamenti";
 import { Feltro, TastoLink, TitoloRiquadro } from "@/components/ui";
@@ -36,10 +37,11 @@ export default async function Home() {
         <TastoLink href="/nuovo" className="mt-5">
           Crea un gruppo
         </TastoLink>
+        <EntraInGruppo />
       </Feltro>
 
       {gruppi.length === 0 && (
-        <p className="mt-6 text-sm text-crema/75">Hai ricevuto un link da un amico? Aprilo per entrare nel suo gruppo.</p>
+        <p className="mt-6 text-sm text-crema/75">Hai ricevuto un link da un amico? Aprilo per entrare nel suo gruppo, oppure usa «Entra in un gruppo».</p>
       )}
     </main>
   );

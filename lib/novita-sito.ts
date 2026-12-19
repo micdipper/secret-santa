@@ -7,6 +7,10 @@ export type NotaSito = { versione: string; voci: { titolo: string; testo: string
 
 export const NOVITA_SITO: NotaSito[] = [
   {
+    versione: "2026-12-19",
+    voci: [{ titolo: "Entra in un gruppo", testo: "Nella home c'è un tasto nuovo: incolli il link d'invito e entri, anche dall'app sulla Home dell'iPhone." }],
+  },
+  {
     versione: "2026-12-18",
     voci: [
       { titolo: "Statistiche dei mini giochi", testo: "Tocca un giorno passato nel calendario: trovi la classifica, chi ha vinto e i doni che hai ricevuto." },
