@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 // La stella luminosa nella sala prove (pagina vera dell'albero con database finto): ?v=stella la accende e la dà a Marzia (chi guarda).
 
 async function dopoLIntro(page: import("@playwright/test").Page) {
-  await page.goto("/prove/albero/innaffia?v=stella");
+  await page.goto("/prove/albero/annaffia?v=stella");
   return page.getByRole("button", { name: "Trascina la stella fino in cima all'albero" });
 }
 
@@ -53,7 +53,7 @@ test("la scena nasconde l'interfaccia, poi la persona porta la stella in cima e 
 
 test("prima delle 18 del giorno dopo: conto alla rovescia, stella ferma, interfaccia visibile; poi si sblocca", async ({ page }) => {
   test.setTimeout(120_000);
-  await page.goto("/prove/albero/innaffia?v=stella-attesa");
+  await page.goto("/prove/albero/annaffia?v=stella-attesa");
   const attesa = page.getByText(/Marzia potrà mettere la stella (oggi|domani|il .+) alle 18/);
   await expect(attesa).toBeVisible({ timeout: 45_000 });
   await expect(page.getByText(/^00:00:\d\d$/)).toBeVisible(); // il conto alla rovescia in alto
@@ -78,7 +78,7 @@ test("lasciata lontano dall'albero, la stella torna dov'era in basso", async ({ 
 });
 
 test("senza la stella (giochi non finiti) non c'è nessuna scena", async ({ page }) => {
-  await page.goto("/prove/albero/innaffia?v=cresciuto");
+  await page.goto("/prove/albero/annaffia?v=cresciuto");
   await expect(page.getByText("Palline 0/")).toBeVisible();
   await expect(page.locator("main[data-scena='true']")).toHaveCount(0);
   await expect(page.getByRole("img", { name: "La stella luminosa" })).toHaveCount(0);
