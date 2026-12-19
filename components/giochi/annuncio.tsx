@@ -82,7 +82,8 @@ export function AnnunciVincitori({
     const giochi = new Set<number>([...vittorie.map((v) => v.n), ...doni.map((d) => d.gioco)]);
     for (const n of [...giochi].sort((a, b) => a - b)) {
       const v = vittorie.find((x) => x.n === n);
-      if (v && !visti.vinc.includes(n)) out.push({ tipo: "vincitore", n, v });
+      // il pop-up di vittoria è solo per chi ha vinto: di quello che hanno vinto gli altri non si dice niente
+      if (v?.mio && !visti.vinc.includes(n)) out.push({ tipo: "vincitore", n, v });
       const d = doni.find((x) => x.gioco === n);
       if (d && !visti.doni.includes(n)) for (const s of schedeDi(d, stato)) out.push({ tipo: "albero", n, s });
       if (d?.oggetti.includes(ARCOBALENO) && !visti.doni.includes(n + SPECIALE)) out.push({ tipo: "arcobaleno", n });

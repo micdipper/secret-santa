@@ -49,14 +49,12 @@ test("con l'albero non ancora sbloccato il tasto «Vai all'albero» è spento", 
   await expect(dono.getByRole("button", { name: "Vai all'albero" })).toBeDisabled();
 });
 
-test("vincitori: un pop-up per ogni gioco, con il tasto giusto per ciascuno", async ({ page }) => {
+test("vincitori: il pop-up di vittoria esce solo a chi ha vinto, mai per i doni degli altri", async ({ page }) => {
   const dono = await apri(page, /Prova i doni con i vincitori/);
   await expect(page.getByRole("dialog")).toHaveCount(1);
-  // gioco 1: ha vinto un altro, nessuna azione, solo «Chiudi»
-  await expect(dono.getByText("Gioco 1")).toBeVisible();
-  await expect(dono.getByText(/^Ha vinto .+: riceve questo dono\.$/)).toBeVisible();
-  await expect(dono.getByRole("button", { name: "Vai al guardaroba" })).toHaveCount(0);
-  await dono.getByRole("button", { name: "Chiudi" }).first().click();
+  // gioco 1: ha vinto un altro -> a me non esce niente di suo
+  await expect(page.getByText(/Ha vinto .+: riceve questo dono/)).toHaveCount(0);
+  await expect(dono.getByText("Gioco 1")).toHaveCount(0);
   // gioco 5: ho vinto io, tasto per il guardaroba
   await expect(dono.getByText("Gioco 5")).toBeVisible();
   await expect(dono.getByText("Hai vinto tu! Ricevi questo dono.")).toBeVisible();
