@@ -147,6 +147,48 @@ describe("Novità: i post", () => {
   });
 });
 
+describe("Novità: le risposte ai post", () => {
+  const post = (g: { gruppo: string; utenti: string[] }, chi: number) => {
+    const r = come(g.utenti[chi], `select (public.pubblica_post('${g.gruppo}', 'ciao', null)).id`);
+    expect(r.ok).toBe(true);
+    return String(r.out).trim();
+  };
+  const rispondi = (g: { utenti: string[] }, chi: number, evento: string, testo = "bello!") =>
+    come(g.utenti[chi], `select (public.rispondi_post('${evento}', '${testo}')).testo`);
+  it("l'autore riceve «ha risposto al tuo post», gli altri «ha risposto al post di…», chi risponde niente", () => {
+    const g = gruppoConMembri(4);
+    for (const u of g.utenti) iscrivi(u);
+    const evento = post(g, 1);
+    admin(`delete from private.push_coda where user_id in (select user_id from public.group_members where group_id='${g.gruppo}')`);
+    expect(rispondi(g, 2, evento).ok).toBe(true);
+    expect(coda(g.utenti[1])).toBe(`novita|Gruppo prova|Amico 2 ha risposto al tuo post|/gruppo/${g.gruppo}/novita`);
+    for (const u of [g.utenti[0], g.utenti[3]]) expect(coda(u)).toBe(`novita|Gruppo prova|Amico 2 ha risposto al post di Amico 1|/gruppo/${g.gruppo}/novita`);
+    expect(nCoda(g.utenti[2])).toBe(0);
+  });
+  it("non c'è il testo della risposta nella notifica", () => {
+    const g = gruppoConMembri(3);
+    for (const u of g.utenti) iscrivi(u);
+    const evento = post(g, 1);
+    rispondi(g, 2, evento, "segretissimo");
+    expect(admin(`select count(*) from private.push_coda where user_id in (select user_id from public.group_members where group_id='${g.gruppo}') and (titolo||corpo) ilike '%segretissimo%'`)).toBe("0");
+  });
+  it("una risposta rifiutata non manda niente; chi ha spento le Novità non riceve; altri gruppi nemmeno", () => {
+    const g = gruppoConMembri(3);
+    const altro = gruppoConMembri(2);
+    for (const u of g.utenti) iscrivi(u);
+    iscrivi(altro.utenti[0]);
+    come(g.utenti[1], `select public.salva_preferenze_push(true, false, true, true)`); // Novità spente
+    const evento = post(g, 1);
+    admin(`delete from private.push_coda where user_id in (select user_id from public.group_members where group_id='${g.gruppo}')`);
+    expect(rispondi(g, 2, evento, "x".repeat(16)).ok).toBe(false); // oltre 15 caratteri
+    expect(inCoda(g.gruppo)).toBe("0");
+    expect(rispondi(g, 2, evento).ok).toBe(true);
+    expect(nCoda(g.utenti[1])).toBe(0);
+    expect(nCoda(g.utenti[0])).toBe(1);
+    expect(nCoda(altro.utenti[0])).toBe(0);
+  });
+});
+
 describe("avviso «il sito è stato aggiornato»", () => {
   const TESTO = "novita|Secret Santa|Il sito è stato aggiornato: ci sono novità da esplorare!|/";
   const lancia = (chiave: string) => admin(`select private.push_aggiornamento_sito('${chiave}')`);
