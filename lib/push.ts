@@ -15,7 +15,7 @@ export const TIPI_PUSH: { chiave: keyof PreferenzePush; titolo: string; nota: st
   { chiave: "chat", titolo: "Santa Chat", nota: "Quando ti scrive il tuo Babbo o chi hai pescato." },
   { chiave: "novita", titolo: "Novità", nota: "Quando qualcuno scrive un post o risponde a un post, e quando il sito si aggiorna." },
   { chiave: "giochi", titolo: "Mini giochi", nota: "Quando ne inizia uno e nelle ultime ore." },
-  { chiave: "albero", titolo: "Albero", nota: "Il promemoria per innaffiarlo." },
+  { chiave: "albero", titolo: "Albero", nota: "Il promemoria per annaffiarlo." },
 ];
 
 /** Dove può funzionare: iPhone solo con il sito aggiunto alla Home (iOS 16.4 o più). */

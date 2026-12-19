@@ -1,7 +1,7 @@
 "use client";
 // Easter egg "Secret secret Santa" (7 tocchi sulla pallina): minigioco "Prendi il cappello".
 // Il cappello di Natale vola via col vento, rimbalza sui bordi e gira su se stesso all'impazzata:
-// va toccato 10 volte in 5 secondi, è velocissimo, cambia direzione di continuo e non si ferma mai.
+// va toccato 5 volte in 15 secondi: è vivace ma si segue bene (reso più facile il 19/12).
 // UNA SOLA POSSIBILITÀ: il database segna il tentativo appena parte la partita (inizia_secret_secret_santa),
 // quindi ricaricando la pagina o rifacendo cadere la pallina non si rigioca. Solo la sala prove è infinita.
 import { useEffect, useRef, useState } from "react";
@@ -11,13 +11,13 @@ import { Feltro, Tasto, TastoLink, TitoloRiquadro } from "@/components/ui";
 import { suoni } from "@/lib/suoni";
 import { clientSoloBrowser } from "@/lib/supabase/client";
 
-const PRESE = 10; // tocchi per vincere
-const DURATA = 5; // secondi
-const LATO = 56; // lato del cappello in px (area toccabile)
-const VELOCITA = 650; // px al secondo all'inizio
-const ACCELERA = 0.12; // +12% di velocità a ogni presa
-const VENTO = 4; // strattoni di vento al secondo (in media)
-const GIRA = 900; // gradi al secondo di rotazione
+const PRESE = 5; // tocchi per vincere
+const DURATA = 15; // secondi
+const LATO = 72; // lato del cappello in px (area toccabile)
+const VELOCITA = 330; // px al secondo all'inizio
+const ACCELERA = 0.05; // +5% di velocità a ogni presa
+const VENTO = 1.5; // strattoni di vento al secondo (in media)
+const GIRA = 240; // gradi al secondo di rotazione
 
 type Stato = "pronto" | "gioco" | "perso" | "vinto" | "bruciato";
 

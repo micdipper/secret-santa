@@ -255,9 +255,9 @@ export default async function PaginaGruppo({ params }: { params: Promise<{ id: s
                 <AlberoGira piani={pianiAlbero} ritaglia={Math.max(1, pianiAlbero)} interattivo={false} riduciMovimento />
               </span>
               <span className="relative min-w-0 flex-1">
-                <span className="block font-titolo text-lg leading-tight text-abete">L&apos;albero</span>
+                <span className="block font-titolo text-lg leading-tight text-abete">{albero.finito ? "L\u2019albero" : "La piantina"}</span>
                 <span className="block text-sm text-inchiostro/70">
-                  {!albero.sbloccato ? "Una piantina che dorme: chissà cosa diventerà" : !albero.finito ? "Innaffiala, chissà cosa diventerà" : "È cresciuto: decoralo con i tuoi amici"}
+                  {!albero.sbloccato ? "Dorme ancora: appena si sveglia potrai annaffiarla" : !albero.finito ? "Annaffiala ogni giorno, insieme agli altri" : "È cresciuto: decoralo con i tuoi amici"}
                 </span>
                 {chiHaLaStella && stella && (
                   <span className="mt-1 block text-sm font-medium text-abete">

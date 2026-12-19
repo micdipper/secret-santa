@@ -123,7 +123,7 @@ export function AnnunciVincitori({
 
   const attuale = schede[Math.min(corrente, schede.length - 1)];
   const guardaroba = gruppo ? `/gruppo/${gruppo}/guardaroba` : "/prove/personaggio";
-  const albero = gruppo ? `/gruppo/${gruppo}/albero` : "/prove/albero/innaffia";
+  const albero = gruppo ? `/gruppo/${gruppo}/albero` : "/prove/albero/annaffia";
   // il tasto principale cambia con la scheda che si vede; senza azione resta "Chiudi" (il secondo tasto resta come ombra, per non spostare niente)
   const azione =
     attuale?.tipo === "vincitore"
