@@ -22,3 +22,11 @@ test("se il tempo finisce si perde, e in sala prove si può riprovare", async ({
   await expect(page.getByRole("heading", { name: "Ti è scappato!" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Riprova" })).toBeVisible();
 });
+
+test("la sala prove elenca l'easter egg e il tasto porta al minigioco", async ({ page }) => {
+  await page.goto("/prove");
+  await expect(page.getByRole("heading", { name: "Secret secret Santa (easter egg)" })).toBeVisible();
+  await page.getByRole("heading", { name: "Secret secret Santa (easter egg)" }).locator("xpath=ancestor::*[contains(@class,'feltro')][1]").getByRole("link", { name: "Prova" }).click();
+  await expect(page).toHaveURL(/\/prove\/secret-secret-santa$/);
+  await expect(page.getByRole("button", { name: "Via!" })).toBeVisible();
+});

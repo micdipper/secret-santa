@@ -22,6 +22,7 @@ const PROVE = [
 
   { titolo: "L'albero del gruppo (bozza)", testo: "Come sarà l'albero: card, crescita, annaffiate, alberi di taglie diverse, addobbi, notte con le sole luci, scatolone e catalogo di palline, luci e tinsel. Solo disegni: il 3D arriva dopo l'ok.", href: "/prove/albero" },
   { titolo: "Albero: annaffio e addobbi", testo: "La pagina vera dell'albero con un database finto: annaffia fino al 100%, compare «Congratulazioni» e «Aggiorna la pagina» la trasforma nella versione con gli addobbi. I pop-up dei doni sono in «Mini giochi dell'avvento».", href: "/prove/albero/annaffia" },
+  { titolo: "Secret secret Santa (easter egg)", testo: "Il minigioco «Prendi il cappello» che si trova toccando 7 volte la pallina: 5 prese in 15 secondi. Qui si riprova all'infinito e il cappello non si salva.", href: "/prove/secret-secret-santa" },
   { titolo: "Personaggio", testo: "L'editor completo con tutti i doni già ricevuti.", href: "/prove/personaggio" },
   { titolo: "Galleria dello stile", testo: "Personaggi, doni, olografie, tasti e colori del sito.", href: "/stile" },
 ];
