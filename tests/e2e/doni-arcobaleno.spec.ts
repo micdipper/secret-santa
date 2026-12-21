@@ -49,6 +49,17 @@ test("con l'albero non ancora sbloccato il tasto «Vai all'albero» è spento", 
   await expect(dono.getByRole("button", { name: "Vai all'albero" })).toBeDisabled();
 });
 
+test("con l'albero che cresce il tasto «Vai all'albero» è spento (gli addobbi non si possono ancora appendere) e si possono scorrere tutti i doni", async ({ page }) => {
+  const dono = await apri(page, /Doni: albero che sta crescendo/);
+  const n = await dono.locator('[aria-label^="Dono "]').count();
+  expect(n).toBeGreaterThan(1);
+  for (let i = 1; i <= n; i++) {
+    await dono.getByLabel(`Dono ${i} di ${n}`).scrollIntoViewIfNeeded();
+    // nessun tasto «Vai all'albero» attivo; «Vai ad annaffiare» solo per le annaffiate bonus
+    await expect(dono.getByRole("button", { name: "Vai all'albero", disabled: false })).toHaveCount(0);
+  }
+});
+
 test("vincitori: il pop-up di vittoria esce solo a chi ha vinto, mai per i doni degli altri", async ({ page }) => {
   const dono = await apri(page, /Prova i doni con i vincitori/);
   await expect(page.getByRole("dialog")).toHaveCount(1);
