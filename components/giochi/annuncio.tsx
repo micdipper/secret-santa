@@ -1,9 +1,9 @@
 "use client";
 
 import confetti from "canvas-confetti";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ToppaAvatar, lookConDono, type Look } from "@/components/avatar";
 import { DONI_NON_INDOSSABILI, ImmagineDono } from "@/components/dono";
 import { ARCOBALENO, FiguraAlbero, SPECIALE, notaAlbero, schedeDi, type DonoAlbero, type SchedaAlbero, type StatoAlbero } from "@/components/giochi/doni-albero";
@@ -138,6 +138,25 @@ export function AnnunciVincitori({
           ? { testo: "Vai all'albero", vai: albero, spento: stato !== "finito" }
           : null;
 
+  // con più doni, i tasti si accendono solo all'ultima scheda: prima bisogna scorrerli tutti
+  const ultima = corrente >= schede.length - 1;
+  const daScorrere = !ultima;
+  const corsia = useRef<HTMLDivElement>(null);
+  const riduci = useReducedMotion();
+
+  // all'apertura la corsia fa un piccolo «assaggio» verso destra e torna indietro, per far capire che si scorre
+  useEffect(() => {
+    if (!aperto || schede.length < 2 || riduci) return;
+    const el = corsia.current;
+    if (!el) return;
+    const a = setTimeout(() => el.scrollTo({ left: 56, behavior: "smooth" }), 700);
+    const b = setTimeout(() => el.scrollTo({ left: 0, behavior: "smooth" }), 1200);
+    return () => {
+      clearTimeout(a);
+      clearTimeout(b);
+    };
+  }, [aperto, gioco, schede.length, riduci]);
+
   return (
     <AnimatePresence>
       {aperto && attuale && (
@@ -163,9 +182,19 @@ export function AnnunciVincitori({
               {infoGioco(gioco ?? 0) ? ` · ${infoGioco(gioco ?? 0)!.nome}` : ""}
             </p>
             <TitoloRiquadro className="mt-1">{miei === 0 ? "Novità dai mini giochi" : miei === 1 ? "Hai ricevuto un dono!" : `Hai ricevuto ${miei} doni!`}</TitoloRiquadro>
-            {schede.length > 1 && <p className="mt-1 text-sm text-inchiostro/70">Scorri verso destra per vederli tutti.</p>}
+            {schede.length > 1 && (
+              <p className="mt-1 flex items-center justify-center gap-1 text-sm font-medium text-vermiglio-scuro">
+                {daScorrere ? "Scorri verso destra per vederli tutti" : "Li hai visti tutti"}
+                {daScorrere && (
+                  <motion.span aria-hidden="true" animate={riduci ? undefined : { x: [0, 6, 0] }} transition={{ duration: 1, repeat: Infinity, ease: "easeInOut" }}>
+                    →
+                  </motion.span>
+                )}
+              </p>
+            )}
             <div
-              className="-mx-6 mt-3 flex snap-x snap-mandatory overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+              ref={corsia}
+              className="relative -mx-6 mt-3 flex snap-x snap-mandatory overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
               onScroll={(e) => setCorrente(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))}
             >
               {schede.map((s, i) => (
@@ -179,9 +208,9 @@ export function AnnunciVincitori({
             </div>
             {azione ? (
               <Tasto
-                tipo={azione.spento ? "grigio" : "primario"}
+                tipo={azione.spento || daScorrere ? "grigio" : "primario"}
                 className="mt-4"
-                disabled={azione.spento}
+                disabled={azione.spento || daScorrere}
                 onClick={() => {
                   chiudi();
                   router.push(azione.vai);

@@ -16,7 +16,7 @@ test("un pop-up per gioco: tutti i doni del gioco insieme, uno dopo l'altro, con
   // gioco 8: 3 cose per l'albero in un solo pop-up
   await expect(dono.getByText("Gioco 8")).toBeVisible();
   await expect(dono.getByText("Hai ricevuto 3 doni!")).toBeVisible();
-  await expect(dono.getByText("Scorri verso destra per vederli tutti.")).toBeVisible();
+  await expect(dono.getByText("Scorri verso destra per vederli tutti")).toBeVisible();
   await expect(dono.locator('[aria-label^="Dono "]')).toHaveCount(3);
   await expect(page.getByRole("dialog")).toHaveCount(1);
   await dono.getByLabel("Dono 3 di 3").scrollIntoViewIfNeeded();
@@ -58,6 +58,16 @@ test("con l'albero che cresce il tasto «Vai all'albero» è spento (gli addobbi
     // nessun tasto «Vai all'albero» attivo; «Vai ad annaffiare» solo per le annaffiate bonus
     await expect(dono.getByRole("button", { name: "Vai all'albero", disabled: false })).toHaveCount(0);
   }
+});
+
+test("con più doni i tasti restano spenti finché non si arriva all'ultima scheda, e la freccia invita a scorrere", async ({ page }) => {
+  const dono = await apri(page, /Doni: albero cresciuto/);
+  await expect(dono.getByText("Scorri verso destra per vederli tutti")).toBeVisible();
+  await expect(dono.getByRole("button", { name: "Vai all'albero" })).toBeDisabled();
+  await dono.getByLabel("Dono 3 di 3").scrollIntoViewIfNeeded();
+  await expect(dono.getByRole("button", { name: "Vai all'albero" })).toBeEnabled();
+  await expect(dono.getByText("Li hai visti tutti")).toBeVisible();
+  await expect(dono.getByText("Scorri verso destra per vederli tutti")).toHaveCount(0);
 });
 
 test("vincitori: il pop-up di vittoria esce solo a chi ha vinto, mai per i doni degli altri", async ({ page }) => {
