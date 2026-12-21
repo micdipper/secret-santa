@@ -131,9 +131,11 @@ export function AnnunciVincitori({
         ? { testo: "Vai al guardaroba", vai: guardaroba, spento: false }
         : null
       : attuale?.tipo === "albero"
-        ? { testo: attuale.s.tipo === "bonus" ? "Vai ad annaffiare" : "Vai all'albero", vai: albero, spento: stato === "bloccato" }
+        ? attuale.s.tipo === "bonus"
+          ? { testo: "Vai ad annaffiare", vai: albero, spento: stato !== "cresce" } // si annaffia solo mentre la piantina cresce
+          : { testo: "Vai all'albero", vai: albero, spento: stato !== "finito" } // gli addobbi si appendono solo a albero cresciuto
         : attuale?.tipo === "arcobaleno"
-          ? { testo: "Vai all'albero", vai: albero, spento: stato === "bloccato" }
+          ? { testo: "Vai all'albero", vai: albero, spento: stato !== "finito" }
           : null;
 
   return (
