@@ -1,16 +1,16 @@
 import { expect, test } from "@playwright/test";
 
-// Easter egg (sala prove, senza accesso né database): il cappello è più facile di prima, 5 prese in 15 secondi.
-test("il Secret secret Santa dice 5 prese in 15 secondi e si vince prendendo il cappello 5 volte", async ({ page }) => {
+// Easter egg (sala prove, senza accesso né database): il cappello è più facile di prima, 7 prese in 7 secondi.
+test("il Secret secret Santa dice 7 prese in 7 secondi e si vince prendendo il cappello 7 volte", async ({ page }) => {
   await page.goto("/prove/secret-secret-santa");
-  await expect(page.getByText("Toccalo 5 volte in 15 secondi")).toBeVisible();
+  await expect(page.getByText("Toccalo 7 volte in 7 secondi")).toBeVisible();
   await page.getByRole("button", { name: "Via!" }).click();
   const cappello = page.getByRole("button", { name: "Prendi il cappello" });
   await expect(cappello).toBeVisible();
   // il cappello è abbastanza grande da toccare con il dito (≥ 44 px)
   const box = (await cappello.boundingBox())!;
   expect(box.width).toBeGreaterThanOrEqual(44);
-  for (let i = 0; i < 5; i++) await cappello.dispatchEvent("pointerdown");
+  for (let i = 0; i < 7; i++) await cappello.dispatchEvent("pointerdown");
   await expect(page.getByRole("heading", { name: "Preso!" })).toBeVisible();
 });
 
@@ -18,7 +18,7 @@ test("se il tempo finisce si perde, e in sala prove si può riprovare", async ({
   await page.clock.install();
   await page.goto("/prove/secret-secret-santa");
   await page.getByRole("button", { name: "Via!" }).click();
-  await page.clock.runFor(17_000);
+  await page.clock.runFor(9_000);
   await expect(page.getByRole("heading", { name: "Ti è scappato!" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Riprova" })).toBeVisible();
 });
