@@ -1,7 +1,8 @@
 // Gioco 11 · PACCHI SUL NASTRO (PIANO-GIOCHI.md sezione 11)
 // I regali scendono sul nastro: striscia il dito sul regalo verso sinistra o destra per mandarlo nello scatolone del suo
 // colore. Dopo un po' compaiono i pezzi di carbone (quelli NON si toccano: lasciali cadere in fondo) e, a intervalli,
-// gli scatoloni si scambiano di posto. Un regalo nello scatolone sbagliato, un regalo che arriva in fondo o un carbone
+// gli scatoloni si scambiano di posto (con un avviso un attimo prima: gli scatoloni tremano e compare «scambio!»).
+// Un regalo nello scatolone sbagliato, un regalo che arriva in fondo o un carbone
 // toccato toglie un cuore (3). Più il regalo è in alto quando lo smisti, più punti fa.
 import { casuale, limita, stile, type Evento, type Gioco, type Mondo, type Tocco } from "./base.ts";
 
@@ -14,6 +15,12 @@ const CARBONE_DAL = 10; // s: da qui compare il carbone
 const PROB_CARBONE = 0.18;
 const SCAMBI_BIDONI = [24, 42, 58]; // istanti in cui gli scatoloni si scambiano
 const PAUSA_SCAMBIO = 1.4; // s senza nuovi regali mentre gli scatoloni si scambiano
+const AVVISO = 1.1; // s di preavviso prima dello scambio: gli scatoloni tremano
+const DURATA_SCAMBIO = 0.6; // s di movimento degli scatoloni
+// Il colore «giusto» di uno scatolone cambia a METÀ del movimento (quando i due si incrociano) e ogni regalo viene giudicato
+// con le regole che c'erano quando l'hai lanciato: mai un regalo messo bene che viene dato per sbagliato perché nel
+// frattempo gli scatoloni si sono scambiati.
+const META_SCAMBIO = DURATA_SCAMBIO / 2;
 const VOLO = 0.28; // s di volo di un regalo verso lo scatolone
 const SOGLIA = 26; // px per riconoscere una strisciata
 const RAGGIO_PRESA = 62; // px: quanto lontano dal regalo si può iniziare a strisciare
@@ -24,16 +31,18 @@ const PENA_SBAGLIATO = 25; // punti tolti (oltre al cuore) per un regalo nello s
 const PENA_CARBONE = 40; // ... per un carbone toccato
 const PENA_CADUTO = 20; // ... per un regalo arrivato in fondo
 
-export type Regalo = { id: number; tipo: number; p: number; stato: "scende" | "vola" | "fatto"; lato: -1 | 1 | 0; volo_t: number; da_p: number };
+export type Regalo = { id: number; tipo: number; p: number; stato: "scende" | "vola" | "fatto"; lato: -1 | 1 | 0; volo_t: number; da_p: number; giusto: -1 | 1 | 0 };
 export type StatoPacchi = {
   caso: () => number;
   t: number;
   regali: Regalo[];
   prossimoId: number;
   prossimo: number; // istante del prossimo regalo
-  scambiati: boolean; // le due casse sono scambiate di posto
-  scambio_t: number;
-  scambi_fatti: number;
+  scambiati: boolean; // le regole: le due casse sono scambiate di posto (cambia a metà del movimento)
+  scambio_t: number; // inizio del movimento dell'ultimo scambio
+  scambi_fatti: number; // scambi iniziati
+  scambi_applicati: number; // scambi già entrati nelle regole
+  avvisato: boolean; // l'avviso del prossimo scambio è già partito
   dito: { id: number; x: number; y: number; regalo: number } | null;
   vite: number;
   serie: number;
@@ -68,6 +77,8 @@ export const pacchi: Gioco<StatoPacchi> = {
       scambiati: false,
       scambio_t: -10,
       scambi_fatti: 0,
+      scambi_applicati: 0,
+      avvisato: false,
       dito: null,
       vite: VITE,
       serie: 0,
@@ -83,18 +94,27 @@ export const pacchi: Gioco<StatoPacchi> = {
     s.t += dt;
     const g = geometria(m);
 
-    // lo scambio delle casse
-    if (s.scambi_fatti < SCAMBI_BIDONI.length && s.t >= SCAMBI_BIDONI[s.scambi_fatti]) {
+    // lo scambio delle casse: prima l'avviso (le casse tremano), poi il movimento; le regole cambiano a metà movimento
+    const prossimoScambio = s.scambi_fatti < SCAMBI_BIDONI.length ? SCAMBI_BIDONI[s.scambi_fatti] : Infinity;
+    if (!s.avvisato && s.t >= prossimoScambio - AVVISO) {
+      s.avvisato = true;
+      s.prossimo = Math.max(s.prossimo, prossimoScambio + PAUSA_SCAMBIO); // niente regali nuovi che arrivano proprio a scambio in corso
+      s.eventi.push({ tipo: "avviso", x: m.w / 2, y: m.h / 2 });
+    }
+    if (s.t >= prossimoScambio) {
       s.scambi_fatti++;
-      s.scambiati = !s.scambiati;
       s.scambio_t = s.t;
-      s.prossimo = Math.max(s.prossimo, s.t + PAUSA_SCAMBIO);
+      s.avvisato = false;
       s.eventi.push({ tipo: "scambio", x: m.w / 2, y: m.h / 2 });
+    }
+    if (s.scambi_applicati < s.scambi_fatti && s.t >= s.scambio_t + META_SCAMBIO) {
+      s.scambi_applicati = s.scambi_fatti;
+      s.scambiati = !s.scambiati;
     }
     // un nuovo regalo
     if (s.t >= s.prossimo) {
       const carbone = s.t >= CARBONE_DAL && s.caso() < PROB_CARBONE;
-      s.regali.push({ id: s.prossimoId++, tipo: carbone ? 2 : s.caso() < 0.5 ? 0 : 1, p: 0, stato: "scende", lato: 0, volo_t: 0, da_p: 0 });
+      s.regali.push({ id: s.prossimoId++, tipo: carbone ? 2 : s.caso() < 0.5 ? 0 : 1, p: 0, stato: "scende", lato: 0, volo_t: 0, da_p: 0, giusto: 0 });
       s.prossimo = s.t + INTERVALLO(s.t);
     }
     const v = VELOCITA(s.t);
@@ -109,7 +129,7 @@ export const pacchi: Gioco<StatoPacchi> = {
           s.conti.sbagliati++;
           s.punti = Math.max(0, s.punti - PENA_CARBONE);
           s.eventi.push({ tipo: "male", x: c.x, y: c.y, testo: `è carbone! −${PENA_CARBONE}` });
-        } else if (latoGiusto(s, r.tipo) === r.lato) {
+        } else if (r.giusto === r.lato) {
           s.serie++;
           s.conti.smistati++;
           const mult = 1 + Math.min(1, Math.floor(s.serie / 5) * 0.25);
@@ -162,6 +182,7 @@ export const pacchi: Gioco<StatoPacchi> = {
           if (r && r.stato === "scende") {
             r.stato = "vola";
             r.lato = dx > 0 ? 1 : -1;
+            r.giusto = latoGiusto(s, r.tipo); // giudicato con le regole di adesso, anche se gli scatoloni si scambiano mentre vola
             r.volo_t = s.t;
             r.da_p = r.p;
             s.eventi.push({ tipo: "lancia" });
@@ -192,17 +213,30 @@ export const pacchi: Gioco<StatoPacchi> = {
     ctx.fillStyle = "rgba(251,246,234,.18)";
     const scorre = (s.t * VELOCITA(s.t) * g.lungo) % 44;
     for (let y = g.alto - 44 + scorre; y < g.basso; y += 44) if (y > g.alto) ctx.fillRect(g.cx - g.larghezza / 2, y, g.larghezza, 8);
-    // gli scatoloni: si scambiano con un movimento morbido
-    const q = riduci ? 1 : limita((s.t - s.scambio_t) / 0.6, 0, 1);
+    // gli scatoloni: prima tremano (avviso), poi si scambiano con un movimento morbido
+    const sc = (k: number) => k % 2 === 1; // gli scatoloni sono scambiati dopo k scambi
+    const lato = (tipo: number, scambiati: boolean): -1 | 1 => ((tipo === 0) !== scambiati ? -1 : 1);
+    const q = s.scambi_fatti === 0 || riduci ? 1 : limita((s.t - s.scambio_t) / DURATA_SCAMBIO, 0, 1);
     const e = q * q * (3 - 2 * q);
+    const prossimoScambio = s.scambi_fatti < SCAMBI_BIDONI.length ? SCAMBI_BIDONI[s.scambi_fatti] : Infinity;
+    const inAvviso = s.t >= prossimoScambio - AVVISO && s.t < prossimoScambio;
     for (const tipo of [0, 1]) {
-      const finale = latoGiusto(s, tipo);
-      const prima = -finale as -1 | 1;
-      const a = g.cassa(prima);
-      const b = g.cassa(finale);
-      const x = a.x + (b.x - a.x) * (s.scambio_t < 0 ? 1 : e);
-      const y = b.y;
-      scatolone(ctx, x, y, COLORI_PACCO[tipo]);
+      const a = g.cassa(lato(tipo, sc(Math.max(0, s.scambi_fatti - 1))));
+      const b = g.cassa(lato(tipo, sc(s.scambi_fatti)));
+      const x = s.scambi_fatti === 0 ? b.x : a.x + (b.x - a.x) * e;
+      const tremito = inAvviso && !riduci ? Math.sin(s.t * 55 + tipo * 2) * 4 : 0;
+      scatolone(ctx, x + tremito, b.y, COLORI_PACCO[tipo], inAvviso);
+    }
+    if (inAvviso) {
+      // frecce che lampeggiano tra i due scatoloni e scritta di avviso
+      const l = g.cassa(-1);
+      const lampo = riduci || Math.floor(s.t * 6) % 2 === 0;
+      ctx.fillStyle = lampo ? "#f6c94a" : "rgba(246,201,74,.45)";
+      ctx.font = `700 34px ${stile.fontTitoli}`;
+      ctx.textAlign = "center";
+      ctx.fillText("⇄", g.cx, l.y + 12);
+      ctx.font = `700 20px ${stile.fontTitoli}`;
+      ctx.fillText("si scambiano!", g.cx, l.y - 56);
     }
     // i regali
     for (const r of s.regali) {
@@ -241,10 +275,9 @@ export const pacchi: Gioco<StatoPacchi> = {
       fx.testo(e.x!, e.y! - 20, e.testo!, "#fbf6ea", 18);
       fx.suono("tic");
     } else if (e.tipo === "lancia") fx.suono("lancio");
-    else if (e.tipo === "scambio") {
-      fx.testo(e.x!, e.y!, "scatoloni scambiati!", "#f6c94a", 26);
-      fx.suono("via");
-    } else if (e.tipo === "fine") fx.suono("fineGioco");
+    else if (e.tipo === "avviso") {
+      fx.suono("tic");
+    } else if (e.tipo === "scambio") fx.suono("via"); else if (e.tipo === "fine") fx.suono("fineGioco");
   },
 };
 
@@ -279,10 +312,10 @@ function carbone(ctx: CanvasRenderingContext2D, x: number, y: number) {
   ctx.fillRect(x - 8, y - 12, 8, 4);
 }
 
-function scatolone(ctx: CanvasRenderingContext2D, x: number, y: number, colore: string) {
+function scatolone(ctx: CanvasRenderingContext2D, x: number, y: number, colore: string, evidenzia = false) {
   ctx.fillStyle = colore;
-  ctx.strokeStyle = "rgba(30,56,38,.8)";
-  ctx.lineWidth = 3;
+  ctx.strokeStyle = evidenzia ? "#f6c94a" : "rgba(30,56,38,.8)";
+  ctx.lineWidth = evidenzia ? 5 : 3;
   ctx.beginPath();
   ctx.roundRect(x - 48, y - 40, 96, 96, 12);
   ctx.fill();
