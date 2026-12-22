@@ -14,7 +14,6 @@ const INTERVALLO = (t: number) => Math.max(0.55, 1.5 - 0.016 * t); // s tra un r
 const CARBONE_DAL = 10; // s: da qui compare il carbone
 const PROB_CARBONE = 0.18;
 const SCAMBI_BIDONI = [24, 42, 58]; // istanti in cui gli scatoloni si scambiano
-const PAUSA_SCAMBIO = 1.4; // s senza nuovi regali mentre gli scatoloni si scambiano
 const AVVISO = 1.1; // s di preavviso prima dello scambio: gli scatoloni tremano
 const DURATA_SCAMBIO = 0.6; // s di movimento degli scatoloni
 // Il colore «giusto» di uno scatolone cambia a METÀ del movimento (quando i due si incrociano) e ogni regalo viene giudicato
@@ -98,13 +97,12 @@ export const pacchi: Gioco<StatoPacchi> = {
     const prossimoScambio = s.scambi_fatti < SCAMBI_BIDONI.length ? SCAMBI_BIDONI[s.scambi_fatti] : Infinity;
     if (!s.avvisato && s.t >= prossimoScambio - AVVISO) {
       s.avvisato = true;
-      s.prossimo = Math.max(s.prossimo, prossimoScambio + PAUSA_SCAMBIO); // niente regali nuovi che arrivano proprio a scambio in corso
       s.eventi.push({ tipo: "avviso", x: m.w / 2, y: m.h / 2 });
     }
     if (s.t >= prossimoScambio) {
       s.scambi_fatti++;
       s.scambio_t = s.t;
-      s.avvisato = false;
+      s.avvisato = false; // i regali continuano a scendere senza pause: contano le regole del momento del lancio
       s.eventi.push({ tipo: "scambio", x: m.w / 2, y: m.h / 2 });
     }
     if (s.scambi_applicati < s.scambi_fatti && s.t >= s.scambio_t + META_SCAMBIO) {

@@ -68,11 +68,13 @@ describe("pacchi sul nastro: lo scambio degli scatoloni", () => {
     avanti(s, 1);
     expect(s.conti.sbagliati).toBe(1);
   });
-  it("nell'avviso e durante lo scambio non arrivano regali nuovi", () => {
+  it("i regali continuano a scendere durante l'avviso e lo scambio, senza nessuna pausa", () => {
     const s = pacchi.crea(3, m) as StatoPacchi;
     finoA(s, 24 - 1.3);
-    s.prossimo = 24 - 1.25; // un regalo sarebbe in arrivo proprio nell'avviso
-    avanti(s, 0.3);
-    expect(s.prossimo).toBeGreaterThan(24 + 1);
+    const previsto = 24 - 1.0;
+    s.prossimo = previsto; // un regalo in arrivo proprio durante l'avviso
+    avanti(s, 0.5);
+    expect(s.regali.length).toBeGreaterThan(0);
+    expect(s.prossimo).toBeLessThan(24 + 1); // il prossimo non è stato spostato oltre lo scambio
   });
 });
