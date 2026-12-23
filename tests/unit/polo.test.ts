@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { PASSO, type Mondo, type Tocco } from "../../lib/giochi/base.ts";
 import { GIOCHI, GIOCHI_BOZZE, GIOCHI_NUOVI, infoGioco } from "../../lib/giochi/elenco.ts";
-import { CUORI, DURATA, MAPPA, PUNTI_MAX, distanze, polo, spinta, tastoTira, tira, type StatoPolo } from "../../lib/giochi/polo.ts";
+import { CUORI, DURATA, MAPPA, PUNTI_MAX, distanze, levettaSguardo, polo, spinta, tastoTira, tira, type StatoPolo } from "../../lib/giochi/polo.ts";
 
 const m: Mondo = { w: 375, h: 700, sopra: 88, sotto: 16 };
 
@@ -10,7 +10,7 @@ function gioca(s: StatoPolo, secondi: number, tocchi: Tocco[] = []) {
 }
 const nemico = (x: number, y: number, tipo: "zenzero" | "pupazzo" = "zenzero", vita = 1) => ({ tipo, x, y, vita, colpito: -9, morto: -1, prossimoCarbone: 999, fermo: 0, fase: 0 });
 
-describe("Notte al Polo (bozza in sala prove)", () => {
+describe("Pandoom (bozza in sala prove)", () => {
   it("la mappa è chiusa e tutto il pavimento si raggiunge", () => {
     for (const r of MAPPA) expect(r).toHaveLength(MAPPA.length);
     expect(MAPPA[0] + MAPPA[15]).not.toContain(".");
@@ -69,6 +69,35 @@ describe("Notte al Polo (bozza in sala prove)", () => {
     expect(spinta(null)).toEqual([0, 0]);
   });
 
+  it("la levetta sinistra muove (anche di lato) e non gira; quella destra gira e non muove", () => {
+    const s = polo.crea(1, m);
+    s.prossimo = 999;
+    gioca(s, 0.5, [{ tipo: "giu", id: 1, x: 70, y: 500 }, { tipo: "muovi", id: 1, x: 130, y: 500 }]);
+    expect(s.a).toBe(0);
+    expect(s.x).toBeCloseTo(2.5);
+    expect(s.y).toBeGreaterThan(3); // di lato, a destra di chi guarda
+
+    const g = polo.crea(1, m);
+    g.prossimo = 999;
+    gioca(g, 0.5, [{ tipo: "giu", id: 2, ...levettaSguardo(m) }, { tipo: "muovi", id: 2, x: levettaSguardo(m).x + 60, y: levettaSguardo(m).y }]);
+    expect(g.a).toBeGreaterThan(0.5);
+    expect([g.x, g.y]).toEqual([2.5, 2.5]);
+    expect(g.conti.tiri).toBe(0); // toccare la levetta non tira
+  });
+
+  it("si tira solo dal tasto, di continuo finché è premuto; trascinando dal tasto si gira", () => {
+    const s = polo.crea(1, m);
+    s.prossimo = 999;
+    const b = tastoTira(m);
+    gioca(s, 1, [{ tipo: "giu", id: 3, x: b.x, y: b.y }]);
+    expect(s.conti.tiri).toBeGreaterThanOrEqual(3);
+    gioca(s, 0.3, [{ tipo: "muovi", id: 3, x: b.x - 60, y: b.y }]);
+    expect(s.a).toBeLessThan(0);
+    const tiri = s.conti.tiri;
+    gioca(s, 1, [{ tipo: "su", id: 3, x: b.x, y: b.y }]);
+    expect(s.conti.tiri).toBe(tiri);
+  });
+
   it("il punteggio non supera il massimo e la bozza non entra nel calendario", () => {
     const s = polo.crea(1, m);
     s.a = 0;
@@ -78,7 +107,7 @@ describe("Notte al Polo (bozza in sala prove)", () => {
     tira(s);
     gioca(s, 0.4);
     expect(s.punti).toBe(PUNTI_MAX);
-    expect(GIOCHI_BOZZE.map((g) => g.nome)).toEqual(["Notte al Polo"]);
+    expect(GIOCHI_BOZZE.map((g) => g.nome)).toEqual(["Pandoom"]);
     expect(infoGioco(26)).toBeUndefined();
     expect([...GIOCHI, ...GIOCHI_NUOVI].some((g) => g.n === 26)).toBe(false);
   });

@@ -2,6 +2,7 @@
 
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useEffect, useRef, useState } from "react";
+import { Sigla } from "@/components/giochi/sigla";
 import { Tasto, TitoloRiquadro } from "@/components/ui";
 import type { Hud } from "@/lib/giochi/base";
 import { testoPunti, type InfoGioco } from "@/lib/giochi/elenco";
@@ -42,7 +43,7 @@ export function Partita({
   const vite = useRef<HTMLSpanElement>(null);
   const extra = useRef<HTMLSpanElement>(null);
   const riduci = useReducedMotion() ?? false;
-  const [fase, setFase] = useState<"conto" | "gioco" | "pausa" | "invio" | "fine" | "errore">("conto");
+  const [fase, setFase] = useState<"sigla" | "conto" | "gioco" | "pausa" | "invio" | "fine" | "errore">(info.sigla ? "sigla" : "conto");
   const [conto, setConto] = useState(3);
   const [esito, setEsito] = useState<Esito | null>(null);
   const [puntiFinali, setPuntiFinali] = useState(0);
@@ -103,6 +104,13 @@ export function Partita({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // il cartello d'apertura (se il gioco ce l'ha), poi parte il conto
+  useEffect(() => {
+    if (fase !== "sigla") return;
+    const t = setTimeout(() => setFase("conto"), 2200);
+    return () => clearTimeout(t);
+  }, [fase]);
+
   // 3-2-1, via!
   useEffect(() => {
     if (fase !== "conto") return;
@@ -137,6 +145,8 @@ export function Partita({
           <span ref={vite} className="etichetta-stoffa bg-feltro tracking-wider text-vermiglio" style={{ display: "none" }} />
           <span ref={extra} className="etichetta-stoffa bg-senape font-titolo text-inchiostro" style={{ display: "none" }} />
         </div>
+
+        <AnimatePresence>{fase === "sigla" && info.sigla && <Sigla {...info.sigla} riduci={riduci} />}</AnimatePresence>
 
         <AnimatePresence>
           {fase === "conto" && (

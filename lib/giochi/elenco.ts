@@ -38,6 +38,7 @@ export type InfoGioco = {
   indizio: string; // il premio non si dice: solo un indizio
   // come leggere il punteggio: [grande, piccolo] (gioco 4: regali e metri). Senza: il numero così com'è.
   formatta?: (punteggio: number) => [string, string];
+  sigla?: { logo: string; sotto: string }; // cartello che compare un attimo prima del 3-2-1
   sfondoChiaro?: boolean; // il gioco ha lo sfondo chiaro (neve): il 3-2-1 diventa vermiglio
   premio: string; // id del premio (unlocked_accessories)
   nomePremio: string;
@@ -337,10 +338,11 @@ export const GIOCHI_NUOVI: InfoGioco[] = [
 export const GIOCHI_BOZZE: InfoGioco[] = [
   {
     n: 26,
-    nome: "Notte al Polo",
+    nome: "Pandoom",
+    sigla: { logo: "PANDOOM", sotto: "Gira anche qui" },
     indizio: "Gira proprio dappertutto.",
     storia:
-      "Il laboratorio di Babbo Natale è stato invaso! Cammina col pollice sinistro e tira palle di neve col destro: omini di zenzero, pacchi che mordono e pupazzi che lanciano carbone (per loro servono due colpi). La cioccolata calda ridà un cuore, i mucchi di neve ridanno le palle. Hai un minuto e cinque cuori. Sì, gira anche qui.",
+      "Il laboratorio di Babbo Natale è stato invaso! La levetta a sinistra ti muove, quella a destra gira la visuale e sopra c'è il tasto per tirare palle di neve: omini di zenzero, pacchi che mordono e pupazzi che lanciano carbone (per loro servono due colpi). La cioccolata calda ridà un cuore, i mucchi di neve ridanno le palle. Hai un minuto e cinque cuori.",
     premio: "cowboy",
     nomePremio: "Cappello da cowboy",
     durataMax: 65,

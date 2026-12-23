@@ -3,7 +3,8 @@
 Aggiornato al 28/11/2026 (recupero dell'accesso, qui sotto). Prima, al 22/11/2026 (blocchi 1-5 dei giochi fatti = tutti e 5 i giochi + annuncio del vincitore; prossimo il blocco 6 = collaudo completo; in più le richieste di Marzia del 15/11 sera, qui sotto). Da leggere insieme a `CLAUDE.md` (brief e regole). Qui c'è solo **come stanno le cose oggi**: la cronologia completa delle giornate è nella storia di git (la versione lunga di questo file è nel commit `8fd57b6`).
 **Aggiornarlo a fine blocco** riscrivendo le voci che cambiano, senza aggiungere diari giornalieri.
 
-## 🔶 Bozza «Notte al Polo» in sala prove (richiesta di Marzia del 23/12) — da provare, NON nel calendario
+## 🔶 Bozza «Pandoom» (prima «Notte al Polo») in sala prove (richiesta di Marzia del 23/12) — da provare, NON nel calendario
+- Dopo la prima prova: due levette (sinistra muove, destra gira), «Tira» sopra quella destra; sigla di 2 s prima del conto (`components/giochi/sigla.tsx`: «PANDOOM», camino, «Gira anche qui»).
 - Sparatutto natalizio in prima persona (il meme "gira ovunque"), tutto originale: `lib/giochi/polo.ts` (finto 3D su canvas, nessuna libreria). È il numero 26 in `GIOCHI_BOZZE` (`elenco.ts`), solo in `/prove/giochi/26`; niente database.
 - **Palle di neve (25) NON è stata tolta**: si decide dopo la prova. Se va bene: «Notte al Polo» prende il 25 (dono cowboy, punteggio ≤ 6000 e durata ≤ 65 s: nessun SQL), e si aggiornano `elenco.ts`, `frasi.ts`, `avatar.tsx` (comeSbloccarlo), bot e test, `PIANO-GIOCHI.md`, `STATO.md`, `CLAUDE.md`. Deve essere online prima che un gruppo arrivi al giorno 25 (non prima del 5/1).
 - Manca: faccia col proprio personaggio nella barra in basso (ora è un elfo disegnato), prova col dito vero.

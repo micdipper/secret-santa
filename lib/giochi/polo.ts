@@ -1,7 +1,8 @@
-// BOZZA (solo sala prove) · NOTTE AL POLO: sparatutto in prima persona, "finto 3D" anni '90, tutto natalizio.
+// BOZZA (solo sala prove) · PANDOOM: sparatutto in prima persona, "finto 3D" anni '90, tutto natalizio.
 // Il laboratorio di Babbo Natale è invaso: cammini per i corridoi e tiri palle di neve.
-// Pollice sinistro: levetta (su/giù = cammina, destra/sinistra = gira). Pollice destro: tasto "Tira"
-// (o un tocco in qualsiasi punto della metà destra). La mira si aggiusta un poco da sola.
+// Pollice sinistro: levetta per muoversi (avanti, indietro e di lato). Pollice destro: levetta per girare la
+// visuale e, sopra, il tasto "Tira" (tenendo premuto tira di continuo; trascinando dal tasto si gira anche).
+// La mira si aggiusta un poco da sola.
 // Omino di zenzero: veloce, 1 colpo · pacco mordace: 1 colpo · pupazzo di neve: 2 colpi e tira carbone.
 // Cioccolata calda = un cuore, mucchio di neve = +12 palle. 60 secondi, 5 cuori.
 // Mappa, personaggi e disegni sono nostri (nessun pezzo di altri giochi).
@@ -79,8 +80,9 @@ export type StatoPolo = {
   ultimoTiro: number;
   ferito: number; // istante dell'ultima ferita
   gioia: number; // istante dell'ultimo nemico preso
-  levetta: Levetta;
-  premuto: number; // id del dito sul tasto "Tira" (-1 = nessuno): tenendo premuto tira di continuo
+  levetta: Levetta; // muoversi (sinistra)
+  sguardo: Levetta; // girare la visuale (destra)
+  premuto: Levetta; // il dito sul tasto "Tira": tenendo premuto tira di continuo
   nemici: Nemico[];
   volo: Palla[];
   cose: Cosa[];
@@ -96,7 +98,8 @@ export type StatoPolo = {
 
 const molt = (combo: number) => Math.min(MOLT_MAX, 1 + Math.floor(combo / COMBO_PASSO));
 export const altezzaBarra = (m: Mondo) => 84 + m.sotto;
-export const tastoTira = (m: Mondo) => ({ x: m.w - 62, y: m.h - altezzaBarra(m) - 62, r: 44 });
+export const tastoTira = (m: Mondo) => ({ x: m.w - 58, y: m.h - altezzaBarra(m) - 172, r: 40 });
+export const levettaSguardo = (m: Mondo) => ({ x: m.w - 70, y: m.h - altezzaBarra(m) - 62 });
 
 // differenza tra due angoli, in (-π, π]
 const scarto = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
@@ -243,21 +246,24 @@ function leggi(s: StatoPolo, tocchi: readonly Tocco[], m: Mondo) {
   const b = tastoTira(m);
   for (const t of tocchi) {
     if (t.tipo === "giu") {
-      if (t.x < m.w / 2) s.levetta = { id: t.id, x0: t.x, y0: t.y, x: t.x, y: t.y };
-      else {
-        if (Math.hypot(t.x - b.x, t.y - b.y) <= b.r + 12) s.premuto = t.id;
+      const dito = { id: t.id, x0: t.x, y0: t.y, x: t.x, y: t.y };
+      if (t.x < m.w / 2) s.levetta = dito;
+      else if (Math.hypot(t.x - b.x, t.y - b.y) <= b.r + 8) {
+        s.premuto = dito;
         tira(s);
-      }
-    } else if (t.tipo === "muovi") {
-      if (s.levetta?.id === t.id) Object.assign(s.levetta, { x: t.x, y: t.y });
-    } else {
-      if (s.levetta?.id === t.id) s.levetta = null;
-      if (s.premuto === t.id) s.premuto = -1;
+      } else s.sguardo = dito;
+      continue;
+    }
+    for (const chi of ["levetta", "sguardo", "premuto"] as const) {
+      const l = s[chi];
+      if (l?.id !== t.id) continue;
+      if (t.tipo === "muovi") Object.assign(l, { x: t.x, y: t.y });
+      else s[chi] = null;
     }
   }
 }
 
-// quanto è spinta la levetta: [giro, avanti] tra -1 e 1, con una zona morta al centro
+// quanto è spinta una levetta: [di lato, avanti] tra -1 e 1, con una zona morta al centro
 export function spinta(l: Levetta): [number, number] {
   if (!l) return [0, 0];
   const f = (v: number) => (Math.abs(v) < 0.14 ? 0 : limita(v, -1, 1));
@@ -280,7 +286,8 @@ export const polo: Gioco<StatoPolo> = {
       ferito: -9,
       gioia: -9,
       levetta: null,
-      premuto: -1,
+      sguardo: null,
+      premuto: null,
       nemici: [],
       volo: [],
       cose: (
@@ -309,14 +316,20 @@ export const polo: Gioco<StatoPolo> = {
     if (s.fine) return;
     s.t += dt;
     leggi(s, tocchi, m);
-    if (s.premuto >= 0) tira(s);
+    if (s.premuto) tira(s);
 
-    const [giro, avanti] = spinta(s.levetta);
+    const giro = spinta(s.sguardo ?? s.premuto)[0];
     s.a = scarto(s.a + giro * Math.abs(giro) * GIRO * dt);
-    if (avanti) {
-      const v = avanti * PASSO_CAMMINO * (avanti < 0 ? 0.7 : 1) * dt;
-      sposta(s, Math.cos(s.a) * v, Math.sin(s.a) * v, 0.24);
-      s.passo += Math.abs(v);
+    const [lato, avanti] = spinta(s.levetta);
+    if (lato || avanti) {
+      const dritto = avanti * (avanti < 0 ? 0.7 : 1);
+      const fianco = lato * 0.75;
+      // in diagonale non si va più veloci
+      const v = (PASSO_CAMMINO * dt) / Math.max(1, Math.hypot(dritto, fianco));
+      const vx = (Math.cos(s.a) * dritto - Math.sin(s.a) * fianco) * v;
+      const vy = (Math.sin(s.a) * dritto + Math.cos(s.a) * fianco) * v;
+      sposta(s, vx, vy, 0.24);
+      s.passo += Math.hypot(vx, vy);
     }
 
     const casella = Math.floor(s.y) * LATO + Math.floor(s.x);
@@ -808,22 +821,35 @@ function disegnaMappa(ctx: CanvasRenderingContext2D, s: StatoPolo, m: Mondo) {
   ctx.restore();
 }
 
-function disegnaComandi(ctx: CanvasRenderingContext2D, s: StatoPolo, m: Mondo) {
-  const b = tastoTira(m);
-  const l = s.levetta;
-  const x0 = l ? l.x0 : 70;
-  const y0 = l ? l.y0 : b.y;
-  const [giro, avanti] = spinta(l);
-  ctx.fillStyle = "rgba(251,246,234,.18)";
-  ctx.strokeStyle = "rgba(251,246,234,.7)";
+// una levetta: cerchio fermo al suo posto (o dove si è appoggiato il dito) e pomello che segue
+function disegnaLevetta(ctx: CanvasRenderingContext2D, l: Levetta, riposo: { x: number; y: number }, soloLati: boolean) {
+  const x0 = l ? l.x0 : riposo.x;
+  const y0 = l ? l.y0 : riposo.y;
+  const [lato, avanti] = spinta(l);
+  ctx.fillStyle = "rgba(12,24,20,.35)";
+  ctx.strokeStyle = "rgba(251,246,234,.75)";
   ctx.lineWidth = 2;
   ctx.beginPath();
   ctx.arc(x0, y0, 48, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
-  tondo(ctx, x0 + giro * 30, y0 - avanti * 30, 22, "rgba(251,246,234,.85)");
+  // le frecce dicono cosa fa: quattro = ti muovi, due = giri
+  ctx.fillStyle = "rgba(251,246,234,.85)";
+  const frecce = soloLati ? [0, Math.PI] : [0, Math.PI / 2, Math.PI, -Math.PI / 2];
+  for (const a of frecce) {
+    ctx.beginPath();
+    for (const [r, da] of [[43, 0], [34, 0.17], [34, -0.17]] as const) ctx.lineTo(x0 + Math.cos(a + da) * r, y0 + Math.sin(a + da) * r);
+    ctx.fill();
+  }
+  tondo(ctx, x0 + lato * 28, y0 - (soloLati ? 0 : avanti * 28), 20, "rgba(251,246,234,.9)");
+}
+
+function disegnaComandi(ctx: CanvasRenderingContext2D, s: StatoPolo, m: Mondo) {
+  const b = tastoTira(m);
+  disegnaLevetta(ctx, s.levetta, { x: 70, y: levettaSguardo(m).y }, false);
+  disegnaLevetta(ctx, s.sguardo, levettaSguardo(m), true);
   // il tasto "Tira", in rilievo
-  const giu = s.premuto >= 0 || s.t - s.ultimoTiro < 0.12 ? 3 : 0;
+  const giu = s.premuto || s.t - s.ultimoTiro < 0.12 ? 3 : 0;
   tondo(ctx, b.x, b.y + 4, b.r, "#8f2a10");
   tondo(ctx, b.x, b.y + giu, b.r, "#e5481e");
   ctx.fillStyle = "#f3e8cf";
