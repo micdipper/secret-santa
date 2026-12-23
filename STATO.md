@@ -3,6 +3,12 @@
 Aggiornato al 28/11/2026 (recupero dell'accesso, qui sotto). Prima, al 22/11/2026 (blocchi 1-5 dei giochi fatti = tutti e 5 i giochi + annuncio del vincitore; prossimo il blocco 6 = collaudo completo; in più le richieste di Marzia del 15/11 sera, qui sotto). Da leggere insieme a `CLAUDE.md` (brief e regole). Qui c'è solo **come stanno le cose oggi**: la cronologia completa delle giornate è nella storia di git (la versione lunga di questo file è nel commit `8fd57b6`).
 **Aggiornarlo a fine blocco** riscrivendo le voci che cambiano, senza aggiungere diari giornalieri.
 
+## 🔶 Bozza «Notte al Polo» in sala prove (richiesta di Marzia del 23/12) — da provare, NON nel calendario
+- Sparatutto natalizio in prima persona (il meme "gira ovunque"), tutto originale: `lib/giochi/polo.ts` (finto 3D su canvas, nessuna libreria). È il numero 26 in `GIOCHI_BOZZE` (`elenco.ts`), solo in `/prove/giochi/26`; niente database.
+- **Palle di neve (25) NON è stata tolta**: si decide dopo la prova. Se va bene: «Notte al Polo» prende il 25 (dono cowboy, punteggio ≤ 6000 e durata ≤ 65 s: nessun SQL), e si aggiornano `elenco.ts`, `frasi.ts`, `avatar.tsx` (comeSbloccarlo), bot e test, `PIANO-GIOCHI.md`, `STATO.md`, `CLAUDE.md`. Deve essere online prima che un gruppo arrivi al giorno 25 (non prima del 5/1).
+- Manca: faccia col proprio personaggio nella barra in basso (ora è un elfo disegnato), prova col dito vero.
+- Coperto: `tests/unit/polo.test.ts`. Non coperto: e2e del gioco.
+
 ## 🔶 Statistiche, doni insieme, probabilità, arcobaleno a 7, post in alto (richieste di Marzia, 18/12) — **solo sul ramo `ccr-f0143a65-0vehen`, NON unito in main** (Marzia vuole provarlo prima)
 - **Luci arcobaleno alla 7ª vittoria** (non più 10): migrazione `20261218200000_arcobaleno_sette_vittorie.sql` — ⚠ **NON ancora applicata al database vero** (da applicare quando Marzia dà l'ok all'unione; finché non è applicata il database dà ancora la 10ª). Condizione: ≥ 6 vittorie prima e mai ricevute (`albero_doni.chiavi`), così chi ne aveva già 7-9 le riceve alla prossima. Costante `VITTORIE_ARCOBALENO` in `lib/giochi/elenco.ts`.
 - **Giorni passati cliccabili** nel calendario (`calendario-avvento.tsx`): portano alla pagina del gioco, ora con «Il tuo risultato» (posizione, punti, doni ricevuti da `albero_doni`, che il database mostra solo a chi li ha) e «Classifica finale». Non si mostrano i doni dell'albero degli altri: ognuno li riscuote da sé e non sono visibili.
