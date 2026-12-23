@@ -11,7 +11,7 @@ describe("fine del Secret Santa: quando il gruppo finisce", () => {
   it("con la data dello scambio: 10 giorni dopo", () => {
     const g = gruppoConMembri(3);
     conScambio(g, 5);
-    expect(dataFine(g.gruppo)).toBe(giorno(15));
+    conImpostazione("fine_senza_data", giorno(100).replace(/-/g, ""), () => expect(dataFine(g.gruppo)).toBe(giorno(15)));
   });
   it("la data dello scambio non supera mai il tetto del sito (31 gennaio): il gruppo si cancella al più tardi quel giorno", () => {
     const g = gruppoConMembri(3);
@@ -65,8 +65,11 @@ describe("fine_gruppo: l'avviso per chi apre il sito", () => {
   it("lontano dalla fine: nessun avviso, solo i giorni che mancano", () => {
     const g = gruppoConMembri(3);
     conScambio(g, 30);
-    const r = JSON.parse(fineGruppo(g.utenti[1], g.gruppo).out);
-    expect(r).toEqual({ data: giorno(40), giorni: 40, avviso: false });
+    // tetto del sito lontano: se no, avvicinandosi il 31 gennaio, sarebbe lui a decidere la data
+    conImpostazione("fine_senza_data", giorno(100).replace(/-/g, ""), () => {
+      const r = JSON.parse(fineGruppo(g.utenti[1], g.gruppo).out);
+      expect(r).toEqual({ data: giorno(40), giorni: 40, avviso: false });
+    });
   });
   it("la fine è tra 7 giorni o più: l'avviso c'è e la data resta quella calcolata", () => {
     for (const scambio of [-3, -2 - 1]) {
