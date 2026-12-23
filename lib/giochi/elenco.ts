@@ -20,6 +20,7 @@ import { pacchi } from "./pacchi.ts";
 import { palline } from "./palline.ts";
 import { panettone } from "./panettone.ts";
 import { parole } from "./parole.ts";
+import { polo } from "./polo.ts";
 import { puntale } from "./puntale.ts";
 import { regali } from "./regali.ts";
 import { renna } from "./renna.ts";
@@ -332,7 +333,22 @@ export const GIOCHI_NUOVI: InfoGioco[] = [
   },
 ];
 
-// Qualsiasi gioco dal suo numero nel database (numero = giorno del calendario)
+// BOZZE da provare in sala prove: non stanno nel calendario, non hanno regole nel database e non contano in NUMERO_GIOCHI.
+export const GIOCHI_BOZZE: InfoGioco[] = [
+  {
+    n: 26,
+    nome: "Notte al Polo",
+    indizio: "Gira proprio dappertutto.",
+    storia:
+      "Il laboratorio di Babbo Natale è stato invaso! Cammina col pollice sinistro e tira palle di neve col destro: omini di zenzero, pacchi che mordono e pupazzi che lanciano carbone (per loro servono due colpi). La cioccolata calda ridà un cuore, i mucchi di neve ridanno le palle. Hai un minuto e cinque cuori. Sì, gira anche qui.",
+    premio: "cowboy",
+    nomePremio: "Cappello da cowboy",
+    durataMax: 65,
+    gioco: polo,
+  },
+];
+
+// Qualsiasi gioco dal suo numero nel database (numero = giorno del calendario; le bozze NON si trovano da qui)
 export const infoGioco = (n: number) => [...GIOCHI, ...GIOCHI_NUOVI].find((g) => g.n === n);
 
 // Luci arcobaleno: si ricevono con la 7ª vittoria (1° posto, anche a pari merito) in giochi qualsiasi, in un solo gruppo (il numero sta anche nel database: riscuoti_doni)

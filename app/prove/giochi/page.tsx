@@ -8,7 +8,7 @@ import { Benvenuto } from "@/components/giochi/calendario";
 import { CalendarioAvvento, type GiornoAvvento } from "@/components/giochi/calendario-avvento";
 import { GIORNO } from "@/lib/giochi/avvento";
 import { infoGioco } from "@/lib/giochi/elenco";
-import { Tasto, TestataInterna } from "@/components/ui";
+import { Tasto, TastoLink, TestataInterna } from "@/components/ui";
 import { useOraServer } from "@/lib/giochi/ora";
 import { NOMI_PROVA } from "@/lib/prove";
 
@@ -70,6 +70,9 @@ export default function ProvaCalendario() {
         titolo="Mini giochi dell'avvento"
         sottotitolo="Qui si scartano tutti i regali, anche quelli dei giorni che devono ancora arrivare. I giochi già pronti si aprono; gli altri sono in arrivo. Niente viene salvato."
       />
+      <TastoLink href="/prove/giochi/26" className="mt-6">
+        Prova la bozza «Notte al Polo»
+      </TastoLink>
       <div className="mt-6">
         <CalendarioAvvento giorni={giorni} gruppo={null} sempreAperti />
       </div>
