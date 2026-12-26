@@ -67,7 +67,7 @@ Cancellare dati (anche di test), unire in `main`/pubblicare e aprire una PR si c
 | 22 | Campanelli | — | taglio "Esplosione" |
 | 23 | Impila i regali | — | cappello regalo |
 | 24 | Slitta slalom | — | 3 cornici ricamate |
-| 25 | Palle di neve | — | cappello da cowboy |
+| 25 | Pandoom (ha preso il posto di "Palle di neve" il 26/12) | levetta per muoversi, levetta per girare, tasto "Tira" | cappello da cowboy |
 
 Nel sito i doni stanno nella categoria a cui appartengono (editor del personaggio), con il simbolo ✦ "dono ricevuto". Le card (classica, nordica, vintage, olografica) le sceglie la persona pescata dal guardaroba. Bozze dei disegni: `/prove/doni-bozze` (non collegate al sito).
 

@@ -67,7 +67,7 @@ const DEL_GIOCO: Record<string, { vinto: string[]; perso: string[] }> = {
   "Campanelli": { vinto: ["orecchio assoluto, vittoria assoluta", "la melodia la sapevi solo tu"], perso: ["{nome} suonava, tu stonavi", "hai sbagliato nota, ma soprattutto gioco"] },
   "Impila i regali": { vinto: ["una torre di regali e di meriti", "hai impilato tutto, perfino gli avversari"], perso: ["la tua torre è crollata, quella di {nome} no", "{nome} impilava, tu rovesciavi"] },
   "Slitta slalom": { vinto: ["nessun abete ti ha fermato", "slalom da medaglia"], perso: ["la tua slitta ha incontrato un abete, {nome} la vittoria", "{nome} ha fatto lo slalom, tu il frontale"] },
-  "Palle di neve": { vinto: ["mira perfetta, nessuna pietà", "palle di neve, vittoria in mano"], perso: ["{nome} ti ha colpito, e non con una palla di neve", "hai sbagliato mira, ma di tutto"] },
+  Pandoom: { vinto: ["hai ripulito il Polo a palle di neve", "gira anche qui, e vinci pure"], perso: ["{nome} ha salvato il Natale, tu la tappezzeria", "un omino di zenzero ride ancora di te, {nome} no"] },
 };
 
 // Il numero decide in modo fisso quale frase esce (non cambia ricaricando); circa 2 volte su 3 una che parla del gioco, se ce n'è.

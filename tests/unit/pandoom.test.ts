@@ -1,28 +1,28 @@
 import { describe, expect, it } from "vitest";
 import { PASSO, type Mondo, type Tocco } from "../../lib/giochi/base.ts";
-import { GIOCHI, GIOCHI_BOZZE, GIOCHI_NUOVI, infoGioco } from "../../lib/giochi/elenco.ts";
-import { CUORI, DURATA, MAPPA, PUNTI_MAX, distanze, levettaSguardo, polo, spinta, tastoTira, tira, type StatoPolo } from "../../lib/giochi/polo.ts";
+import { REGOLE_SERVER, infoGioco } from "../../lib/giochi/elenco.ts";
+import { CUORI, DURATA, MAPPA, PUNTI_MAX, distanze, levettaSguardo, pandoom, spinta, tastoTira, tira, type StatoPandoom } from "../../lib/giochi/pandoom.ts";
 
 const m: Mondo = { w: 375, h: 700, sopra: 88, sotto: 16 };
 
-function gioca(s: StatoPolo, secondi: number, tocchi: Tocco[] = []) {
-  for (let i = 0; i < secondi / PASSO && !s.fine; i++) polo.aggiorna(s, PASSO, i === 0 ? tocchi : [], m);
+function gioca(s: StatoPandoom, secondi: number, tocchi: Tocco[] = []) {
+  for (let i = 0; i < secondi / PASSO && !s.fine; i++) pandoom.aggiorna(s, PASSO, i === 0 ? tocchi : [], m);
 }
 const nemico = (x: number, y: number, tipo: "zenzero" | "pupazzo" = "zenzero", vita = 1) => ({ tipo, x, y, vita, colpito: -9, morto: -1, prossimoCarbone: 999, fermo: 0, fase: 0 });
 
-describe("Pandoom (bozza in sala prove)", () => {
+describe("Pandoom (gioco 25)", () => {
   it("la mappa è chiusa e tutto il pavimento si raggiunge", () => {
     for (const r of MAPPA) expect(r).toHaveLength(MAPPA.length);
     expect(MAPPA[0] + MAPPA[15]).not.toContain(".");
     for (const r of MAPPA) expect(r[0] + r[15]).not.toContain(".");
     const d = distanze(2.5, 2.5);
     MAPPA.forEach((r, y) => [...r].forEach((c, x) => c === "." && expect(d[y * 16 + x], `${x},${y}`).toBeGreaterThanOrEqual(0)));
-    for (const c of polo.crea(1, m).cose) expect(MAPPA[Math.floor(c.y)][Math.floor(c.x)]).toBe(".");
+    for (const c of pandoom.crea(1, m).cose) expect(MAPPA[Math.floor(c.y)][Math.floor(c.x)]).toBe(".");
   });
 
   it("stesso seme e stessi tocchi = stessa partita", () => {
     const partita = () => {
-      const s = polo.crea(42, m);
+      const s = pandoom.crea(42, m);
       gioca(s, 20, [{ tipo: "giu", id: 1, x: 70, y: 500 }, { tipo: "muovi", id: 1, x: 90, y: 450 }, { tipo: "giu", id: 2, ...tastoTira(m) }]);
       return [s.x, s.y, s.punti, s.cuori, s.palle, s.nemici.length];
     };
@@ -31,7 +31,7 @@ describe("Pandoom (bozza in sala prove)", () => {
 
   it("stando fermi i cuori finiscono o scade il minuto, senza punti", () => {
     for (let seme = 1; seme <= 5; seme++) {
-      const s = polo.crea(seme, m);
+      const s = pandoom.crea(seme, m);
       gioca(s, DURATA + 1);
       expect(s.fine).toBe(true);
       expect(s.cuori).toBeLessThan(CUORI);
@@ -40,7 +40,7 @@ describe("Pandoom (bozza in sala prove)", () => {
   });
 
   it("la palla prende il nemico davanti; il pupazzo vuole due colpi", () => {
-    const s = polo.crea(1, m);
+    const s = pandoom.crea(1, m);
     s.a = 0;
     s.prossimo = 999;
     s.nemici = [nemico(5.5, 2.5, "pupazzo", 2)];
@@ -54,7 +54,7 @@ describe("Pandoom (bozza in sala prove)", () => {
   });
 
   it("senza palle non si tira, poi ne torna una", () => {
-    const s = polo.crea(1, m);
+    const s = pandoom.crea(1, m);
     s.prossimo = 999;
     s.palle = 0;
     tira(s);
@@ -70,14 +70,14 @@ describe("Pandoom (bozza in sala prove)", () => {
   });
 
   it("la levetta sinistra muove (anche di lato) e non gira; quella destra gira e non muove", () => {
-    const s = polo.crea(1, m);
+    const s = pandoom.crea(1, m);
     s.prossimo = 999;
     gioca(s, 0.5, [{ tipo: "giu", id: 1, x: 70, y: 500 }, { tipo: "muovi", id: 1, x: 130, y: 500 }]);
     expect(s.a).toBe(0);
     expect(s.x).toBeCloseTo(2.5);
     expect(s.y).toBeGreaterThan(3); // di lato, a destra di chi guarda
 
-    const g = polo.crea(1, m);
+    const g = pandoom.crea(1, m);
     g.prossimo = 999;
     gioca(g, 0.5, [{ tipo: "giu", id: 2, ...levettaSguardo(m) }, { tipo: "muovi", id: 2, x: levettaSguardo(m).x + 60, y: levettaSguardo(m).y }]);
     expect(g.a).toBeGreaterThan(0.5);
@@ -86,7 +86,7 @@ describe("Pandoom (bozza in sala prove)", () => {
   });
 
   it("si tira solo dal tasto, di continuo finché è premuto; trascinando dal tasto si gira", () => {
-    const s = polo.crea(1, m);
+    const s = pandoom.crea(1, m);
     s.prossimo = 999;
     const b = tastoTira(m);
     gioca(s, 1, [{ tipo: "giu", id: 3, x: b.x, y: b.y }]);
@@ -98,8 +98,8 @@ describe("Pandoom (bozza in sala prove)", () => {
     expect(s.conti.tiri).toBe(tiri);
   });
 
-  it("il punteggio non supera il massimo e la bozza non entra nel calendario", () => {
-    const s = polo.crea(1, m);
+  it("il punteggio non supera il massimo ed è il gioco 25, con la durata del server", () => {
+    const s = pandoom.crea(1, m);
     s.a = 0;
     s.prossimo = 999;
     s.punti = PUNTI_MAX - 1;
@@ -107,8 +107,7 @@ describe("Pandoom (bozza in sala prove)", () => {
     tira(s);
     gioca(s, 0.4);
     expect(s.punti).toBe(PUNTI_MAX);
-    expect(GIOCHI_BOZZE.map((g) => g.nome)).toEqual(["Pandoom"]);
+    expect(infoGioco(25)).toMatchObject({ nome: "Pandoom", premio: "cowboy", durataMax: REGOLE_SERVER[25].durataMax });
     expect(infoGioco(26)).toBeUndefined();
-    expect([...GIOCHI, ...GIOCHI_NUOVI].some((g) => g.n === 26)).toBe(false);
   });
 });

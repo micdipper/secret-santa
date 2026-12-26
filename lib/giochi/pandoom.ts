@@ -1,4 +1,4 @@
-// BOZZA (solo sala prove) · PANDOOM: sparatutto in prima persona, "finto 3D" anni '90, tutto natalizio.
+// Gioco 25 · PANDOOM: sparatutto in prima persona, "finto 3D" anni '90, tutto natalizio.
 // Il laboratorio di Babbo Natale è invaso: cammini per i corridoi e tiri palle di neve.
 // Pollice sinistro: levetta per muoversi (avanti, indietro e di lato). Pollice destro: levetta per girare la
 // visuale e, sopra, il tasto "Tira" (tenendo premuto tira di continuo; trascinando dal tasto si gira anche).
@@ -67,7 +67,7 @@ type Palla = { x: number; y: number; vx: number; vy: number; carbone: boolean; v
 export type Cosa = { tipo: "cioccolata" | "neve"; x: number; y: number; presa: boolean; torna: number };
 type Levetta = { id: number; x0: number; y0: number; x: number; y: number } | null;
 
-export type StatoPolo = {
+export type StatoPandoom = {
   caso: () => number;
   t: number;
   x: number;
@@ -134,7 +134,7 @@ export function distanze(x: number, y: number) {
   return d;
 }
 
-function nasce(s: StatoPolo) {
+function nasce(s: StatoPandoom) {
   const k = limita(s.t / DURATA, 0, 1);
   if (s.nemici.filter((n) => n.morto < 0).length >= Math.round(mescola(INSIEME[0], INSIEME[1], k))) return;
   // caselle non troppo vicine e non troppo lontane
@@ -146,7 +146,7 @@ function nasce(s: StatoPolo) {
   s.nemici.push({ tipo, x: (i % LATO) + 0.5, y: Math.floor(i / LATO) + 0.5, vita: NEMICI[tipo].vita, colpito: -9, morto: -1, prossimoCarbone: s.t + 1.5, fermo: 0, fase: s.caso() * 6 });
 }
 
-function muovi(s: StatoPolo, n: Nemico, dt: number) {
+function muovi(s: StatoPandoom, n: Nemico, dt: number) {
   const dati = NEMICI[n.tipo];
   const d = Math.hypot(s.x - n.x, s.y - n.y);
   const vede = visibile(n.x, n.y, s.x, s.y);
@@ -178,7 +178,7 @@ function muovi(s: StatoPolo, n: Nemico, dt: number) {
   }
 }
 
-function ferisci(s: StatoPolo) {
+function ferisci(s: StatoPandoom) {
   if (s.t - s.ferito < INVULNERABILE) return;
   s.ferito = s.t;
   s.cuori--;
@@ -187,7 +187,7 @@ function ferisci(s: StatoPolo) {
   s.eventi.push({ tipo: "ahi" });
 }
 
-export function tira(s: StatoPolo) {
+export function tira(s: StatoPandoom) {
   if (s.t - s.ultimoTiro < CADENZA || s.palle <= 0) return;
   s.ultimoTiro = s.t;
   s.palle--;
@@ -206,7 +206,7 @@ export function tira(s: StatoPolo) {
   s.eventi.push({ tipo: "lancio" });
 }
 
-function voliamo(s: StatoPolo, p: Palla, dt: number) {
+function voliamo(s: StatoPandoom, p: Palla, dt: number) {
   // due passetti: così non attraversa nemici e spigoli
   for (let k = 0; k < 2 && p.viva; k++) {
     p.x += (p.vx * dt) / 2;
@@ -242,7 +242,7 @@ function voliamo(s: StatoPolo, p: Palla, dt: number) {
   }
 }
 
-function leggi(s: StatoPolo, tocchi: readonly Tocco[], m: Mondo) {
+function leggi(s: StatoPandoom, tocchi: readonly Tocco[], m: Mondo) {
   const b = tastoTira(m);
   for (const t of tocchi) {
     if (t.tipo === "giu") {
@@ -270,7 +270,7 @@ export function spinta(l: Levetta): [number, number] {
   return [f((l.x - l.x0) / LEVA), f((l.y0 - l.y) / LEVA)];
 }
 
-export const polo: Gioco<StatoPolo> = {
+export const pandoom: Gioco<StatoPandoom> = {
   crea(seme) {
     return {
       caso: casuale(seme),
@@ -636,7 +636,7 @@ const figura = (tipo: Figura, posa = 0) => {
 };
 let profondita = new Float32Array(0); // distanza del muro per ogni colonna
 
-function disegnaMondo(ctx: CanvasRenderingContext2D, s: StatoPolo, m: Mondo, riduci: boolean) {
+function disegnaMondo(ctx: CanvasRenderingContext2D, s: StatoPandoom, m: Mondo, riduci: boolean) {
   muri ??= creaMuri();
   const H = m.h - altezzaBarra(m); // altezza della visuale
   const orizzonte = H * 0.5 + (riduci ? 0 : Math.sin(s.passo * 7) * 4);
@@ -770,7 +770,7 @@ function disegnaMondo(ctx: CanvasRenderingContext2D, s: StatoPolo, m: Mondo, rid
 }
 
 // il guanto di lana con la palla pronta (in basso al centro), che scatta in avanti al tiro
-function disegnaGuanto(ctx: CanvasRenderingContext2D, s: StatoPolo, m: Mondo, H: number, riduci: boolean) {
+function disegnaGuanto(ctx: CanvasRenderingContext2D, s: StatoPandoom, m: Mondo, H: number, riduci: boolean) {
   const k = limita((s.t - s.ultimoTiro) / CADENZA, 0, 1);
   const x = m.w / 2 + (riduci ? 0 : Math.sin(s.passo * 3.5) * 8);
   const y = H - 24 + (1 - k) * 34;
@@ -797,7 +797,7 @@ function disegnaGuanto(ctx: CanvasRenderingContext2D, s: StatoPolo, m: Mondo, H:
   }
 }
 
-function disegnaMappa(ctx: CanvasRenderingContext2D, s: StatoPolo, m: Mondo) {
+function disegnaMappa(ctx: CanvasRenderingContext2D, s: StatoPandoom, m: Mondo) {
   const c = 5;
   const x0 = 16;
   const y0 = m.sopra + 4;
@@ -844,7 +844,7 @@ function disegnaLevetta(ctx: CanvasRenderingContext2D, l: Levetta, riposo: { x: 
   tondo(ctx, x0 + lato * 28, y0 - (soloLati ? 0 : avanti * 28), 20, "rgba(251,246,234,.9)");
 }
 
-function disegnaComandi(ctx: CanvasRenderingContext2D, s: StatoPolo, m: Mondo) {
+function disegnaComandi(ctx: CanvasRenderingContext2D, s: StatoPandoom, m: Mondo) {
   const b = tastoTira(m);
   disegnaLevetta(ctx, s.levetta, { x: 70, y: levettaSguardo(m).y }, false);
   disegnaLevetta(ctx, s.sguardo, levettaSguardo(m), true);
@@ -860,7 +860,7 @@ function disegnaComandi(ctx: CanvasRenderingContext2D, s: StatoPolo, m: Mondo) {
 }
 
 // la barra in basso, come nei vecchi sparatutto: cuori · faccia · palle
-function disegnaBarra(ctx: CanvasRenderingContext2D, s: StatoPolo, m: Mondo, H: number) {
+function disegnaBarra(ctx: CanvasRenderingContext2D, s: StatoPandoom, m: Mondo, H: number) {
   ctx.fillStyle = "#f1e4c8";
   ctx.fillRect(-20, H, m.w + 40, m.h - H + 20);
   ctx.strokeStyle = "rgba(44,74,50,.5)";

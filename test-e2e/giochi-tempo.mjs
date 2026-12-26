@@ -10,7 +10,7 @@
 //    apertura  D + 5                il calendario si apre (benvenuto), giochi da domani
 //    gioco1    D + 4                si scarta il regalo, diretta (Bruno e Carla giocano), Anna gioca
 //    dopo1     D + 3                gioco 1 chiuso: annuncio (Bruno ha vinto) e premio nel guardaroba; gioco 2 aperto
-//    scambio   D                    giorno dello scambio: gioco 5 aperto, Anna gioca a Palle di neve
+//    scambio   D                    giorno dello scambio: gioco 5 aperto, Anna gioca al gioco 25 (Pandoom)
 //
 //    SQL per spostare la data (il trigger che blocca la data da T−5 va spento solo per questo aggiornamento):
 //    begin;
@@ -223,7 +223,7 @@ if (fase === "scambio") {
   await anna.getByRole("link", { name: /Gioca: / }).click();
   await anna.getByRole("button", { name: "Gioca" }).waitFor({ timeout: 15000 });
   await foto(anna, "pagina-gioco5", true);
-  await giocaNelBrowser(anna, "anna-palle-di-neve", 4, 70);
+  await giocaNelBrowser(anna, "anna-pandoom", 4, 70);
   await foto(anna, "classifica-gioco5", true);
 }
 

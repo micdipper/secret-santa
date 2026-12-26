@@ -15,12 +15,11 @@ import { francobollo } from "./francobollo.ts";
 import { gomitolo } from "./gomitolo.ts";
 import { intruso } from "./intruso.ts";
 import { luci } from "./luci.ts";
-import { neve } from "./neve.ts";
 import { pacchi } from "./pacchi.ts";
 import { palline } from "./palline.ts";
 import { panettone } from "./panettone.ts";
 import { parole } from "./parole.ts";
-import { polo } from "./polo.ts";
+import { pandoom } from "./pandoom.ts";
 import { puntale } from "./puntale.ts";
 import { regali } from "./regali.ts";
 import { renna } from "./renna.ts";
@@ -96,14 +95,15 @@ export const GIOCHI: InfoGioco[] = [
   },
   {
     n: 25,
-    nome: "Palle di neve",
+    nome: "Pandoom",
+    sigla: { logo: "PANDOOM", sotto: "Gira anche qui" },
     indizio: "Qualcosa da mettere in testa.",
     storia:
-      "Gli elfi si affacciano alla finestra per spiarti: tocca dove lanciare e prendili con una palla di neve, ma la palla ci mette un attimo ad arrivare. Gli elfi d'oro e la renna valgono di più. Babbo Natale invece non va colpito: si offende (e ti toglie punti). Hai un minuto.",
+      "Il laboratorio di Babbo Natale è stato invaso! La levetta a sinistra ti muove, quella a destra gira la visuale e sopra c'è il tasto per tirare palle di neve: omini di zenzero, pacchi che mordono e pupazzi che lanciano carbone (per loro servono due colpi). La cioccolata calda ridà un cuore, i mucchi di neve ridanno le palle. Hai un minuto e cinque cuori.",
     premio: "cowboy",
     nomePremio: "Cappello da cowboy",
     durataMax: 65,
-    gioco: neve,
+    gioco: pandoom,
   },
 ];
 
@@ -334,23 +334,7 @@ export const GIOCHI_NUOVI: InfoGioco[] = [
   },
 ];
 
-// BOZZE da provare in sala prove: non stanno nel calendario, non hanno regole nel database e non contano in NUMERO_GIOCHI.
-export const GIOCHI_BOZZE: InfoGioco[] = [
-  {
-    n: 26,
-    nome: "Pandoom",
-    sigla: { logo: "PANDOOM", sotto: "Gira anche qui" },
-    indizio: "Gira proprio dappertutto.",
-    storia:
-      "Il laboratorio di Babbo Natale è stato invaso! La levetta a sinistra ti muove, quella a destra gira la visuale e sopra c'è il tasto per tirare palle di neve: omini di zenzero, pacchi che mordono e pupazzi che lanciano carbone (per loro servono due colpi). La cioccolata calda ridà un cuore, i mucchi di neve ridanno le palle. Hai un minuto e cinque cuori.",
-    premio: "cowboy",
-    nomePremio: "Cappello da cowboy",
-    durataMax: 65,
-    gioco: polo,
-  },
-];
-
-// Qualsiasi gioco dal suo numero nel database (numero = giorno del calendario; le bozze NON si trovano da qui)
+// Qualsiasi gioco dal suo numero nel database (numero = giorno del calendario)
 export const infoGioco = (n: number) => [...GIOCHI, ...GIOCHI_NUOVI].find((g) => g.n === n);
 
 // Luci arcobaleno: si ricevono con la 7ª vittoria (1° posto, anche a pari merito) in giochi qualsiasi, in un solo gruppo (il numero sta anche nel database: riscuoti_doni)
