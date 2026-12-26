@@ -15,11 +15,11 @@ import { francobollo } from "./francobollo.ts";
 import { gomitolo } from "./gomitolo.ts";
 import { intruso } from "./intruso.ts";
 import { luci } from "./luci.ts";
-import { neve } from "./neve.ts";
 import { pacchi } from "./pacchi.ts";
 import { palline } from "./palline.ts";
 import { panettone } from "./panettone.ts";
 import { parole } from "./parole.ts";
+import { pandoom } from "./pandoom.ts";
 import { puntale } from "./puntale.ts";
 import { regali } from "./regali.ts";
 import { renna } from "./renna.ts";
@@ -37,6 +37,7 @@ export type InfoGioco = {
   indizio: string; // il premio non si dice: solo un indizio
   // come leggere il punteggio: [grande, piccolo] (gioco 4: regali e metri). Senza: il numero così com'è.
   formatta?: (punteggio: number) => [string, string];
+  sigla?: { logo: string; sotto: string }; // cartello che compare un attimo prima del 3-2-1
   sfondoChiaro?: boolean; // il gioco ha lo sfondo chiaro (neve): il 3-2-1 diventa vermiglio
   premio: string; // id del premio (unlocked_accessories)
   nomePremio: string;
@@ -94,14 +95,15 @@ export const GIOCHI: InfoGioco[] = [
   },
   {
     n: 25,
-    nome: "Palle di neve",
+    nome: "Pandoom",
+    sigla: { logo: "PANDOOM", sotto: "Gira anche qui" },
     indizio: "Qualcosa da mettere in testa.",
     storia:
-      "Gli elfi si affacciano alla finestra per spiarti: tocca dove lanciare e prendili con una palla di neve, ma la palla ci mette un attimo ad arrivare. Gli elfi d'oro e la renna valgono di più. Babbo Natale invece non va colpito: si offende (e ti toglie punti). Hai un minuto.",
+      "Il laboratorio di Babbo Natale è stato invaso! La levetta a sinistra ti muove, quella a destra gira la visuale e sopra c'è il tasto per tirare palle di neve: omini di zenzero, pacchi che mordono e pupazzi che lanciano carbone (per loro servono due colpi). La cioccolata calda ridà un cuore, i mucchi di neve ridanno le palle. Hai un minuto e cinque cuori.",
     premio: "cowboy",
     nomePremio: "Cappello da cowboy",
     durataMax: 65,
-    gioco: neve,
+    gioco: pandoom,
   },
 ];
 

@@ -3,7 +3,7 @@
 import { PASSO, casuale, type Mondo, type Tocco } from "../../lib/giochi/base.ts";
 import { geometria, type StatoCampanelli } from "../../lib/giochi/campanelli.ts";
 import { GIOCHI } from "../../lib/giochi/elenco.ts";
-import { VOLO, casa, colpibile, fuori, xRenna, type StatoNeve } from "../../lib/giochi/neve.ts";
+import { levettaSguardo, tastoTira, visibile, type StatoPandoom } from "../../lib/giochi/pandoom.ts";
 import type { StatoPalline } from "../../lib/giochi/palline.ts";
 import { velocita as velocitaRegali, type StatoRegali } from "../../lib/giochi/regali.ts";
 import { corridoio, type StatoSlitta } from "../../lib/giochi/slitta.ts";
@@ -79,36 +79,35 @@ const botSlitta: Bot = (s: StatoSlitta, _m, caso, bravura) => {
   return [{ tipo: "muovi", id: 1, x: s.dito.x0 + (meta - s.dito.meta0) / 1.2, y: 500 }];
 };
 
-// Gioco 5: il bot vede chi è alla finestra da almeno un tempo di reazione e lancia solo se all'arrivo
-// della palla sarà ancora fuori (il fortissimo lo sa esattamente; il medio a volte sbaglia i tempi,
-// a volte colpisce Babbo Natale per sbaglio). Mira alla renna dove sarà tra VOLO secondi.
-const botNeve: Bot = (s: StatoNeve, m, caso, bravura) => {
-  if (s.t - s.ultimoLancio < 0.2) return [];
-  const c = casa(m);
-  const reazione = bravura === 1 ? 0.2 : 0.38;
-  const mira = bravura === 1 ? 5 : 16;
-  if (caso() > (bravura === 1 ? 0.5 : 0.12)) return [];
-  const r = s.renna;
-  if (r && r.colpita < 0 && r.x > 0 && r.x < m.w) {
-    const x = xRenna(r, s.t, bravura === 1 ? VOLO : VOLO * (0.6 + caso() * 0.8));
-    return [tocco(x + (caso() - 0.5) * mira, c.yRenna - 22 + (caso() - 0.5) * mira)];
+// Gioco 25 (Pandoom): il bot gira la visuale verso il nemico più vicino che vede (levetta destra) e tira quando
+// lo ha nel mirino. Il medio reagisce dopo e gira più piano.
+const vistoDa = new WeakMap<object, number>();
+const botPandoom: Bot = (s: StatoPandoom, m, _caso, bravura) => {
+  const dist = (n: { x: number; y: number }) => Math.hypot(n.x - s.x, n.y - s.y);
+  const vivi = s.nemici.filter((n) => n.morto < 0);
+  const n = vivi.filter((n) => visibile(s.x, s.y, n.x, n.y)).sort((a, b) => dist(a) - dist(b))[0] ?? vivi.find((n) => dist(n) < 3);
+  const l = levettaSguardo(m);
+  const out: Tocco[] = s.sguardo ? [] : [{ tipo: "giu", id: 2, x: l.x, y: l.y }];
+  let giro = 0;
+  if (!n) vistoDa.delete(s);
+  else {
+    const da = vistoDa.get(s) ?? s.t;
+    vistoDa.set(s, da);
+    if (s.t - da > (bravura === 1 ? 0.1 : 0.45)) {
+      const a = Math.atan2(n.y - s.y, n.x - s.x) - s.a;
+      const e = Math.atan2(Math.sin(a), Math.cos(a));
+      giro = Math.max(-1, Math.min(1, e * 4)) * (bravura === 1 ? 1 : 0.6);
+      const b = tastoTira(m);
+      // un tocco sul tasto e subito via
+      if (Math.abs(e) < 0.12 && s.t - s.ultimoTiro >= 0.35 && visibile(s.x, s.y, n.x, n.y)) out.push({ tipo: "giu", id: 3, x: b.x, y: b.y }, { tipo: "su", id: 3, x: b.x, y: b.y });
+    }
   }
-  for (let i = 0; i < 9; i++) {
-    const p = s.finestre[i].chi;
-    if (!p || s.t - p.t0 < reazione) continue;
-    const errore = bravura === 1 ? 0 : (caso() - 0.3) * 0.3;
-    const buono = p.tipo !== "babbo" || (bravura < 1 && caso() < 0.03);
-    if (!buono || !colpibile(p, s.t)) continue;
-    // all'arrivo sarà ancora fuori? (il medio a volte si sbaglia: errore sui tempi)
-    if (fuori(p, s.t + VOLO + errore) < 0.6) continue;
-    const w = c.finestre[i];
-    return [tocco(w.cx + (caso() - 0.5) * mira, w.cy + (caso() - 0.5) * mira)];
-  }
-  return [];
+  out.push({ tipo: "muovi", id: 2, x: (s.sguardo?.x0 ?? l.x) + giro * 52, y: l.y });
+  return out;
 };
 
-const BOT: Record<string, Bot> = { neve: botNeve, palline: botPalline, campanelli: botCampanelli, regali: botRegali, slitta: botSlitta };
-const nomeBot = (n: number) => ["palline", "campanelli", "regali", "slitta", "neve"][n - 21]; // i 5 giochi già sul sito sono il 21-25;
+const BOT: Record<string, Bot> = { pandoom: botPandoom, palline: botPalline, campanelli: botCampanelli, regali: botRegali, slitta: botSlitta };
+const nomeBot = (n: number) => ["palline", "campanelli", "regali", "slitta", "pandoom"][n - 21]; // i 5 giochi già sul sito sono il 21-25;
 
 export function partita(n: number, seme: number, mondo: Mondo, bravura: number) {
   const { gioco } = GIOCHI.find((g) => g.n === n)!;

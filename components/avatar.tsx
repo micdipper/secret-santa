@@ -84,7 +84,7 @@ export const ACCESSORI: { id: string; nome: string; comeSbloccarlo: string }[] =
   { id: "occhiali", nome: "Occhiali veloci", comeSbloccarlo: "Apri la tua busta." },
   { id: "occhiali_olo", nome: "Occhiali veloci olografici", comeSbloccarlo: "Ricevi tutti gli altri doni." },
   { id: "mezzaluna", nome: "Occhiali a mezzaluna", comeSbloccarlo: "Vinci il gioco Il conto dell'elfo." },
-  { id: "cowboy", nome: "Cappello da cowboy", comeSbloccarlo: "Vinci il gioco Palle di neve." },
+  { id: "cowboy", nome: "Cappello da cowboy", comeSbloccarlo: "Vinci il gioco Pandoom." },
   { id: "natale", nome: "Cappello di Natale", comeSbloccarlo: "È un segreto." },
   { id: "paraorecchie", nome: "Paraorecchie di pelo", comeSbloccarlo: "Vinci il gioco Affetta il panettone." },
   { id: "corna", nome: "Cerchietto con le corna di renna", comeSbloccarlo: "Vinci il gioco La renna saltatrice." },
