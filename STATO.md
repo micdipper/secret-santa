@@ -3,6 +3,10 @@
 Aggiornato al 28/11/2026 (recupero dell'accesso, qui sotto). Prima, al 22/11/2026 (blocchi 1-5 dei giochi fatti = tutti e 5 i giochi + annuncio del vincitore; prossimo il blocco 6 = collaudo completo; in più le richieste di Marzia del 15/11 sera, qui sotto). Da leggere insieme a `CLAUDE.md` (brief e regole). Qui c'è solo **come stanno le cose oggi**: la cronologia completa delle giornate è nella storia di git (la versione lunga di questo file è nel commit `8fd57b6`).
 **Aggiornarlo a fine blocco** riscrivendo le voci che cambiano, senza aggiungere diari giornalieri.
 
+## 🔶 Albero: nelle scelte compaiono i personaggi veri (bug segnalato da Marzia, 30/12) — su ramo `claude/relaxed-brahmagupta-9bcxd4`, non ancora in `main`
+- In «Fai un regalo» (A chi?, timbro sul pacco, «Con la mia firma», «Da …» quando si scarta) e in «Una lettera sull'albero» il personaggio veniva **inventato dalle lettere del nome**. Ora si usa quello del profilo, sfondo oro compreso. `lookIniziale(nome)` resta solo nella sala prove (persone inventate).
+- Test: `tests/e2e/albero.spec.ts` (lettera e regalo sulla pagina vera dell'albero). Non coperto: il «Da …» quando si scarta un regalo (si tocca sul disegno dell'albero).
+
 ## 🔶 Gioco 25: «Pandoom» al posto di «Palle di neve» (decisione di Marzia, 26/12)
 - Sparatutto natalizio in prima persona (il meme "gira ovunque"), tutto originale: `lib/giochi/pandoom.ts` (finto 3D su canvas, nessuna libreria). Due levette (sinistra muove, destra gira), «Tira» sopra quella destra; sigla di 2 s prima del conto (`components/giochi/sigla.tsx`: «PANDOOM», camino, «Gira anche qui»). Dono invariato (cowboy). Limiti del server invariati (65 s, 6000 punti): **nessun SQL**. «Palle di neve» (`neve.ts`) è stato tolto.
 - Controllato sul database vero il 26/12: nessun gruppo oltre il giorno 15, nessuna partita ai giochi 16-25.

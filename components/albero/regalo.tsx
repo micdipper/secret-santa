@@ -6,17 +6,18 @@
 // tasto «Impacchetta» galleggia in basso finché non si arriva in fondo. E «Apri il regalo» per chi lo riceve.
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { ToppaAvatar, lookIniziale } from "@/components/avatar";
+import { ToppaAvatar, lookIniziale, type Look } from "@/components/avatar";
 import { PopUp } from "@/components/pop-up";
 import { ToppaParola } from "@/components/toppe";
 import { Feltro, Icone, Tasto, TitoloRiquadro } from "@/components/ui";
 import { CARTE, COLONNE_PUNTI, FIOCCHI, MOTIVI_CARTA, RIGHE_PUNTI, STOFFE_REGALO, bandeTartan, inchiostroCarta, type MotivoCarta, type Regalo } from "@/lib/albero";
 import { impagina, righeDa, STOFFE } from "@/lib/parole";
 import { FILI, NOMI_FILI } from "@/lib/ricamo";
-import { ADestinatario, Incognito, SceltaFirma } from "./scelte-regalo";
+import { ADestinatario, Incognito, SceltaFirma, type Volto } from "./scelte-regalo";
 import { FiguraVoce, nomeVoce, type Voce } from "./scatolone";
 
 export const PERSONE_PROVA = ["Anna", "Bruno", "Carla", "Dario", "Elisa", "Fabio", "Gaia"];
+export const volto = (nome: string): Volto => ({ nome, look: lookIniziale(nome) }); // solo per la sala prove: persone inventate
 
 // La cosa dentro il pacco: di dimensioni medio grandi, tutta dentro la bocca della scatola (così quando il coperchio si chiude
 // la copre senza tagli). Unità del disegno (largo 240): posizione e misura del riquadro in cui sta, e il suo centro.
@@ -171,7 +172,7 @@ const Riquadro = ({ titolo, children, className = "" }: { titolo: string; childr
 const LARGO = 285; // il regalo: largo 285 (la faccia davanti è 190, una volta e mezza la prima versione)
 const RIGA_ALTA = "calc(env(safe-area-inset-top) + 96px)"; // dove si attacca il regalo: sotto la riga fissa in alto
 
-export function PreparaRegalo({ voce: voceIniziale, regalabili = [], persone = PERSONE_PROVA, io = "Marzia", onChiudi, onMetti }: { voce: Voce; regalabili?: Voce[]; persone?: string[]; io?: string; onChiudi: () => void; onMetti: (r: Regalo, voce: Voce) => void }) {
+export function PreparaRegalo({ voce: voceIniziale, regalabili = [], persone, io, onChiudi, onMetti }: { voce: Voce; regalabili?: Voce[]; persone: Volto[]; io: Volto; onChiudi: () => void; onMetti: (r: Regalo, voce: Voce) => void }) {
   const [voce, setVoce] = useState(voceIniziale);
   const [cambia, setCambia] = useState(false);
   const [per, setPer] = useState<string | null>(null);
@@ -261,7 +262,7 @@ export function PreparaRegalo({ voce: voceIniziale, regalabili = [], persone = P
             <AnimatePresence>
               {per && fase === "modifica" && (
                 <motion.span key={per} className="absolute top-[22%] left-[8%] z-10 rounded-full ring-[3px] ring-crema drop-shadow-[0_5px_6px_rgba(0,0,0,.45)]" initial={{ scale: 2, rotate: -50, opacity: 0 }} animate={{ scale: 1, rotate: -14, opacity: 1 }} exit={{ scale: 0.6, opacity: 0 }} transition={{ type: "spring", stiffness: 380, damping: 16 }}>
-                  <ToppaAvatar look={lookIniziale(per)} dimensione={64} nome={per} />
+                  <ToppaAvatar look={persone.find((p) => p.nome === per)?.look ?? null} dimensione={64} nome={per} />
                 </motion.span>
               )}
             </AnimatePresence>
@@ -350,7 +351,7 @@ export function PreparaRegalo({ voce: voceIniziale, regalabili = [], persone = P
         <div className="sticky bottom-0 z-30 -mx-5 mt-6 flex flex-col gap-3 bg-gradient-to-t from-abete from-70% to-transparent px-5 pt-10 pb-[max(16px,env(safe-area-inset-bottom))]">
           {fase === "pronto" ? (
             <>
-              <Tasto onClick={() => onMetti({ id: `r${Date.now()}`, per: per ?? "?", mio: true, carta, motivo, fiocco, etichetta, firma: firmo ? io : undefined, punti }, voce)}>Metti sotto l&apos;albero</Tasto>
+              <Tasto onClick={() => onMetti({ id: `r${Date.now()}`, per: per ?? "?", mio: true, carta, motivo, fiocco, etichetta, firma: firmo ? io.nome : undefined, punti }, voce)}>Metti sotto l&apos;albero</Tasto>
               <Tasto tipo="secondario" onClick={() => setFase("modifica")}>Cambia qualcosa</Tasto>
             </>
           ) : fase === "modifica" ? (
@@ -388,7 +389,7 @@ const SCINTILLE = [
   { x: 36, y: -104, c: "#f4a9c4" },
 ];
 
-export function ApriRegalo({ r, voce, da, onChiudi, onPrendi }: { r: Regalo; voce: Voce; da?: string; onChiudi: () => void; onPrendi: () => void }) {
+export function ApriRegalo({ r, voce, da, daLook = null, onChiudi, onPrendi }: { r: Regalo; voce: Voce; da?: string; daLook?: Look | null; onChiudi: () => void; onPrendi: () => void }) {
   const [aperto, setAperto] = useState(false);
   const [finito, setFinito] = useState(false);
   // il tocco che ha aperto questa schermata non deve «cliccare» subito un tasto qui sotto (tocco fantasma): per un attimo non risponde
@@ -407,7 +408,7 @@ export function ApriRegalo({ r, voce, da, onChiudi, onPrendi }: { r: Regalo; voc
         <h1 className="text-center font-titolo text-[32px] leading-none">{finito ? "È per te!" : "Un regalo per te"}</h1>
         {/* chi te l'ha mandato: la sua toppa, oppure l'anonimo */}
         <div className="mt-4 flex flex-col items-center gap-2">
-          {da ? <ToppaAvatar look={lookIniziale(da)} dimensione={56} nome={da} /> : <Incognito dim={56} />}
+          {da ? <ToppaAvatar look={daLook} dimensione={56} nome={da} /> : <Incognito dim={56} />}
           <p className="text-[16px] text-crema/85">{da ? `Da ${da}` : "Non si sa da chi arriva…"}</p>
         </div>
         <div className="relative mx-auto mt-4 w-[300px] max-w-full">
