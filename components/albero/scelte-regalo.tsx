@@ -4,18 +4,21 @@
 // illustrate). Le usano «Fai un regalo» e «Una lettera sull'albero»: stesso stile e stesse interazioni, in quest'ultima
 // con la versione compatta della firma.
 import type { ReactNode } from "react";
-import { ToppaAvatar, lookIniziale } from "@/components/avatar";
+import { ToppaAvatar, type Look } from "@/components/avatar";
 import { STOFFE } from "@/lib/parole";
+
+// Chi si vede nelle scelte: il nome e il SUO personaggio (quello del profilo, sfondo oro compreso), mai uno inventato dal nome
+export type Volto = { nome: string; look: Look | null };
 
 export const NASCONDI_SCROLL = "[scrollbar-width:none] [&::-webkit-scrollbar]:hidden";
 
 // A chi? Una fila di toppe con il nome sotto; la scelta ha il bordo vermiglio. Le estremità sfumano.
-export function ADestinatario({ persone, per, onScegli, etichetta = "A chi" }: { persone: string[]; per: string | null; onScegli: (nome: string) => void; etichetta?: string }) {
+export function ADestinatario({ persone, per, onScegli, etichetta = "A chi" }: { persone: Volto[]; per: string | null; onScegli: (nome: string) => void; etichetta?: string }) {
   return (
     <div role="radiogroup" aria-label={etichetta} className={`sfuma-o -mx-6 flex gap-3 overflow-x-auto px-6 pt-1 pb-3 ${NASCONDI_SCROLL}`}>
-      {persone.map((n) => (
+      {persone.map(({ nome: n, look }) => (
         <button key={n} type="button" role="radio" aria-checked={per === n} onClick={() => onScegli(n)} className="flex w-[72px] flex-none flex-col items-center gap-2 text-[14px] text-inchiostro">
-          <span className={`cliccabile rounded-full ${per === n ? "outline-3 outline-offset-2 outline-vermiglio" : ""}`}><ToppaAvatar look={lookIniziale(n)} dimensione={56} nome={n} /></span>
+          <span className={`cliccabile rounded-full ${per === n ? "outline-3 outline-offset-2 outline-vermiglio" : ""}`}><ToppaAvatar look={look} dimensione={56} nome={n} /></span>
           <span className={per === n ? "font-semibold text-vermiglio-scuro" : ""}>{n}</span>
         </button>
       ))}
@@ -54,12 +57,12 @@ function Tessera({ scelta, onClick, titolo, nota, compatta, children }: { scelta
 }
 
 // Anonimo o con la mia firma: due tessere illustrate (una sola scelta)
-export function SceltaFirma({ firmo, onCambia, io, compatta = false }: { firmo: boolean; onCambia: (firmo: boolean) => void; io: string; compatta?: boolean }) {
+export function SceltaFirma({ firmo, onCambia, io, compatta = false }: { firmo: boolean; onCambia: (firmo: boolean) => void; io: Volto; compatta?: boolean }) {
   const dim = compatta ? 48 : 72;
   return (
     <div role="radiogroup" aria-label="Chi lo manda" className="grid grid-cols-2 gap-3">
       <Tessera scelta={!firmo} onClick={() => onCambia(false)} titolo="Anonimo" nota="Non saprà chi sei" compatta={compatta}><Incognito dim={dim} /></Tessera>
-      <Tessera scelta={firmo} onClick={() => onCambia(true)} titolo="Con la mia firma" nota="Vedrà che sei tu" compatta={compatta}><ToppaAvatar look={lookIniziale(io)} dimensione={dim} nome={io} /></Tessera>
+      <Tessera scelta={firmo} onClick={() => onCambia(true)} titolo="Con la mia firma" nota="Vedrà che sei tu" compatta={compatta}><ToppaAvatar look={io.look} dimensione={dim} nome={io.nome} /></Tessera>
     </div>
   );
 }

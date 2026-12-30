@@ -9,7 +9,7 @@ import Link from "next/link";
 import { createPortal } from "react-dom";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import AlberoGira, { type Comandi, type Mira, type Toccato, type Tipo } from "@/components/albero/albero-gira";
-import { ApriRegalo, PERSONE_PROVA, PreparaRegalo } from "@/components/albero/regalo";
+import { ApriRegalo, PERSONE_PROVA, PreparaRegalo, volto } from "@/components/albero/regalo";
 import { Scatolone, regalabili, vociProva, type Voce } from "@/components/albero/scatolone";
 import { lookIniziale } from "@/components/avatar";
 import { PopUp } from "@/components/pop-up";
@@ -306,9 +306,9 @@ export default function ProvaDecora() {
         <textarea value={testo} onChange={(e) => setTesto(e.target.value.slice(0, 150))} maxLength={150} className="campo-cucito mt-4 h-28 w-full p-3 text-inchiostro" placeholder="Scrivi qui…" />
         <p className="mt-1 text-right text-[14px] text-inchiostro/70">{testo.length}/150</p>
         <p className="mt-2 text-[16px] font-medium text-abete">A chi?</p>
-        <div className="mt-2"><ADestinatario persone={PERSONE_PROVA.filter((p) => p !== IO)} per={aCui} onScegli={setACui} etichetta="A chi scrivi" /></div>
+        <div className="mt-2"><ADestinatario persone={PERSONE_PROVA.filter((p) => p !== IO).map(volto)} per={aCui} onScegli={setACui} etichetta="A chi scrivi" /></div>
         <p className="mt-2 text-[16px] font-medium text-abete">Chi la scrive?</p>
-        <div className="mt-3"><SceltaFirma firmo={firmaL} onCambia={setFirmaL} io={IO} compatta /></div>
+        <div className="mt-3"><SceltaFirma firmo={firmaL} onCambia={setFirmaL} io={volto(IO)} compatta /></div>
         <Tasto className="mt-6" disabled={!aCui || !testo.trim()} onClick={() => { setLettere((l) => [...l, { id: `l${l.length + 9}`, per: aCui!, mia: true }]); setScrivi(false); dai(`Lettera incastrata tra i rami per ${aCui}.`); setACui(null); setTesto(""); setFirmaL(false); }}>Appendi all&apos;albero</Tasto>
         <Tasto tipo="secondario" className="mt-3" onClick={() => setScrivi(false)}>Dopo</Tasto>
       </PopUp>
@@ -324,8 +324,8 @@ export default function ProvaDecora() {
         <PreparaRegalo
           voce={faRegalo}
           regalabili={regalabili(voci)}
-          io={IO}
-          persone={PERSONE_PROVA.filter((p) => p !== IO)}
+          io={volto(IO)}
+          persone={PERSONE_PROVA.filter((p) => p !== IO).map(volto)}
           onChiudi={() => setFaRegalo(null)}
           onMetti={(r, voceScelta) => {
             setRegali((g) => [...g, r]);
@@ -340,6 +340,7 @@ export default function ProvaDecora() {
           r={apriR}
           voce={SCARTI[scartoTipo]}
           da={apriR.firma}
+          daLook={apriR.firma ? lookIniziale(apriR.firma) : null}
           onChiudi={() => setApriR(null)}
           onPrendi={() => {
             setRegali((g) => g.filter((x) => x.id !== apriR.id));

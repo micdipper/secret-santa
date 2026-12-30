@@ -435,9 +435,9 @@ export default function AlberoPagina({ groupId, nomeGruppo, io, persone, rpc, on
         <textarea value={testo} onChange={(e) => setTesto(e.target.value.slice(0, 150))} maxLength={150} className="campo-cucito mt-4 h-28 w-full p-3 text-inchiostro" placeholder="Scrivi qui…" />
         <p className="mt-1 text-right text-[14px] text-inchiostro/70">{testo.length}/150</p>
         <p className="mt-2 text-[16px] font-medium text-abete">A chi?</p>
-        <div className="mt-2"><ADestinatario persone={altriMembri.map((p) => p.nome)} per={aCui} onScegli={setACui} etichetta="A chi scrivi" /></div>
+        <div className="mt-2"><ADestinatario persone={altriMembri} per={aCui} onScegli={setACui} etichetta="A chi scrivi" /></div>
         <p className="mt-2 text-[16px] font-medium text-abete">Chi la scrive?</p>
-        <div className="mt-3"><SceltaFirma firmo={firmaL} onCambia={setFirmaL} io={nomeIo} compatta /></div>
+        <div className="mt-3"><SceltaFirma firmo={firmaL} onCambia={setFirmaL} io={{ nome: nomeIo, look: lookDi(nomeIo) }} compatta /></div>
         <Tasto className="mt-6" disabled={!aCui || !testo.trim() || occupato} onClick={async () => {
           const r = await esegui("scrivi_lettera", { p_group: groupId, p_per: idDi(aCui!), p_testo: testo, p_firmato: firmaL });
           if (!r) return;
@@ -458,8 +458,8 @@ export default function AlberoPagina({ groupId, nomeGruppo, io, persone, rpc, on
         <PreparaRegalo
           voce={faRegalo}
           regalabili={regalabili(vista.voci)}
-          io={nomeIo}
-          persone={altriMembri.map((p) => p.nome)}
+          io={{ nome: nomeIo, look: lookDi(nomeIo) }}
+          persone={altriMembri}
           onChiudi={() => setFaRegalo(null)}
           onMetti={async (r, voceScelta) => {
             const res = await esegui("fai_regalo", { p_group: groupId, p_oggetto: voceScelta.id, p_per: idDi(r.per), p_carta: r.carta, p_motivo: r.motivo, p_fiocco: r.fiocco, p_etichetta: r.etichetta, p_punti: r.punti ?? "", p_firmato: !!r.firma });
@@ -475,6 +475,7 @@ export default function AlberoPagina({ groupId, nomeGruppo, io, persone, rpc, on
           r={apriR.r}
           voce={apriR.voce}
           da={apriR.da}
+          daLook={apriR.da ? lookDi(apriR.da) : null}
           onChiudi={() => { setApriR(null); void carica(); }}
           onPrendi={() => { setApriR(null); dai("È nel tuo scatolone."); void carica(); }}
         />
