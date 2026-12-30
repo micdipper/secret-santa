@@ -76,7 +76,22 @@ export default function AlberoPagina({ groupId, nomeGruppo, io, persone, rpc, on
     };
   }, []);
   const [mieEvidenti, setMieEvidenti] = useState(false);
-  const [aperto, setAperto] = useState(false); // lo scotch dello scatolone è stato tagliato
+  // lo scotch dello scatolone si taglia una volta sola: ognuno (ogni posto nel gruppo) lo ritrova aperto, ricordato
+  // nel telefono; nella sala prove (rpc finto) non si ricorda
+  const chiaveScatolone = rpc ? null : `scatolone-aperto:${io}`;
+  const [aperto, setAperto] = useState(() => {
+    try {
+      return !!chiaveScatolone && !!localStorage.getItem(chiaveScatolone);
+    } catch {
+      return false; // sul server non c'è la memoria del telefono (lo scatolone si disegna solo dopo aver letto i dati)
+    }
+  });
+  const scartato = () => {
+    setAperto(true);
+    try {
+      if (chiaveScatolone) localStorage.setItem(chiaveScatolone, "1");
+    } catch {}
+  };
   const [sheet, setSheet] = useState(false);
   const [inVolo, setInVolo] = useState<Tipo | null>(null);
   const [mira, setMira] = useState<Mira | null>(null);
@@ -412,7 +427,7 @@ export default function AlberoPagina({ groupId, nomeGruppo, io, persone, rpc, on
             </motion.svg>
           </button>
           <div className="w-full pb-[calc(env(safe-area-inset-bottom)+6px)]" onClick={() => !sheet && setSheet(true)}>
-            <Scatolone voci={vista.voci} aperto={aperto} onApri={() => setAperto(true)} onTrascina={trascina} onRegala={setFaRegalo} />
+            <Scatolone voci={vista.voci} aperto={aperto} onApri={scartato} onTrascina={trascina} onRegala={setFaRegalo} />
           </div>
         </motion.section>
       )}

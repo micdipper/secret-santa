@@ -68,11 +68,12 @@ test("lettera sull'albero: «A chi?» mostra i personaggi veri di chi riceve, an
   await controllaScelte(scelte, page.getByRole("radio", { name: /Con la mia firma/ }));
 });
 
-test("fai un regalo: «A chi?», il timbro sul pacco e la firma hanno i personaggi veri", async ({ page, context }) => {
-  await apri(page, context);
+const scotchDi = (page: Page) => page.getByRole("img", { name: "Scatolone chiuso con lo scotch da tagliare" });
+
+// alzo lo scatolone e taglio lo scotch dall'alto in basso
+async function scarta(page: Page) {
   await page.getByRole("button", { name: "Il tuo scatolone: apri" }).click();
-  // taglio lo scotch dall'alto in basso
-  const scotch = page.getByRole("img", { name: "Scatolone chiuso con lo scotch da tagliare" });
+  const scotch = scotchDi(page);
   await page.waitForTimeout(800); // lo scatolone sale con la molla
   const b = (await scotch.boundingBox())!;
   await page.mouse.move(b.x + b.width / 2, b.y + 4);
@@ -80,6 +81,27 @@ test("fai un regalo: «A chi?», il timbro sul pacco e la firma hanno i personag
   await page.mouse.move(b.x + b.width / 2, b.y + b.height - 2, { steps: 24 });
   await page.mouse.up();
   await expect(scotch).toBeHidden();
+}
+
+test("lo scatolone si scarta una volta sola: tornando sull'albero è già aperto", async ({ page, context }) => {
+  await apri(page, context);
+  await scarta(page);
+  await page.reload();
+  await page.getByRole("button", { name: "Il tuo scatolone: apri" }).click();
+  await expect(page.getByRole("button", { name: /, 2 uguali$/ })).toBeVisible();
+  await expect(scotchDi(page)).toBeHidden();
+});
+
+test("lo scatolone scartato da un'altra persona sullo stesso telefono non conta per me", async ({ page, context }) => {
+  await context.addInitScript(() => localStorage.setItem("scatolone-aperto:m-giulia", "1"));
+  await apri(page, context);
+  await page.getByRole("button", { name: "Il tuo scatolone: apri" }).click();
+  await expect(scotchDi(page)).toBeVisible();
+});
+
+test("fai un regalo: «A chi?», il timbro sul pacco e la firma hanno i personaggi veri", async ({ page, context }) => {
+  await apri(page, context);
+  await scarta(page);
   await page.getByRole("button", { name: /, 2 uguali$/ }).click();
   await page.getByRole("button", { name: "Fai un regalo" }).click();
 
