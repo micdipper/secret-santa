@@ -3,7 +3,7 @@
 Aggiornato al 28/11/2026 (recupero dell'accesso, qui sotto). Prima, al 22/11/2026 (blocchi 1-5 dei giochi fatti = tutti e 5 i giochi + annuncio del vincitore; prossimo il blocco 6 = collaudo completo; in più le richieste di Marzia del 15/11 sera, qui sotto). Da leggere insieme a `CLAUDE.md` (brief e regole). Qui c'è solo **come stanno le cose oggi**: la cronologia completa delle giornate è nella storia di git (la versione lunga di questo file è nel commit `8fd57b6`).
 **Aggiornarlo a fine blocco** riscrivendo le voci che cambiano, senza aggiungere diari giornalieri.
 
-## 🔶 Albero: nelle scelte compaiono i personaggi veri (bug segnalato da Marzia, 30/12) — su ramo `claude/relaxed-brahmagupta-9bcxd4`, non ancora in `main`
+## 🔶 Albero: nelle scelte compaiono i personaggi veri (bug segnalato da Marzia, 30/12) — unito in `main` il 30/12, senza voce nelle novità del sito (scelta di Marzia)
 - In «Fai un regalo» (A chi?, timbro sul pacco, «Con la mia firma», «Da …» quando si scarta) e in «Una lettera sull'albero» il personaggio veniva **inventato dalle lettere del nome**. Ora si usa quello del profilo, sfondo oro compreso. `lookIniziale(nome)` resta solo nella sala prove (persone inventate).
 - Test: `tests/e2e/albero.spec.ts` (lettera e regalo sulla pagina vera dell'albero). Non coperto: il «Da …» quando si scarta un regalo (si tocca sul disegno dell'albero).
 
